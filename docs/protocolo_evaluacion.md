@@ -810,6 +810,43 @@ informe con `scripts/analysis/l3_report.py`. Código congelado en el commit de e
   ~23 pts.
 - **No se suma la entropía 0,03 de P4,** para que L3 − C mida solo el efecto del rival de nivel 3.
 
+### 4.21 Confirmación de G 8 / H 2.3 (serie BO3 y arquetipos), fijada el 28-11-2026 antes de medir
+
+Aprobada por el usuario, con el brazo H A + S. Candidatas de la exploración (§5.18): GS +2,99, HA +2,11, HS +3,49 pts
+contra el nivel 3. Cola `scripts/server/gh_conf_queue.sh`, después del entrenamiento contra el nivel 3 (§4.20).
+Estadística: `scripts/server/gh_conf_stats.py`. Código congelado en el commit de este pre-registro. Bloque nuevo
+**C19 = 11101–11117**, 300 BO3 por semilla (~5100 series por brazo). Solo baselines; H nunca juega contra G.
+
+- **Brazos contra greedy_joint nivel 3:** G3 (G 5.2), GS3 (G + serie), H3 (H 2.2), HA3 (H + arquetipos), HS3 (H +
+  serie), HAS3 (H + arquetipos + serie).
+- **Brazos contra joint normal (nivel 0):** los mismos, con sufijo 0.
+- **Igual costo (descriptivo, nivel 3):** Gec3 = G 5.2 con 270 simulaciones (≈ el tiempo de GS) y Hec3 = H 2.2 con
+  380 simulaciones (≈ el tiempo de HS). Responde si la ganancia viene de la idea o del tiempo extra.
+- **Sup_X (X ∈ GS, HA, HS, HAS):** X > su base contra el nivel 3, McNemar pareado, p unilateral.
+- **NI_X:** X no inferior a su base contra el nivel 0 (H0: d ≤ −1,5 pts, p unilateral). Las extensiones no deben
+  empeorar donde G y H ya están confirmados.
+- **Holm m = 8**, α = 0,05.
+- **Decisión:**
+  - **G 8 = G 5.2 + serie BO3** si se rechazan Sup_GS y NI_GS.
+  - **H 2.3:** entre las variantes con Sup y NI rechazadas, A + S si está entre ellas y su diferencia contra el
+    nivel 3 no es menor que la de S sola; si no, la confirmada con mayor diferencia contra el nivel 3.
+  - Sin variante confirmada, se quedan G 5.2 / H 2.2.
+  - La extensión confirmada pasa a ser el default del player.
+- **Límite reconocido:** el rival es determinista, así que la serie puede valer menos contra personas. La web
+  contra personas queda como validación externa.
+- **Expectativa a priori:**
+
+  | Prueba | Expectativa | Probabilidad subjetiva |
+  |---|---|---|
+  | Sup_GS | Se confirma (≈ +2 a +3) | ~80 % |
+  | Sup_HS | Se confirma (≈ +2,5 a +3,5) | ~85 % |
+  | Sup_HA | Se confirma (≈ +1 a +2) | ~60 % |
+  | HAS ≥ HS | — | ~55 % |
+  | NI contra el nivel 0 | La serie también ayuda contra joint normal, que repite igual que el nivel 3; los arquetipos ≈ 0 | ~85 % |
+  | Igual costo | Más simulaciones dan +0,5 a +1 pt: la ganancia de S es sobre todo de la idea | — |
+
+- **Duración estimada:** ~23 h (14 brazos × 17 semillas).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -1461,3 +1498,4 @@ X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de s
 | 2026-11-28 | Decisión del usuario sobre §5.16: **no se nombra todavía PPO v3 / DDQN v2**. Se espera a entrenar contra greedy_joint nivel 3 (reconsideración de P4, respaldada por D3 §5.17), y la versión que resulte será la oficial. |
 | 2026-11-28 | Entrenamiento contra greedy_joint nivel 3 pre-registrado (§4.20, aprobado por el usuario): brazo L3 (= C de v3 con el nivel 3 en la mezcla de rivales), s0–s2 por familia, frente al C de v3 reutilizado; T (L3 > C contra el nivel 3) y N (no inferior contra las 3 heurísticas), Holm m = 4; si se confirman, L3 = PPO v3 / DDQN v2. Cola `l3_queue.sh` tras la de G y H. |
 | 2026-11-28 | G y H contra arquetipos, parte 2 (§5.18): **candidatas a confirmación GS (+2,99, p = 2·10⁻⁵), HA (+2,11, p = 4·10⁻⁴) y HS (+3,49, p = 8·10⁻⁷)**; GA (+0,97), GF (+0,16) y HF (0,00) no pasan. La memoria de serie ayuda a los agentes de búsqueda aunque no a PPO. Las confirmaciones requieren pre-registro. |
+| 2026-11-28 | Confirmación de G 8 / H 2.3 pre-registrada (§4.21, aprobada por el usuario con el brazo H A + S): C19 = 11101–11117; Sup (contra el nivel 3) y NI (contra el nivel 0, −1,5 pts) para GS, HA, HS y HAS, Holm m = 8; igual costo descriptivo (G con 270 sims, H con 380). Cola `gh_conf_queue.sh` tras `l3`. |
