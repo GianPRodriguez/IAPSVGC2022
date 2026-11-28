@@ -1326,7 +1326,7 @@ PPO y contra DDQN):
 4. **Cuando el rival ejecuta su plan, los agentes pierden mucho más.** PPO frente a un Trick Room activado gana el
    32,7 % (si no se activa, 82,6 %). Es la misma debilidad que con las personas.
 
-### 5.18 Resultados parciales de G y H contra arquetipos, parte 1 (28-11-2026, código `17d4f20`)
+### 5.18 Resultados de G y H contra arquetipos (28-11-2026, código `17d4f20`)
 
 X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de serie; smoke sin anomalías.
 
@@ -1348,8 +1348,31 @@ X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de s
 2. **Comparación aproximada:** contra el nivel 0, PPO (87,7 % de partidas) supera a G (69,1 % de series BO3).
    Contra el nivel 3, PPO baja a 63,4 % y G queda en 67,6 %. Las métricas no son idénticas (partidas sueltas con
    equipo fijo frente a series BO3 con equipos del pool), así que la comparación es solo indicativa.
-3. Parte 2 (extensiones A / S / F) en curso: A en G va +0,77 pts con 13 de 17 semillas (p = 0,29) y cuesta ~50 %
-   más de tiempo.
+**Parte 2 (exploración contra el nivel 3, terminada el 28-11 a las 16:55):**
+
+| Agente | Extensión | Victorias | vs base | p | ¿Candidata? | s/semilla |
+|---|---|---|---|---|---|---|
+| G (base 67,58 %) | A arquetipos | 68,55 % | +0,97 | 0,11 | no | 361 (+50 %) |
+| G | **S serie BO3** | **70,57 %** | **+2,99** | 2·10⁻⁵ | **sí** | 324 (+35 %) |
+| G | F hoja con campo | 67,75 % | +0,16 | 0,74 | no | 278 (+16 %) |
+| H (base 63,17 %) | **A arquetipos** | **65,28 %** | **+2,11** | 4·10⁻⁴ | **sí** | 387 (+65 %) |
+| H | **S serie BO3** | **66,65 %** | **+3,49** | 8·10⁻⁷ | **sí** | 448 (+91 %) |
+| H | F hoja con campo | 63,14 % | 0,00 | 1 | no | 342 (+46 %) |
+
+**Lectura:**
+3. **La memoria de serie (S) es la mejora más fuerte en los dos agentes** (+3,0 en G, +3,5 en H). Con S, G contra el
+   nivel 3 (70,6 %) supera a G 5.2 contra joint normal (69,1 %). Contraste con PPO (§5.16): ahí la memoria no
+   ayudó (−1,8). La información de la serie vale; lo que importa es cómo la consume el agente. La búsqueda la usa
+   directamente, mientras que la red tendría que aprender a usarla. Esto respalda el pendiente del preview
+   condicionado para PPO / DDQN.
+4. **El modelo del rival consciente de arquetipos (A) sirve a H (+2,1) y no a G (+1,0, sin significancia).** H
+   resuelve un equilibrio sobre la matriz de celdas, y un rival mejor modelado cambia ese equilibrio.
+5. **La hoja con control de velocidad (F) no aporta** en ninguno de los dos.
+6. **Costo:** las candidatas cuestan entre 35 y 91 % más de tiempo por semilla. Las confirmaciones deben incluir la
+   comparación a igual costo, como en §4.9.
+7. **Siguiente paso (requiere pre-registro y aprobación):** confirmar GS, HA y HS (y quizás H con A + S) en
+   bloques nuevos (11101+), contra el nivel 3 y contra el nivel 0, para verificar que no empeoran contra los
+   baselines de siempre.
 
 ## 6. Limitaciones
 
@@ -1437,3 +1460,4 @@ X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de s
 | 2026-11-28 | Resultados de v3 (§5.16): P1 máscara no inferior en las dos familias, **se adopta**; S1 no; **memoria de serie V − C no confirmada** (PPO −1,79, DDQN −2,75, p Holm = 1). D3 (§5.17): **contra el nivel 3, PPO cae de 87,7 a 63,4 % y DDQN de 69,0 a 46,8 %**; el nivel 3 activa Trick Room en el 46–64 % y lluvia / sol en el 73–78 %. G y H, parte 1 (§5.18): **G −1,4 pts y H −3,4 contra el nivel 3**; la hipótesis de que H acorta la brecha con G no se cumple (−2,4 → −4,5). |
 | 2026-11-28 | Decisión del usuario sobre §5.16: **no se nombra todavía PPO v3 / DDQN v2**. Se espera a entrenar contra greedy_joint nivel 3 (reconsideración de P4, respaldada por D3 §5.17), y la versión que resulte será la oficial. |
 | 2026-11-28 | Entrenamiento contra greedy_joint nivel 3 pre-registrado (§4.20, aprobado por el usuario): brazo L3 (= C de v3 con el nivel 3 en la mezcla de rivales), s0–s2 por familia, frente al C de v3 reutilizado; T (L3 > C contra el nivel 3) y N (no inferior contra las 3 heurísticas), Holm m = 4; si se confirman, L3 = PPO v3 / DDQN v2. Cola `l3_queue.sh` tras la de G y H. |
+| 2026-11-28 | G y H contra arquetipos, parte 2 (§5.18): **candidatas a confirmación GS (+2,99, p = 2·10⁻⁵), HA (+2,11, p = 4·10⁻⁴) y HS (+3,49, p = 8·10⁻⁷)**; GA (+0,97), GF (+0,16) y HF (0,00) no pasan. La memoria de serie ayuda a los agentes de búsqueda aunque no a PPO. Las confirmaciones requieren pre-registro. |
