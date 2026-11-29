@@ -1,0 +1,61 @@
+{
+  "agente": "DDQN v2",
+  "rival": "RamlethalVGC",
+  "formato": "gen9championsvgc2026regmcbo3",
+  "estado": "terminada",
+  "nota": "",
+  "victorias": 0,
+  "derrotas": 2,
+  "serie": "perdida",
+  "checkpoint": "/home/ubuntu/IAPSVGC2022/checkpoints/ddqn_v2/ddqn_s0/final.pt",
+  "partidas": [
+    {
+      "sala": "battle-gen9championsvgc2026regmcbo3-2721447095-rl5klh39pjh5r39p6wkidcb2gw8lwampw",
+      "turnos": 10,
+      "ganó": false,
+      "hojas_abiertas": true,
+      "hojas": [
+        "|showteam|p1|Charizard||CharizarditeY|Blaze|HeatWave,WeatherBall,Hurricane,Protect|Timid||M|||50|]Venusaur||FocusSash|Chlorophyll|Protect,SludgeBomb,SleepPowder,LeafStorm|Modest||M|||50|]Grimmsnarl||LightClay|Prankster|LightScreen,SpiritBreak,Reflect,PartingShot|Sassy||M|||50|]Archaludon||Leftovers|Stamina|Protect,DragonPulse,FlashCannon,ElectroShot|Calm||M|||50|]Pelipper||SitrusBerry|Drizzle|Hurricane,WeatherBall,WideGuard,Tailwind|Bold||M|||50|]Swampert||Swampertite|Torrent|IcePunch,WaveCrash,Earthquake,Protect|Adamant||M|||50|",
+        "|showteam|p2|Raichu||RaichuniteY|LightningRod|ZapCannon,FocusBlast,Protect,FakeOut|Timid||M|||50|]Rillaboom||MiracleSeed|GrassySurge|WoodHammer,GrassyGlide,HighHorsepower,FakeOut|Adamant||F|||50|]Gholdengo||LifeOrb|GoodasGold|MakeItRain,ShadowBall,NastyPlot,Protect|Modest|||||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Adamant||F|||50|]Staraptor||Staraptite|Intimidate|CloseCombat,BraveBird,Tailwind,Protect|Jolly||F|||50|]Primarina||Leftovers|LiquidVoice|Moonblast,HyperVoice,CalmMind,Protect|Modest||M|||50|"
+      ],
+      "equipo_rival": [
+        "archaludon",
+        "charizard",
+        "grimmsnarl",
+        "pelipper",
+        "swampert",
+        "venusaur"
+      ]
+    },
+    {
+      "sala": "battle-gen9championsvgc2026regmcbo3-2721447376-fwt2x66yx7m7dbp2cf4k6wt995hau3xpw",
+      "turnos": 9,
+      "ganó": false,
+      "hojas_abiertas": true,
+      "hojas": [
+        "|showteam|p1|Charizard||CharizarditeY|Blaze|HeatWave,WeatherBall,Hurricane,Protect|Timid||M|||50|]Venusaur||FocusSash|Chlorophyll|Protect,SludgeBomb,SleepPowder,LeafStorm|Modest||M|||50|]Grimmsnarl||LightClay|Prankster|LightScreen,SpiritBreak,Reflect,PartingShot|Sassy||M|||50|]Archaludon||Leftovers|Stamina|Protect,DragonPulse,FlashCannon,ElectroShot|Calm||M|||50|]Pelipper||SitrusBerry|Drizzle|Hurricane,WeatherBall,WideGuard,Tailwind|Bold||M|||50|]Swampert||Swampertite|Torrent|IcePunch,WaveCrash,Earthquake,Protect|Adamant||M|||50|",
+        "|showteam|p2|Raichu||RaichuniteY|LightningRod|ZapCannon,FocusBlast,Protect,FakeOut|Timid||F|||50|]Rillaboom||MiracleSeed|GrassySurge|WoodHammer,GrassyGlide,HighHorsepower,FakeOut|Adamant||M|||50|]Gholdengo||LifeOrb|GoodasGold|MakeItRain,ShadowBall,NastyPlot,Protect|Modest|||||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Adamant||F|||50|]Staraptor||Staraptite|Intimidate|CloseCombat,BraveBird,Tailwind,Protect|Jolly||M|||50|]Primarina||Leftovers|LiquidVoice|Moonblast,HyperVoice,CalmMind,Protect|Modest||F|||50|"
+      ],
+      "equipo_rival": [
+        "archaludon",
+        "charizard",
+        "grimmsnarl",
+        "pelipper",
+        "swampert",
+        "venusaur"
+      ]
+    }
+  ],
+  "decisiones_acumuladas_agente": {
+    "agent": "ddqn",
+    "decisions": 39,
+    "exceptions": 0,
+    "exception_rate": 0.0,
+    "order_fallbacks": 0,
+    "order_fallback_rate": 0.0,
+    "by_error": {},
+    "last_error": ""
+  },
+  "espera_aceptar_s": 14.0,
+  "duracion_min": 1.9
+}
