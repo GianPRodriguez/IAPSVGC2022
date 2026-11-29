@@ -12,6 +12,24 @@ y contra arquetipos que no aparecen en el entrenamiento.
 Equipo del agente (fijo, `showdown/rl/data/ddqn_team.txt`): Raichu-Mega-Y (Lightning Rod), Rillaboom,
 Gholdengo, Arcanine-Hisui (Focus Sash), Staraptor-Mega y Primarina.
 
+## Versiones de los agentes
+
+El perfil activo de `scripts/online/web_agents.json` elige qué versiones juegan (`--profile` lo cambia):
+
+| Perfil | PPO | DDQN | Máscara del Protect consecutivo | Desde |
+|---|---|---|---|---|
+| `v2` | PPO v2 s1 | DDQN v1 s0 | no | 2026-11-26 |
+| `v3` | PPO v3 (semilla por `val`) | DDQN v2 (semilla por `val`) | sí, desde el checkpoint | preparado el 2026-11-29, pendiente de la elección por `val` |
+
+El perfil `v3` usa los modelos entrenados contra greedy_joint nivel 3 (protocolo §5.19), que es la respuesta a
+las derrotas contra Trick Room y clima de abajo. Para activarlo:
+1. poner la semilla elegida en el perfil;
+2. cambiar `activo` a `v3`;
+3. hacer push y correr `setup_ec2.sh` en la EC2.
+
+Los checkpoints de v3 están en git, así que no hace falta scp, salvo el preview v2.1b de `logs/online_ddqn/`. En
+la columna "Agente" del registro se anota la versión.
+
 ## Registro
 
 | Fecha (UTC) | Rival | Agente | Resultado | Nota |

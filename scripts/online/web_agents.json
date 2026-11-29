@@ -1,0 +1,14 @@
+{
+  "_nota": "Agentes de la web BO3 (scripts/online/bo3_web.py). 'activo' elige el perfil. v3: PPO v3 / DDQN v2 (protocolo §5.19); la semilla sale de la elección por val (l3_val_select.md). La máscara del Protect consecutivo se activa sola desde el checkpoint (cfg.mask_protect_streak).",
+  "activo": "v2",
+  "perfiles": {
+    "v2": {
+      "ppo": {"nombre": "PPO v2", "checkpoint": "checkpoints/ppo_v2/ppo_s1/final.pt"},
+      "ddqn": {"nombre": "DDQN v1", "checkpoint": "logs/online_ddqn/ddqn_v1_s0_final.pt"}
+    },
+    "v3": {
+      "ppo": {"nombre": "PPO v3", "checkpoint": "checkpoints/ppo_v3/ppo_s0/final.pt"},
+      "ddqn": {"nombre": "DDQN v2", "checkpoint": "checkpoints/ddqn_v2/ddqn_s0/final.pt"}
+    }
+  }
+}

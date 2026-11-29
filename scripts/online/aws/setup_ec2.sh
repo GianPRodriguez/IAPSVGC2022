@@ -76,7 +76,7 @@ log "entorno de Python (torch CPU)"
   || "$B/venv/bin/pip" install -q torch --index-url https://download.pytorch.org/whl/cpu
 "$B/venv/bin/pip" install -q -r "$REPO/requirements-rl.txt" -e "$B/poke-env"
 
-log "checkpoints de DDQN v1 (copiados por scp; no están en git)"
+log "checkpoints de DDQN v1 y preview v2.1b (copiados por scp; no están en git). PPO v3 / DDQN v2 vienen en checkpoints/"
 mkdir -p "$REPO/logs/online_ddqn"
 if compgen -G "$B/online_ddqn/*.pt" >/dev/null; then
   cp -u "$B"/online_ddqn/*.pt "$REPO/logs/online_ddqn/"

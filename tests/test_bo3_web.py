@@ -366,3 +366,24 @@ def test_router_records_open_team_sheets_in_replay():
     assert b._replay_data and b._replay_data[0][1] == 'showteam'
     r.observe('|showteam|p2|X')  # fuera de una sala: se ignora
     assert list(r.ots) == [tag]
+
+
+def test_profiles_point_to_existing_versions():
+    """Perfiles de web_agents.json: v3 = PPO v3 / DDQN v2 en checkpoints/ (en git); v2 = la web anterior."""
+    v3 = w.load_profile(profile='v3')
+    assert v3['ppo']['nombre'] == 'PPO v3' and v3['ddqn']['nombre'] == 'DDQN v2'
+    assert Path(v3['ppo']['checkpoint']).is_file() and Path(v3['ddqn']['checkpoint']).is_file()
+    v2 = w.load_profile(profile='v2')
+    assert Path(v2['ppo']['checkpoint']).parts[-3:] == ('ppo_v2', 'ppo_s1', 'final.pt')
+
+
+def test_mask_must_match_between_agents(monkeypatch):
+    mk = lambda m: types.SimpleNamespace(agent=types.SimpleNamespace(cfg=types.SimpleNamespace(mask_protect_streak=m)))
+    monkeypatch.setenv('RL_MASK_PROTECT_STREAK', '0')
+    assert w.check_mask_consistent({'ppo': mk(True), 'ddqn': mk(True)}) is True
+    import os
+    assert os.environ['RL_MASK_PROTECT_STREAK'] == '1'
+    assert w.check_mask_consistent({'ppo': mk(False), 'ddqn': mk(False)}) is False
+    with pytest.raises(RuntimeError):
+        w.check_mask_consistent({'ppo': mk(True), 'ddqn': mk(False)})
+    monkeypatch.delenv('RL_MASK_PROTECT_STREAK')
