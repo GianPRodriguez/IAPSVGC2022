@@ -1458,6 +1458,27 @@ Por semilla, contra el nivel 3: PPO L3 82,5 / 81,0 / 71,5 % y DDQN L3 53,0 / 46,
    Para la web y la Conclusión hace falta elegir semilla. No se pre-registró la regla; la propuesta es elegir por
    `val`, como en PPO v2, y requiere decisión del usuario.
 
+### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
+
+Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
+[`pilotaje_arquetipos.md`](pilotaje_arquetipos.md). Usa los datos de la confirmación §4.21 (C19), con el diseño
+cruzado: cada equipo lo pilota una vez el agente y una vez joint.
+
+| Clase del equipo propio | G pilota (vs nivel 0) | Ventaja de G sobre joint, nivel 0 | Ventaja, nivel 3 | Ganancia de joint del nivel 0 al 3 |
+|---|---|---|---|---|
+| sin plan (26) | 67,0 % | +38,5 | +33,9 | +0,5 |
+| clima (42) | 75,1 % | +42,6 | +27,2 | **+11,0** |
+| Trick Room (21) | 57,3 % | +35,4 | +30,3 | +3,9 |
+| Tailwind (164) | 71,6 % | +40,0 | +38,3 | −1,2 |
+| terreno (44) | 63,4 % | +36,1 | +36,4 | +1,6 |
+
+**Lectura:**
+- G y H pilotan cualquier arquetipo con una ventaja estable sobre joint.
+- Conocer el plan vale +11–17 pts para un piloto de equipos de clima, y la extensión A no captura ese valor al
+  pilotar (HA − H con clima: −1,4 contra el nivel 3). A sirve como modelo del rival.
+- Hipótesis H-P1 (preview y cambio forzado conscientes del plan propio en G/H) y H-P2 (la memoria de serie ayuda
+  más con Trick Room: GS − G +7,3). Requieren pre-registro.
+
 ## 6. Limitaciones
 
 - Un solo formato (Reg M-C) y un solo pool de equipos.
@@ -1547,3 +1568,4 @@ Por semilla, contra el nivel 3: PPO L3 82,5 / 81,0 / 71,5 % y DDQN L3 53,0 / 46,
 | 2026-11-28 | G y H contra arquetipos, parte 2 (§5.18): **candidatas a confirmación GS (+2,99, p = 2·10⁻⁵), HA (+2,11, p = 4·10⁻⁴) y HS (+3,49, p = 8·10⁻⁷)**; GA (+0,97), GF (+0,16) y HF (0,00) no pasan. La memoria de serie ayuda a los agentes de búsqueda aunque no a PPO. Las confirmaciones requieren pre-registro. |
 | 2026-11-28 | Confirmación de G 8 / H 2.3 pre-registrada (§4.21, aprobada por el usuario con el brazo H A + S): C19 = 11101–11117; Sup (contra el nivel 3) y NI (contra el nivel 0, −1,5 pts) para GS, HA, HS y HAS, Holm m = 8; igual costo descriptivo (G con 270 sims, H con 380). Cola `gh_conf_queue.sh` tras `l3`. |
 | 2026-11-29 | Entrenamiento contra el nivel 3 (§5.19): **T y N confirmados en las dos familias** (PPO +13,83 contra el nivel 3 y +3,44 contra las heurísticas; DDQN +11,83 y +3,44; p Holm ≤ 4,4·10⁻⁴). **El brazo L3 es PPO v3 / DDQN v2.** Por encima de las expectativas de §4.20. |
+| 2026-11-29 | Exploración (§5.20b, `pilotaje_arquetipos.md`): G y H pilotan cualquier arquetipo con una ventaja estable sobre joint (G +35 a +43 pts contra el nivel 0). Conocer el plan vale +11–17 pts con equipos de clima y A no lo captura al pilotar. Hipótesis H-P1 / H-P2 por confirmar. |

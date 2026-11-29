@@ -484,6 +484,7 @@ y turno.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| 2.3 (análisis exploratorio) | 2026-11-29 | Pilotaje por arquetipo (protocolo §5.20b): H pilota cualquier clase con una ventaja de +26 a +39 pts sobre joint contra el nivel 0. La extensión A no mejora el pilotaje de equipos de clima (−1,4 contra el nivel 3); su ganancia viene del modelo del rival. Hipótesis H-P1: preview y cambio forzado conscientes del plan propio. |
 | **2.3** (exploración medida) | 2026-11-28 | Contra greedy_joint nivel 3 (protocolo §5.18): **S serie BO3 +3,49 pts (p = 8·10⁻⁷) y A arquetipos +2,11 (p = 4·10⁻⁴), candidatas a confirmación**; F hoja con campo 0,00. H 2.2 cae −3,44 pts del nivel 0 al 3; la brecha con G crece de −2,40 a −4,46. |
 | **2.3** (candidata, opcional; por defecto sigue 2.2) | 2026-11-27 | Hereda de G las extensiones A / S / F (`MCTS_ARCH`, `MCTS_SERIES`, `MCTS_LEAF_FIELD`; spec de G 8.0, protocolo §4.19): solo cambian el puntaje S3, el preview y la hoja, así que se respetan las invariantes del método H (árbol simultáneo, matriz de celdas, Nash por nodo). |
 | **2.2** (confirmada 25-11: 66,1 % joint, 65,2 % expectimax, 67,8 % solo; = H 2.1 con +0,00 pts en el 57 % del tiempo; −2,37 pts frente a G 5.2 al mismo coste, protocolo §5.9) | 2026-11-25 | H 2.1 + RM+ en caliente pasa a ser el default del player. |
