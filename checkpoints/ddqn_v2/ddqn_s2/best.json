@@ -1,0 +1,44 @@
+{
+ "step": 750000,
+ "mean_wr": 0.7050000000000001,
+ "games_per_foe": 50,
+ "rows": [
+  {
+   "foe": "random",
+   "n_games": 50,
+   "wins": 49,
+   "losses": 1,
+   "ties": 0,
+   "mean_return": 0.96,
+   "win_rate": 0.98
+  },
+  {
+   "foe": "greedy_solo",
+   "n_games": 50,
+   "wins": 33,
+   "losses": 17,
+   "ties": 0,
+   "mean_return": 0.32,
+   "win_rate": 0.66
+  },
+  {
+   "foe": "greedy_joint",
+   "n_games": 50,
+   "wins": 31,
+   "losses": 19,
+   "ties": 0,
+   "mean_return": 0.24,
+   "win_rate": 0.62
+  },
+  {
+   "foe": "expectimax_bayesian",
+   "n_games": 50,
+   "wins": 28,
+   "losses": 22,
+   "ties": 0,
+   "mean_return": 0.12,
+   "win_rate": 0.56
+  }
+ ],
+ "sec": 69.7
+}

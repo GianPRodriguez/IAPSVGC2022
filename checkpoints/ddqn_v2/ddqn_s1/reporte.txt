@@ -1,0 +1,104 @@
+# Train Report — ddqn
+status: DONE
+generated_at_utc: 2026-11-29T03:23:24.577784+00:00
+seed: 1
+device: cuda
+smoke: false
+
+## Config
+expand_omega: true
+weights: {"mock": 1.0, "random": 1.0, "greedy_solo": 1.0, "greedy_joint": 1.0, "expectimax_bayesian": 0.35}
+schedule: [{"opponent": "random", "steps": 150000}, {"opponent": "greedy_solo", "steps": 200000}, {"opponent": "greedy_joint", "steps": 200000}, {"opponent": "greedy_joint_arq3", "steps": 200000}, {"opponent": "expectimax_bayesian", "steps": 250000}]
+lr: 0.0001
+gamma: 0.95
+num_envs: 32
+envs_per_server: 4
+
+## Budget
+steps: 1000000 / 1000000 (100.0%) [1M/1M]
+elapsed: 1h18m (4736.2s)
+steps_per_sec: 211.14
+
+## Outcome metrics
+best_validation: {"step": 1000000, "mean_wr": 0.6900000000000001, "games_per_foe": 50, "rows": [{"foe": "random", "n_games": 50, "wins": 48, "losses": 2, "ties": 0, "mean_return": 0.92, "win_rate": 0.96}, {"foe": "greedy_solo", "n_games": 50, "wins": 33, "losses": 17, "ties": 0, "mean_return": 0.32, "win_rate": 0.66}, {"foe": "greedy_joint", "n_games": 50, "wins": 34, "losses": 16, "ties": 0, "mean_return": 0.36, "win_rate": 0.68}, {"foe": "expectimax_bayesian", "n_games": 50, "wins": 23, "losses": 27, "ties": 0, "mean_return": -0.08, "win_rate": 0.46}], "sec": 62.2}
+validations: [{"step": 250009, "mean_wr": 0.675}, {"step": 500004, "mean_wr": 0.67}, {"step": 750000, "mean_wr": 0.685}, {"step": 1000000, "mean_wr": 0.6900000000000001}]
+env_steps: 1000000
+grad_steps: 248751
+epsilon_final: 0.05
+replay_len: 200000
+buf_frac_final: {"random": 0.22348, "greedy_solo": 0.19885, "greedy_joint": 0.21092, "unknown": 0.264715, "expectimax_bayesian": 0.102035}
+
+## Phases
+### phase[0]
+index: 0
+unlock: random
+omega: ["random"]
+steps_planned: 150000
+steps_done: 150000
+sampling_probs: {"random": 1.0}
+ep_counts: {"random": 22680}
+buf_frac_end: {"random": 1.0}
+worker_restarts: 0
+num_envs: 32
+### phase[1]
+index: 1
+unlock: greedy_solo
+omega: ["random", "greedy_solo"]
+steps_planned: 200000
+steps_done: 200000
+sampling_probs: {"random": 0.5, "greedy_solo": 0.5}
+ep_counts: {"random": 15501, "greedy_solo": 16008}
+buf_frac_end: {"random": 0.49749, "greedy_solo": 0.50251}
+worker_restarts: 0
+num_envs: 32
+### phase[2]
+index: 2
+unlock: greedy_joint
+omega: ["random", "greedy_solo", "greedy_joint"]
+steps_planned: 200000
+steps_done: 200000
+sampling_probs: {"random": 0.3333333333333333, "greedy_solo": 0.3333333333333333, "greedy_joint": 0.3333333333333333}
+ep_counts: {"random": 10833, "greedy_solo": 10864, "greedy_joint": 11258}
+buf_frac_end: {"random": 0.343505, "greedy_solo": 0.30522, "greedy_joint": 0.351275}
+worker_restarts: 0
+num_envs: 32
+### phase[3]
+index: 3
+unlock: greedy_joint_arq3
+omega: ["random", "greedy_solo", "greedy_joint", "greedy_joint_arq3"]
+steps_planned: 200000
+steps_done: 200000
+sampling_probs: {"random": 0.25, "greedy_solo": 0.25, "greedy_joint": 0.25, "greedy_joint_arq3": 0.25}
+ep_counts: {"random": 7334, "greedy_solo": 7682, "greedy_joint": 7645, "greedy_joint_arq3": 8289}
+buf_frac_end: {"random": 0.238615, "greedy_solo": 0.215415, "greedy_joint": 0.22932, "unknown": 0.31665}
+worker_restarts: 0
+num_envs: 32
+### phase[4]
+index: 4
+unlock: expectimax_bayesian
+omega: ["random", "greedy_solo", "greedy_joint", "greedy_joint_arq3", "expectimax_bayesian"]
+steps_planned: 250000
+steps_done: 250000
+sampling_probs: {"random": 0.2298850574712644, "greedy_solo": 0.2298850574712644, "greedy_joint": 0.2298850574712644, "greedy_joint_arq3": 0.2298850574712644, "expectimax_bayesian": 0.08045977011494253}
+ep_counts: {"random": 8536, "greedy_solo": 8765, "greedy_joint": 8869, "greedy_joint_arq3": 9217, "expectimax_bayesian": 3749}
+buf_frac_end: {"random": 0.22348, "greedy_solo": 0.19885, "greedy_joint": 0.21092, "unknown": 0.264715, "expectimax_bayesian": 0.102035}
+worker_restarts: 0
+num_envs: 32
+
+## Artifacts
+train_metrics_jsonl: ~/iapsvgc_runs/l3/ddqn_L3_s1/train_metrics.jsonl
+final_pt: ~/iapsvgc_runs/l3/ddqn_L3_s1/final.pt
+train_meta_json: ~/iapsvgc_runs/l3/ddqn_L3_s1/train_meta.json
+checkpoint_dir: ~/iapsvgc_runs/l3/ddqn_L3_s1
+
+## Offline suite (Cand. 1 greedy BO1)
+suite_games_per_foe: 0
+(suite skipped or empty)
+
+## Analysis notes
+- Primary learning signal: Cand. 2 during train; suite uses Cand. 1 sparse return.
+- Compare MEAN_WR / per-foe WR across seeds for thesis tables.
+- Live console heartbeats complement this static report.
+
+## Machine twin
+Companion JSON: reporte.json (same directory).

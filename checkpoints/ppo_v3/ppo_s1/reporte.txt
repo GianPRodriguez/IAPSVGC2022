@@ -1,0 +1,90 @@
+# Train Report — ppo
+status: DONE
+generated_at_utc: 2026-11-28T23:52:04.683178+00:00
+seed: 1
+device: cuda
+smoke: false
+
+## Config
+expand_omega: true
+self_play: false
+reward_mode: candidate2
+weights: {"mock": 1.0, "random": 1.0, "greedy_solo": 1.0, "greedy_joint": 1.0, "expectimax_bayesian": 0.35}
+lr: 0.0003
+clip_eps: 0.2
+num_envs: 32
+envs_per_server: 4
+
+## Budget
+steps: 1000000 / 1000000 (100.0%) [1M/1M]
+elapsed: 53m24s (3204.1s)
+steps_per_sec: 312.10
+
+## Outcome metrics
+env_steps: 1000000
+update_steps: 552
+pool_size: 0
+
+## Phases
+### phase[0]
+index: 0
+unlock: random
+omega: ["random"]
+steps_done: 150000
+sampling_probs: {"random": 1.0}
+ep_counts: {"random": 28230}
+worker_restarts: 0
+num_envs: 32
+### phase[1]
+index: 1
+unlock: greedy_solo
+omega: ["random", "greedy_solo"]
+steps_done: 200000
+sampling_probs: {"random": 0.5, "greedy_solo": 0.5}
+ep_counts: {"random": 19047, "greedy_solo": 19173}
+worker_restarts: 0
+num_envs: 32
+### phase[2]
+index: 2
+unlock: greedy_joint
+omega: ["random", "greedy_solo", "greedy_joint"]
+steps_done: 200000
+sampling_probs: {"random": 0.3333333333333333, "greedy_solo": 0.3333333333333333, "greedy_joint": 0.3333333333333333}
+ep_counts: {"random": 12582, "greedy_solo": 12615, "greedy_joint": 12848}
+worker_restarts: 0
+num_envs: 32
+### phase[3]
+index: 3
+unlock: greedy_joint_arq3
+omega: ["random", "greedy_solo", "greedy_joint", "greedy_joint_arq3"]
+steps_done: 200000
+sampling_probs: {"random": 0.25, "greedy_solo": 0.25, "greedy_joint": 0.25, "greedy_joint_arq3": 0.25}
+ep_counts: {"random": 8511, "greedy_solo": 8891, "greedy_joint": 8828, "greedy_joint_arq3": 9566}
+worker_restarts: 0
+num_envs: 32
+### phase[4]
+index: 4
+unlock: expectimax_bayesian
+omega: ["random", "greedy_solo", "greedy_joint", "greedy_joint_arq3", "expectimax_bayesian"]
+steps_done: 250000
+sampling_probs: {"random": 0.2298850574712644, "greedy_solo": 0.2298850574712644, "greedy_joint": 0.2298850574712644, "greedy_joint_arq3": 0.2298850574712644, "expectimax_bayesian": 0.08045977011494253}
+ep_counts: {"random": 9930, "greedy_solo": 10062, "greedy_joint": 9865, "greedy_joint_arq3": 10671, "expectimax_bayesian": 4327}
+worker_restarts: 0
+num_envs: 32
+
+## Artifacts
+final_pt: ~/iapsvgc_runs/l3/ppo_L3_s1/final.pt
+train_meta_json: ~/iapsvgc_runs/l3/ppo_L3_s1/train_meta.json
+checkpoint_dir: ~/iapsvgc_runs/l3/ppo_L3_s1
+
+## Offline suite (Cand. 1 greedy BO1)
+suite_games_per_foe: 0
+(suite skipped or empty)
+
+## Analysis notes
+- Train uses Cand. 2 (or anneal); suite uses Cand. 1 sparse.
+- Self-play runs may need live PS for meaningful suite foes.
+- Live console heartbeats complement this static report.
+
+## Machine twin
+Companion JSON: reporte.json (same directory).
