@@ -1,0 +1,61 @@
+{
+  "agente": "PPO v3",
+  "rival": "popplioperu98",
+  "formato": "gen9championsvgc2026regmcbo3",
+  "estado": "terminada",
+  "nota": "",
+  "victorias": 0,
+  "derrotas": 2,
+  "serie": "perdida",
+  "checkpoint": "/home/ubuntu/IAPSVGC2022/checkpoints/ppo_v3/ppo_s0/final.pt",
+  "partidas": [
+    {
+      "sala": "battle-gen9championsvgc2026regmcbo3-2721435640-6xpcciff6yt4lhwq4iquispiw8emdyxpw",
+      "turnos": 6,
+      "ganó": false,
+      "hojas_abiertas": true,
+      "hojas": [
+        "|showteam|p1|Salamence||Salamencite|Intimidate|HyperVoice,DoubleEdge,Tailwind,Protect|Naive||F|||50|]Rillaboom||SitrusBerry|GrassySurge|WoodHammer,GrassyGlide,Uturn,FakeOut|Adamant||M|||50|]Sneasler||GrassySeed|Unburden|DireClaw,CloseCombat,FakeOut,Protect|Adamant||M|||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Jolly||M|||50|]Kingambit||ChopleBerry|Defiant|KowtowCleave,IronHead,LowKick,SuckerPunch|Adamant||M|||50|]Basculegion||MysticWater|Adaptability|WaveCrash,LastRespects,AquaJet,Protect|Adamant||M|||50|",
+        "|showteam|p2|Raichu||RaichuniteY|LightningRod|ZapCannon,FocusBlast,Protect,FakeOut|Timid||F|||50|]Rillaboom||MiracleSeed|GrassySurge|WoodHammer,GrassyGlide,HighHorsepower,FakeOut|Adamant||F|||50|]Gholdengo||LifeOrb|GoodasGold|MakeItRain,ShadowBall,NastyPlot,Protect|Modest|||||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Adamant||F|||50|]Staraptor||Staraptite|Intimidate|CloseCombat,BraveBird,Tailwind,Protect|Jolly||M|||50|]Primarina||Leftovers|LiquidVoice|Moonblast,HyperVoice,CalmMind,Protect|Modest||F|||50|"
+      ],
+      "equipo_rival": [
+        "arcaninehisui",
+        "basculegion",
+        "kingambit",
+        "rillaboom",
+        "salamence",
+        "sneasler"
+      ]
+    },
+    {
+      "sala": "battle-gen9championsvgc2026regmcbo3-2721436185-03p1nylm5ffokbn9b05ufqqb1clp3hopw",
+      "turnos": 5,
+      "ganó": false,
+      "hojas_abiertas": true,
+      "hojas": [
+        "|showteam|p1|Salamence||Salamencite|Intimidate|HyperVoice,DoubleEdge,Tailwind,Protect|Naive||F|||50|]Rillaboom||SitrusBerry|GrassySurge|WoodHammer,GrassyGlide,Uturn,FakeOut|Adamant||M|||50|]Sneasler||GrassySeed|Unburden|DireClaw,CloseCombat,FakeOut,Protect|Adamant||F|||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Jolly||M|||50|]Kingambit||ChopleBerry|Defiant|KowtowCleave,IronHead,LowKick,SuckerPunch|Adamant||F|||50|]Basculegion||MysticWater|Adaptability|WaveCrash,LastRespects,AquaJet,Protect|Adamant||M|||50|",
+        "|showteam|p2|Raichu||RaichuniteY|LightningRod|ZapCannon,FocusBlast,Protect,FakeOut|Timid||F|||50|]Rillaboom||MiracleSeed|GrassySurge|WoodHammer,GrassyGlide,HighHorsepower,FakeOut|Adamant||F|||50|]Gholdengo||LifeOrb|GoodasGold|MakeItRain,ShadowBall,NastyPlot,Protect|Modest|||||50|]Arcanine-Hisui||FocusSash|RockHead|FlareBlitz,HeadSmash,ExtremeSpeed,Protect|Adamant||F|||50|]Staraptor||Staraptite|Intimidate|CloseCombat,BraveBird,Tailwind,Protect|Jolly||M|||50|]Primarina||Leftovers|LiquidVoice|Moonblast,HyperVoice,CalmMind,Protect|Modest||M|||50|"
+      ],
+      "equipo_rival": [
+        "arcaninehisui",
+        "basculegion",
+        "kingambit",
+        "rillaboom",
+        "salamence",
+        "sneasler"
+      ]
+    }
+  ],
+  "decisiones_acumuladas_agente": {
+    "agent": "ppo",
+    "decisions": 31,
+    "exceptions": 0,
+    "exception_rate": 0.0,
+    "order_fallbacks": 0,
+    "order_fallback_rate": 0.0,
+    "by_error": {},
+    "last_error": ""
+  },
+  "espera_aceptar_s": 25.0,
+  "duracion_min": 2.9
+}

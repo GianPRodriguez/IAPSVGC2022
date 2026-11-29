@@ -1,12 +1,13 @@
 # Web de retos BO3: series contra personas
 
-Generado por `scripts/online/summarize_web.py` a partir de 3 serie(s) contra 3 usuario(s) distinto(s). Las victorias y derrotas son del agente.
+Generado por `scripts/online/summarize_web.py` a partir de 6 serie(s) contra 4 usuario(s) distinto(s). Las victorias y derrotas son del agente.
 
 ## Totales por agente
 
 | Agente | Series | Ganadas | Perdidas | Incompletas | Partidas G–P | % partidas |
 |---|---:|---:|---:|---:|---:|---:|
 | PPO v2 | 3 | 1 | 2 | 0 | 2–4 | 33 % |
+| PPO v3 | 3 | 2 | 1 | 0 | 4–2 | 67 % |
 
 ## Series
 
@@ -15,3 +16,6 @@ Generado por `scripts/online/summarize_web.py` a partir de 3 serie(s) contra 3 u
 | 2026-11-27 04:17 | Deep1ODDQN | PPO v2 | 2–0 (ganada) | terminada | 5, 3 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720140552.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720140837.html) |
 | 2026-11-27 04:25 | adojs | PPO v2 | 0–2 (perdida) | terminada | 4, 8 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720141879-lt3syt1l53sf9cjbgfacclnnxld2p0apw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720142521-92i5jv27syh080ebuh8tx3gbtemsqd0pw.html) |
 | 2026-11-27 04:36 | Sam smithy | PPO v2 | 0–2 (perdida) | terminada | 8, 5 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720144924.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2720145911.html) |
+| 2026-11-29 22:44 | popplioperu98 | PPO v3 | 2–0 (ganada) | terminada | 5, 8 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721433068-coifv3ew2tbh7q6ki91h7uylv1jk6aapw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721433732-u3m40c43si4aripqs9ar3sbwf4tclebpw.html) |
+| 2026-11-29 22:50 | popplioperu98 | PPO v3 | 0–2 (perdida) | terminada | 6, 5 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721435640-6xpcciff6yt4lhwq4iquispiw8emdyxpw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721436185-03p1nylm5ffokbn9b05ufqqb1clp3hopw.html) |
+| 2026-11-29 22:54 | popplioperu98 | PPO v3 | 2–0 (ganada) | terminada | 8, 4 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721437019-46wo9kmicmehwpfxv6tf40y6st29l3xpw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721437659-forhbo2hhweei1c339c8vg7p48od0g4pw.html) |
