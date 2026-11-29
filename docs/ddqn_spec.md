@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Versión** | **1.26** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.35; DDQN v2) |
+| **Versión** | **1.27** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.35; **DDQN v2 = brazo L3**, protocolo §5.19) |
 | **Estado** | FROZEN; implementado en `showdown/rl/ddqn/` y `battle_bots/ddqn/` |
 | **Training** | **Sí**: off-policy con replay; entrenamiento live requiere Showdown local |
 | **Inferencia** | `ValidatedDDQNPlayer`, acción greedy legal desde un checkpoint |
@@ -336,6 +336,7 @@ Pipeline familiar: **`team_preview_ppo` → DDQN**. Código compartido:
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.27** (confirmado: **DDQN v2**) | 2026-11-29 | Protocolo §5.19: L3 > C contra greedy_joint nivel 3, **+11,83 pts** (52,7 % frente a 40,8 %, p Holm 1,0·10⁻⁵), y no inferior contra las 3 heurísticas, **+3,44 pts** (p Holm 4,4·10⁻⁴). **El brazo L3 es DDQN v2.** Frente a v1 (descriptivo): +3,7 contra el nivel 3, −1,4 contra las heurísticas. Checkpoints `~/iapsvgc_runs/l3/ddqn_L3_s{0,1,2}/final.pt`. |
 | **1.27** (entrenamiento pre-registrado) | 2026-11-28 | Brazo L3 (protocolo §4.20): DDQN v1 + 1M pasos en series BO3 con máscara, sin memoria, ε = 0,05 en el arranque en caliente, con greedy_joint nivel 3 en la mezcla de rivales (misma que PPO). Si se confirma frente al brazo C de v3, será DDQN v2. |
 | **1.26** | 2026-11-27 | **DDQN v2 implementado** (sin entrenar; protocolo §4.16), con los mismos cambios que PPO v3 por juego limpio (decisión del usuario): máscara del Protect consecutivo, memoria de serie BO3 en la obs (`OBS_DIM` + 69, también en el replay), entrenamiento en series BO3, arranque en caliente desde DDQN v1 con columnas nuevas en cero (`DDQNAgent.init_from_previous`, red objetivo = online) y preview opcionalmente condicionado. Todo apagado por defecto; v1 no cambia. rl_env_spec v1.35. |
 | **1.25** | 2026-11-21 | Documentación (sin cambio de código): ActionSpec v2 descrito completo en §Observación, acción y máscaras (tabla de 40 ids por hueco, objetivos, joint \(40a_1+a_2\) en [0, 1599], reglas de la Mega, ejemplos y diferencia con v1). Corrige restos de v1 en el glosario (\(24a_1+a_2\), [0, 575]) y en la sección de acciones (ids 22 Tera / 23 reservado). La fila 1.2 («Mega 21 intacto») describe ActionSpec v1. |

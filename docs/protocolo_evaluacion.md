@@ -1411,6 +1411,53 @@ X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de s
    bloques nuevos (11101+), contra el nivel 3 y contra el nivel 0, para verificar que no empeoran contra los
    baselines de siempre.
 
+### 5.19 Resultados del entrenamiento contra greedy_joint nivel 3: PPO v3 / DDQN v2 (29-11-2026, código `c81ba9d`)
+
+Pre-registro en §4.20. Cola `l3_queue.sh` terminada el 29-11 a las 00:30 (6 entrenamientos de 52–79 min y 18
+evaluaciones; informe `~/iapsvgc_runs/l3/l3_report.md`). Partidas pareadas por rival y semilla, 200 por rival,
+equipos `eval`, máscara activada.
+
+| Prueba | Pares | L3 − C | Cota inf. 95 % | p | p Holm | Resultado |
+|---|---|---|---|---|---|---|
+| T_PPO: L3 > C contra el nivel 3 | 600 | **+13,83 pts** | +9,96 | 2,1·10⁻⁹ | 8,4·10⁻⁹ | **se confirma** |
+| T_DDQN: L3 > C contra el nivel 3 | 600 | **+11,83 pts** | +7,42 | 5,1·10⁻⁶ | 1,0·10⁻⁵ | **se confirma** |
+| N_PPO: L3 no inferior a C contra las 3 heurísticas | 1800 | **+3,44 pts** | +1,85 | 1,8·10⁻⁷ | 5,4·10⁻⁷ | **se confirma** |
+| N_DDQN: L3 no inferior a C contra las 3 heurísticas | 1800 | **+3,44 pts** | +1,00 | 4,4·10⁻⁴ | 4,4·10⁻⁴ | **se confirma** |
+
+**Promedio de las 3 semillas (% de victorias):**
+
+| Familia | Brazo | Nivel 3 | 3 heurísticas | greedy_joint |
+|---|---|---|---|---|
+| PPO | prev (v2) | 61,8 | 84,7 | 87,0 |
+| PPO | C | 64,5 | 83,5 | 84,5 |
+| PPO | **L3 = PPO v3** | **78,3** | **87,0** | **90,3** |
+| DDQN | prev (v1) | 49,0 | 64,8 | 68,8 |
+| DDQN | C | 40,8 | 60,0 | 62,2 |
+| DDQN | **L3 = DDQN v2** | **52,7** | **63,4** | **63,5** |
+
+Por semilla, contra el nivel 3: PPO L3 82,5 / 81,0 / 71,5 % y DDQN L3 53,0 / 46,0 / 59,0 %.
+
+**Decisión pre-registrada:** T y N se confirman en las dos familias, así que **el brazo L3 es PPO v3 y DDQN v2**
+(checkpoints `~/iapsvgc_runs/l3/<fam>_L3_s<k>/final.pt`).
+
+**Lectura:**
+1. **Entrenar contra el nivel 3 cierra la mitad de la brecha.** PPO pasa de 64,5 a 78,3 % contra el nivel 3. La caída
+   respecto de joint normal baja de ~−23 pts (D3, §5.17) a −12. En DDQN, de 40,8 a 52,7 % (caída de −11 pts).
+2. **Transferencia positiva:** contra las otras heurísticas mejora +3,4 pts en las dos familias, en lugar de quedar
+   igual. Un rival que juega planes de campo parece enseñar respuestas que también sirven contra joint, solo y
+   expectimax.
+3. **Contra las expectativas (§4.20):** T_PPO (+13,8) y T_DDQN (+11,8) quedan **por encima** de los rangos esperados
+   (+6 a +12 y +4 a +10), y N queda por encima del rango −1 a +1. Se cumplió que los dos siguen por debajo de su
+   nivel contra joint normal. Esto confirma la hipótesis de §4.18: la siguiente mejora de RL era entrenar contra
+   el nivel 3.
+4. **Matiz de DDQN (descriptivo):** el brazo C de DDQN había quedado por debajo de v1 (la semilla s2 de C es
+   débil). Frente a v1, DDQN v2 gana +3,7 contra el nivel 3 pero queda −1,4 contra las heurísticas y −5,3 contra
+   joint. La prueba pre-registrada es contra C. La comparación v2 − v1 no es confirmatoria y debe reportarse
+   aparte.
+5. **Variabilidad entre semillas:** PPO s2 (71,5 %) y DDQN s1 (46,0 %) quedan claramente por debajo de las demás.
+   Para la web y la Conclusión hace falta elegir semilla. No se pre-registró la regla; la propuesta es elegir por
+   `val`, como en PPO v2, y requiere decisión del usuario.
+
 ## 6. Limitaciones
 
 - Un solo formato (Reg M-C) y un solo pool de equipos.
@@ -1499,3 +1546,4 @@ X1 = 11001–11017, 300 BO3 por semilla (~5070 series por brazo), 0 errores de s
 | 2026-11-28 | Entrenamiento contra greedy_joint nivel 3 pre-registrado (§4.20, aprobado por el usuario): brazo L3 (= C de v3 con el nivel 3 en la mezcla de rivales), s0–s2 por familia, frente al C de v3 reutilizado; T (L3 > C contra el nivel 3) y N (no inferior contra las 3 heurísticas), Holm m = 4; si se confirman, L3 = PPO v3 / DDQN v2. Cola `l3_queue.sh` tras la de G y H. |
 | 2026-11-28 | G y H contra arquetipos, parte 2 (§5.18): **candidatas a confirmación GS (+2,99, p = 2·10⁻⁵), HA (+2,11, p = 4·10⁻⁴) y HS (+3,49, p = 8·10⁻⁷)**; GA (+0,97), GF (+0,16) y HF (0,00) no pasan. La memoria de serie ayuda a los agentes de búsqueda aunque no a PPO. Las confirmaciones requieren pre-registro. |
 | 2026-11-28 | Confirmación de G 8 / H 2.3 pre-registrada (§4.21, aprobada por el usuario con el brazo H A + S): C19 = 11101–11117; Sup (contra el nivel 3) y NI (contra el nivel 0, −1,5 pts) para GS, HA, HS y HAS, Holm m = 8; igual costo descriptivo (G con 270 sims, H con 380). Cola `gh_conf_queue.sh` tras `l3`. |
+| 2026-11-29 | Entrenamiento contra el nivel 3 (§5.19): **T y N confirmados en las dos familias** (PPO +13,83 contra el nivel 3 y +3,44 contra las heurísticas; DDQN +11,83 y +3,44; p Holm ≤ 4,4·10⁻⁴). **El brazo L3 es PPO v3 / DDQN v2.** Por encima de las expectativas de §4.20. |
