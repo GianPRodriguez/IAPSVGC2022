@@ -1,6 +1,6 @@
 # Web de retos BO3: series contra personas
 
-Generado por `scripts/online/summarize_web.py` a partir de 10 serie(s) contra 5 usuario(s) distinto(s). Las victorias y derrotas son del agente.
+Generado por `scripts/online/summarize_web.py` a partir de 11 serie(s) contra 5 usuario(s) distinto(s). Las victorias y derrotas son del agente.
 
 ## Totales por agente
 
@@ -8,7 +8,7 @@ Generado por `scripts/online/summarize_web.py` a partir de 10 serie(s) contra 5 
 |---|---:|---:|---:|---:|---:|---:|
 | DDQN v2 | 2 | 0 | 2 | 0 | 0–4 | 0 % |
 | PPO v2 | 3 | 1 | 2 | 0 | 2–4 | 33 % |
-| PPO v3 | 5 | 2 | 3 | 0 | 5–6 | 45 % |
+| PPO v3 | 6 | 2 | 4 | 0 | 5–8 | 38 % |
 
 ## Series
 
@@ -24,3 +24,4 @@ Generado por `scripts/online/summarize_web.py` a partir de 10 serie(s) contra 5 
 | 2026-11-29 23:14 | RamlethalVGC | PPO v3 | 0–2 (perdida) | terminada | 11, 6 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721444628-ansjlh1rknai0samus1wwa2oxf3cskhpw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721445189-of640d01hl1he6t9ul6u9sftqjjhf78pw.html) |
 | 2026-11-29 23:18 | adojs | DDQN v2 | 0–2 (perdida) | terminada | 5, 7 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721445292-8r4y480mfivlh3iq4m2f9c3gy0ogu1apw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721445865-78kmqc6s0qvjof6e8etjt8idny7vnn7pw.html) |
 | 2026-11-29 23:21 | RamlethalVGC | DDQN v2 | 0–2 (perdida) | terminada | 10, 9 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721447095-rl5klh39pjh5r39p6wkidcb2gw8lwampw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721447376-fwt2x66yx7m7dbp2cf4k6wt995hau3xpw.html) |
+| 2026-11-29 23:46 | Sam Smithy | PPO v3 | 0–2 (perdida) | terminada | 6, 6 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721455725.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721456271.html) |
