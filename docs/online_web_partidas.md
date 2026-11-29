@@ -14,21 +14,29 @@ Gholdengo, Arcanine-Hisui (Focus Sash), Staraptor-Mega y Primarina.
 
 ## Versiones de los agentes
 
-El perfil activo de `scripts/online/web_agents.json` elige qué versiones juegan (`--profile` lo cambia):
+La web ofrece solo la última versión de cada familia, según `scripts/online/web_agents.json`:
 
-| Perfil | PPO | DDQN | Máscara del Protect consecutivo | Desde |
-|---|---|---|---|---|
-| `v2` | PPO v2 s1 | DDQN v1 s0 | no | 2026-11-26 |
-| `v3` | PPO v3 (semilla por `val`) | DDQN v2 (semilla por `val`) | sí, desde el checkpoint | preparado el 2026-11-29, pendiente de la elección por `val` |
+| Desde | PPO | DDQN | Máscara del Protect consecutivo |
+|---|---|---|---|
+| 2026-11-26 | PPO v2 s1 | DDQN v1 s0 | no |
+| 2026-11-29 | **PPO v3** (brazo L3, protocolo §5.19) | **DDQN v2** (brazo L3) | sí, desde el checkpoint |
 
-El perfil `v3` usa los modelos entrenados contra greedy_joint nivel 3 (protocolo §5.19), que es la respuesta a
-las derrotas contra Trick Room y clima de abajo. Para activarlo:
-1. poner la semilla elegida en el perfil;
-2. cambiar `activo` a `v3`;
-3. hacer push y correr `setup_ec2.sh` en la EC2.
+PPO v3 / DDQN v2 se entrenaron contra greedy_joint nivel 3. Son la respuesta a las derrotas contra Trick Room y
+clima registradas abajo.
 
-Los checkpoints de v3 están en git, así que no hace falta scp, salvo el preview v2.1b de `logs/online_ddqn/`. En
-la columna "Agente" del registro se anota la versión.
+**Semilla:** provisional s0 en las dos familias, la mejor en la validación interna del entrenamiento (93,5 % y
+72,5 %). Se reemplaza por la elegida con `policy_diag` sobre `val` (`l3_val_select.md`).
+
+**Despliegue:** los checkpoints están en git, así que no hace falta scp, salvo el preview v2.1b de
+`logs/online_ddqn/`. Se actualiza con push y `setup_ec2.sh` en la EC2. En la columna "Agente" del registro se
+anota la versión.
+
+**Validación local (2026-11-29, antes de encender la EC2):**
+- Tests de la web: 18 pasan. `--check` pasa.
+- La página ofrece solo "PPO v3" y "DDQN v2".
+- Hubo una serie técnica por agente contra un jugador aleatorio en Showdown oficial. PPO v3 se probó con el bot
+  retando y DDQN v2 en modo `--inbound-only`, el de la EC2. Las dos terminaron 2–0, con 0 excepciones y 0
+  fallbacks.
 
 ## Registro
 
@@ -37,6 +45,8 @@ la columna "Agente" del registro se anota la versión.
 | 2026-11-27 04:17 | Deep1ODDQN | PPO v2 | 2–0 | **Prueba técnica**: jugador aleatorio de poke-env, no una persona |
 | 2026-11-27 04:25 | adojs | PPO v2 | 0–2 | Primera serie real (ver análisis) |
 | 2026-11-27 04:36 | Sam smithy | PPO v2 | 0–2 | Sol + Tailwind (ver análisis) |
+| 2026-11-29 22:20 | Deep1ODDQN | PPO v3 s0 | 2–0 | **Prueba técnica local** (aleatorio; el bot reta) |
+| 2026-11-29 22:22 | Deep1ODDQN | DDQN v2 s0 | 2–0 | **Prueba técnica local** (aleatorio; modo `--inbound-only`) |
 
 ## 2026-11-27: PPO v2 contra adojs (0–2)
 

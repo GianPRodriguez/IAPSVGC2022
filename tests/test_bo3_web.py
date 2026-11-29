@@ -368,13 +368,18 @@ def test_router_records_open_team_sheets_in_replay():
     assert list(r.ots) == [tag]
 
 
-def test_profiles_point_to_existing_versions():
-    """Perfiles de web_agents.json: v3 = PPO v3 / DDQN v2 en checkpoints/ (en git); v2 = la web anterior."""
-    v3 = w.load_profile(profile='v3')
-    assert v3['ppo']['nombre'] == 'PPO v3' and v3['ddqn']['nombre'] == 'DDQN v2'
-    assert Path(v3['ppo']['checkpoint']).is_file() and Path(v3['ddqn']['checkpoint']).is_file()
-    v2 = w.load_profile(profile='v2')
-    assert Path(v2['ppo']['checkpoint']).parts[-3:] == ('ppo_v2', 'ppo_s1', 'final.pt')
+def test_web_offers_only_latest_versions():
+    """web_agents.json: solo PPO v3 / DDQN v2, con checkpoints en git que traen la máscara del Protect."""
+    import torch
+    cfg = w.load_agents_config()
+    assert set(cfg) == {'ppo', 'ddqn'}
+    assert w.AGENTS == {'ppo': 'PPO v3', 'ddqn': 'DDQN v2'}
+    assert Path(cfg['ppo']['checkpoint']).parts[-3] == 'ppo_v3'
+    assert Path(cfg['ddqn']['checkpoint']).parts[-3] == 'ddqn_v2'
+    for v in cfg.values():
+        d = torch.load(v['checkpoint'], map_location='cpu', weights_only=False)
+        c = d.get('cfg') or d.get('config')
+        assert c['mask_protect_streak'] and c['obs_abilities']
 
 
 def test_mask_must_match_between_agents(monkeypatch):

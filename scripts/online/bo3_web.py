@@ -6,11 +6,10 @@ Un solo proceso y **una sola conexión** a Showdown (los agentes comparten la cu
 todas las batallas y delega el preview y cada decisión en el agente asignado a ese rival. Los agentes,
 creados sin conexión propia y con el equipo fijo:
 
-- Versión y semilla según el perfil activo de ``web_agents.json`` (``--profile`` lo cambia):
-  - ``v2``: **PPO v2** s1 (``checkpoints/ppo_v2/``) y **DDQN v1** (``logs/online_ddqn/``, copiado por scp).
-  - ``v3``: **PPO v3** y **DDQN v2** (``checkpoints/ppo_v3/``, ``checkpoints/ddqn_v2/``, protocolo §5.19), con
-    la semilla elegida por ``val``. Traen la máscara del Protect consecutivo en su configuración y la web la
-    activa sola. Los dos agentes deben coincidir en eso, porque es una variable de todo el proceso.
+- Solo la última versión de cada familia, según ``web_agents.json``: **PPO v3** y **DDQN v2**
+  (``checkpoints/ppo_v3/``, ``checkpoints/ddqn_v2/``, protocolo §5.19), con la semilla elegida por ``val``. Traen la
+  máscara del Protect consecutivo en su configuración y la web la activa sola. Los dos agentes deben coincidir en
+  eso, porque es una variable de todo el proceso.
 - PPO: combate con sorteo T = 0,5, el modo contra personas (memorizacion_equipos §19). DDQN: combate determinista.
 - Ambos: preview v2.1b con sorteo T = 1,0 y observación P5 con la calculadora real (``node`` + ``../damage-calc``).
 
@@ -53,28 +52,26 @@ from ppo_online_bo3 import _read_env  # noqa: E402
 
 OUT = REPO / 'logs' / 'online_web'
 FORMAT = 'gen9championsvgc2026regmcbo3'
-AGENTS = {'ppo': 'PPO v2', 'ddqn': 'DDQN v1'}  # clave del formulario -> nombre visible (se rehace con el perfil)
 AGENTS_CONFIG = Path(__file__).resolve().parent / 'web_agents.json'
 
 
-def load_profile(path: Path = AGENTS_CONFIG, profile: Optional[str] = None) -> Dict[str, Dict[str, str]]:
-    """Perfil de agentes de ``web_agents.json``: {'ppo': {'nombre', 'checkpoint'}, 'ddqn': {...}}.
-
-    ``profile`` (o el campo ``activo``) elige v2 (PPO v2 / DDQN v1) o v3 (PPO v3 / DDQN v2). Las rutas relativas
-    se resuelven contra la raíz del repo."""
+def load_agents_config(path: Path = AGENTS_CONFIG) -> Dict[str, Dict[str, str]]:
+    """Agentes de ``web_agents.json``: {'ppo': {'nombre', 'checkpoint'}, 'ddqn': {...}}. Las rutas relativas se
+    resuelven contra la raíz del repo."""
     cfg = json.loads(Path(path).read_text(encoding='utf-8'))
-    name = profile or cfg['activo']
-    prof = cfg['perfiles'][name]
     out = {}
     for key in ('ppo', 'ddqn'):
-        ck = Path(prof[key]['checkpoint'])
-        out[key] = {'nombre': prof[key]['nombre'], 'checkpoint': str(ck if ck.is_absolute() else REPO / ck)}
+        ck = Path(cfg[key]['checkpoint'])
+        out[key] = {'nombre': cfg[key]['nombre'], 'checkpoint': str(ck if ck.is_absolute() else REPO / ck)}
     return out
+
+
+AGENTS = {k: v['nombre'] for k, v in load_agents_config().items()}  # clave del formulario -> nombre visible
 
 
 def check_mask_consistent(agents: Dict[str, Any]) -> bool:
     """La máscara del Protect consecutivo es una variable de entorno de todo el proceso: los agentes de la web
-    deben coincidir (los dos con máscara, v3, o los dos sin ella, v2). Devuelve si está activada."""
+    deben coincidir (los dos con máscara o los dos sin ella). Devuelve si está activada."""
     flags = {k: bool(getattr(a.agent.cfg, 'mask_protect_streak', False)) for k, a in agents.items()}
     if len(set(flags.values())) > 1:
         raise RuntimeError(f'máscara del Protect distinta entre agentes {flags}: usar un perfil coherente')
@@ -680,13 +677,13 @@ def build_agents(args, user: str) -> Tuple[Dict[str, Any], str]:
     common = dict(account_configuration=AccountConfiguration(user, None), battle_format=args.format,
                   team=team, start_listening=False, log_level=logging.WARNING)
 
-    # DDQN v1: preview con sorteo T=1 contra personas y calculadora real (comprobada por _setup).
+    # DDQN: preview con sorteo T=1 contra personas y calculadora real (comprobada por _setup).
     ns = argparse.Namespace(checkpoint=args.ddqn_checkpoint, preview=args.ddqn_preview, team=args.team,
                             preview_greedy=False, preview_temperature=1.0)
     ck, pv, _team = dd._setup(ns)
     ddqn = DDQNPlayer(checkpoint=str(ck), preview_checkpoint=str(pv), epsilon=0.0, required=True, **common)
 
-    # PPO v2 (semilla s1, la elegida por val): mismo preview v2.1b (sorteo T=1, PREVIEW_SAMPLE ya fijado por
+    # PPO (semilla elegida por val): mismo preview v2.1b (sorteo T=1, PREVIEW_SAMPLE ya fijado por
     # _setup) y P5 con la calculadora real; combate con sorteo T=0,5, el modo contra personas (§19).
     pck = Path(args.ppo_checkpoint).resolve()
     ppv = Path(args.ppo_preview).resolve() if args.ppo_preview else pv
@@ -715,7 +712,6 @@ def main(argv=None) -> int:
     ap.add_argument('--port', type=int, default=8000)
     ap.add_argument('--format', default=FORMAT)
     ap.add_argument('--team', default='showdown/rl/data/ddqn_team.txt')
-    ap.add_argument('--profile', default=None, help='perfil de web_agents.json (v2 o v3); por defecto, "activo"')
     ap.add_argument('--agents-config', default=str(AGENTS_CONFIG))
     ap.add_argument('--ppo-checkpoint', default=None, help='por defecto, el del perfil')
     ap.add_argument('--ppo-preview', default=None, help='por defecto, el mismo preview v2.1b de DDQN')
@@ -736,7 +732,7 @@ def main(argv=None) -> int:
                     help='preview condicionado a lo que el rival trajo en la serie (partida 2 y 3)')
     ap.add_argument('--check', action='store_true', help='solo carga los agentes, sin conectarse')
     args = ap.parse_args(argv)
-    prof = load_profile(Path(args.agents_config), args.profile)
+    prof = load_agents_config(Path(args.agents_config))
     AGENTS.clear()
     AGENTS.update({k: v['nombre'] for k, v in prof.items()})
     args.ppo_checkpoint = args.ppo_checkpoint or prof['ppo']['checkpoint']

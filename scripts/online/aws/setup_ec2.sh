@@ -3,7 +3,7 @@
 # Idempotente: se puede volver a ejecutar para actualizar (git pull + reinicio del servicio).
 #
 #   Antes (desde la laptop):
-#     scp logs/online_ddqn/*.pt            ubuntu@IP:~/online_ddqn/     (no están en git)
+#     scp logs/online_ddqn/preview_v21b_s0.pt ubuntu@IP:~/online_ddqn/   (preview; PPO v3 / DDQN v2 están en git)
 #     scp <token DuckDNS>                  ubuntu@IP:~/duckdns_token
 #   En la EC2:
 #     bash setup_ec2.sh
