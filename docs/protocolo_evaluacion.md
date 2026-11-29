@@ -847,6 +847,71 @@ Estadística: `scripts/server/gh_conf_stats.py`. Código congelado en el commit 
 
 - **Duración estimada:** ~23 h (14 brazos × 17 semillas).
 
+### 4.22 Confirmación de H-P1 (plan propio) y H-P2 (serie con Trick Room), fijada el 29-11-2026 antes de medir
+
+Aprobada por el usuario. Viene de la exploración §5.20b:
+- Conocer el plan vale +11–17 pts al pilotar equipos de clima, y la extensión A no lo captura.
+- La memoria de serie ayudó más a G con equipos de Trick Room (GS − G +7,3).
+
+**Logística:**
+- **Cola:** `scripts/server/gh_plan_queue.sh`, después de la elección de semilla por `val` de PPO v3 / DDQN v2.
+- **Estadística:** `scripts/server/gh_plan_stats.py`.
+- **Código congelado** en el commit de este pre-registro.
+- **Bloque nuevo C20:** 11201–11217 para todos los brazos, y además 11218–11234 para G3 y GS3 (potencia de H-P2).
+  300 BO3 por semilla. Solo baselines.
+- **Registro por serie nuevo** (`ROBUST_SERIES_JSONL`): equipo completo de cada lado y dirección del par. Así se
+  usan las dos series de cada par, no solo el lado A como en §5.20b.
+
+**Extensión P (`MCTS_OWN_PLAN=1`, `arch_ext.py`).** Solo actúa con planes de clima o campo que se ponen al entrar
+(habilidad del setter).
+- **Preview:** suma la formación del plan propio a las candidatas y +0,05 al valor (escala [−1, 1]) de las
+  formaciones que abren con la pareja de leads del plan.
+- **Cambios forzados:** solo deja entrar al setter si el campo del plan no está activo, o al mejor abusador si lo
+  está. El candidato debe tener al menos 25 % de vida; si no, decide la búsqueda como siempre.
+- Vale igual para G y para H.
+
+**Brazos.** El sufijo 3 indica que el rival es greedy_joint nivel 3; el sufijo 0, joint normal.
+- G3 = G 5.2.
+- GS3 / GS0 = G 8 (G + serie).
+- GSP3 / GSP0 = G 8 + P.
+- HAS3 / HAS0 = H 2.3 (H + arquetipos + serie).
+- HASP3 / HASP0 = H 2.3 + P.
+
+**Pruebas** (Holm m = 5, α = 0,05, p unilaterales). La clase del equipo propio la da `detect_plans`.
+- **P1_G:** GSP3 > GS3 en las series donde G pilota un equipo de clima. McNemar pareado por (semilla, dirección,
+  equipos).
+- **P1_H:** HASP3 > HAS3, ídem.
+- **NI_G / NI_H:** GSP0 no inferior a GS0, y HASP0 no inferior a HAS0, en todas las series (margen −1,5 pts).
+- **P2_G:** (GS3 − G3 con equipo propio de Trick Room) > (GS3 − G3 con el resto). Diferencia de medias de las
+  diferencias pareadas, con error estándar robusto por clúster (equipo que pilota G).
+
+**Decisión:**
+- **G 8.1 = G 8 + P** si P1_G y NI_G se rechazan.
+- **H 2.4 = H 2.3 + P** si P1_H y NI_H se rechazan.
+- **P2** es un hallazgo sobre cuándo sirve la serie y no cambia ningún default.
+
+**Potencia estimada:**
+- **P1:** ~42 equipos de clima × 17 semillas × 2 direcciones ≈ 1400 series pareadas. Con ~25 % de discordantes,
+  la potencia para +4 pts es ~85 % antes de Holm.
+- **P2:** ~21 equipos de Trick Room × 34 semillas × 2 ≈ 1400 series. Para una interacción de +5 pts, la potencia
+  es ~70 %.
+
+**Expectativa a priori:**
+
+| Prueba | Expectativa | Probabilidad subjetiva |
+|---|---|---|
+| P1_G | +2 a +5 pts con equipos de clima | ~55 % |
+| P1_H | +2 a +5 pts | ~55 % |
+| NI_G / NI_H | Con equipos sin plan de clima P no actúa; con clima no debería empeorar | ~85 % cada una |
+| P2_G | Interacción de +3 a +6 pts | ~45 %, porque la exploración tiene sesgo de selección (era 1 de ~40 comparaciones) |
+
+**Limitaciones reconocidas:**
+- La regla del cambio forzado es rígida, como en joint nivel 3. Puede meter al setter en un mal momento; el umbral
+  de vida lo limita solo en parte.
+- El bono del preview (+0,05) se fijó a priori, sin ajuste.
+
+**Duración estimada:** ~18 h.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -1569,3 +1634,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-28 | Confirmación de G 8 / H 2.3 pre-registrada (§4.21, aprobada por el usuario con el brazo H A + S): C19 = 11101–11117; Sup (contra el nivel 3) y NI (contra el nivel 0, −1,5 pts) para GS, HA, HS y HAS, Holm m = 8; igual costo descriptivo (G con 270 sims, H con 380). Cola `gh_conf_queue.sh` tras `l3`. |
 | 2026-11-29 | Entrenamiento contra el nivel 3 (§5.19): **T y N confirmados en las dos familias** (PPO +13,83 contra el nivel 3 y +3,44 contra las heurísticas; DDQN +11,83 y +3,44; p Holm ≤ 4,4·10⁻⁴). **El brazo L3 es PPO v3 / DDQN v2.** Por encima de las expectativas de §4.20. |
 | 2026-11-29 | Exploración (§5.20b, `pilotaje_arquetipos.md`): G y H pilotan cualquier arquetipo con una ventaja estable sobre joint (G +35 a +43 pts contra el nivel 0). Conocer el plan vale +11–17 pts con equipos de clima y A no lo captura al pilotar. Hipótesis H-P1 / H-P2 por confirmar. |
+| 2026-11-29 | Confirmación de H-P1 / H-P2 pre-registrada (§4.22, aprobada por el usuario): extensión P (`MCTS_OWN_PLAN`, preview y cambio forzado conscientes del plan propio de clima / campo) en G 8 y H 2.3; C20 = 11201–11217 (G3 y GS3 hasta 11234); P1 (con equipos de clima, contra el nivel 3), NI (contra el nivel 0) y P2 (la serie ayuda más con Trick Room), Holm m = 5. Registro por serie `ROBUST_SERIES_JSONL`. Cola `gh_plan_queue.sh` tras la elección por `val`. |

@@ -212,6 +212,29 @@ def _compact_series_line(
     )
 
 
+def _append_series_record(seed, label: str, ta, tb, status: str, row: dict) -> None:
+    """Registro completo por serie (``ROBUST_SERIES_JSONL``): equipo que pilota A, el de B y la dirección.
+
+    La línea de consola trunca los nombres; este registro permite analizar por equipo (protocolo §4.22). Una línea
+    corta por serie con O_APPEND: los procesos pueden escribir al mismo archivo."""
+    path = os.environ.get('ROBUST_SERIES_JSONL', '').strip()
+    if not path:
+        return
+    try:
+        rec = {'seed': seed, 'dir': 'rev' if '[A←B]' in label else 'fwd',
+               'team_a': getattr(ta, 'name', str(ta)), 'team_b': getattr(tb, 'name', str(tb)),
+               'status': status, 'a_won': bool(row.get('player_a_won')),
+               'error': bool(row.get('error'))}
+        line = (json.dumps(rec, ensure_ascii=False) + chr(10)).encode('utf-8')
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        try:
+            os.write(fd, line)
+        finally:
+            os.close(fd)
+    except Exception:
+        pass
+
+
 class _TeamRejectWatch(logging.Handler):
     """Detecta |popup| de team reject / move inválido para fallar rápido."""
 
@@ -1220,6 +1243,7 @@ async def run_batch(
             + f' | {_ascii(label)[:70]}',
             flush=True,
         )
+        _append_series_record(seed, label, ta, tb, status, row)
         return row
 
     async def _worker(

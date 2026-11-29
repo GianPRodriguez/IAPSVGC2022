@@ -139,6 +139,9 @@ def choose_formation(
                 pf = _X.plan_formation(team, opp)
                 if pf is not None and pf not in forms:
                     forms.append(pf)
+        own_pf = _X.own_plan_formation(ours, foes) if _X.own_plan_on() else None
+        if own_pf is not None and own_pf not in our_forms:
+            our_forms.append(own_pf)
         if foe_brought:
             seen = _X.seen_formations(foes, foe_brought)
             if seen:
@@ -183,6 +186,8 @@ def choose_formation(
             score = vals.min(axis=1)
         else:
             score = vals.mean(axis=1)
+        if own_pf is not None:  # P (H-P1): bono a abrir con la pareja de leads del plan propio
+            score = score + np.array([_X.preview_bonus(f, own_pf) for f in our_forms], dtype=np.float64)
         info.values = {our_forms[i]: float(score[i]) for i in range(len(our_forms))}
         best = max(range(len(our_forms)), key=lambda i: (round(float(score[i]), 9), our_forms[i] == greedy))
         info.order = our_forms[best]

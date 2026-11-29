@@ -15,6 +15,13 @@ extensiones valen para los dos agentes:
 - ``MCTS_LEAF_FIELD=1`` (F, hoja): la hoja suma el valor del control de velocidad vigente (fracción de duelos de
   velocidad ganados con el campo actual menos sin Trick Room ni Tailwind) × ``LEAF_FIELD_W``.
 
+- ``MCTS_OWN_PLAN=1`` (P, plan propio; hipótesis H-P1, protocolo §4.22): solo para planes de clima o campo que se
+  ponen al entrar (habilidad). En el preview suma la formación del plan propio y ``OWN_PLAN_PREVIEW_W`` al valor de
+  las formaciones que abren con su pareja de leads. En los cambios forzados obliga a meter al setter si el campo del
+  plan no está activo, o al mejor abusador si lo está, siempre que tenga al menos ``OWN_PLAN_MIN_HP`` % de vida
+  (como joint nivel 3). Motivo (§5.20b): conocer el plan vale +11–17 pts al pilotar clima, y A no lo captura,
+  porque la tabla de daño se arma con el campo actual y la búsqueda no ve el beneficio de poner el clima.
+
 Los campos (terreno) solo se bonifican en fases de S3 que los simulan (3d / 3e); G 5.2 y H 2.2 usan la 3c.
 """
 from __future__ import annotations
@@ -27,6 +34,8 @@ ARCH_FIELD_W = 30.0      # mismo orden que un buen ataque (puntaje S3 ≈ % de d
 ARCH_SPEED_W = 15.0      # extra para Trick Room / Tailwind cuando son el plan del equipo
 SERIES_MOVE_W = 5.0
 LEAF_FIELD_W = 0.15      # la hoja material está en [−1, 1]
+OWN_PLAN_PREVIEW_W = 0.05  # P: sobre el valor del preview (material, en [−1, 1])
+OWN_PLAN_MIN_HP = 25.0     # P: no se fuerza a entrar a un Pokémon con menos vida
 
 # Movimientos que el rival usó en partidas anteriores de la serie: {especie normalizada: {movimientos}}.
 SERIES_MOVES: 'contextvars.ContextVar[Optional[Dict[str, set]]]' = contextvars.ContextVar(
@@ -47,6 +56,10 @@ def series_on() -> bool:
 
 def leaf_field_on() -> bool:
     return _flag('MCTS_LEAF_FIELD')
+
+
+def own_plan_on() -> bool:
+    return _flag('MCTS_OWN_PLAN')
 
 
 def _id(x) -> str:
@@ -177,3 +190,80 @@ def seen_formations(team: Sequence, brought: Sequence[str]) -> List[tuple]:
             rest = tuple(c for c in combo if c not in (a, b))
             out.append((a, b) + rest)
     return out
+
+
+# --------------------------------------------------------------------------- P: plan propio (H-P1)
+
+def own_field_plan(mons: Sequence):
+    """P: el plan de clima / campo de mayor puntaje que alguno de ``mons`` pone al entrar, o None."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    infos = mon_infos(mons)
+    for fit in A.detect_plans(infos):
+        if fit.plan.kind in ('weather', 'terrain') and any(
+                A.is_auto_setter(infos[i - 1], fit.plan) for i in fit.setters):
+            return fit
+    return None
+
+
+def own_plan_formation(team: Sequence, foes: Sequence) -> Optional[tuple]:
+    """P: formación del plan propio (solo clima / campo que se pone al entrar), o None."""
+    if own_field_plan(team) is None:
+        return None
+    return plan_formation(team, foes)
+
+
+def preview_bonus(form: tuple, plan_form: Optional[tuple]) -> float:
+    """P: ``OWN_PLAN_PREVIEW_W`` si la formación abre con la pareja de leads del plan propio."""
+    if not plan_form or len(form) < 2:
+        return 0.0
+    return OWN_PLAN_PREVIEW_W if set(form[:2]) == set(plan_form[:2]) else 0.0
+
+
+def switch_pick(snap) -> Optional[int]:
+    """P: índice en ``snap.our.bench`` que debe entrar en un cambio forzado, o None si no aplica.
+
+    Setter que pone el plan al entrar si el campo del plan no está activo; si lo está, el mejor abusador.
+    Solo candidatos vivos con al menos ``OWN_PLAN_MIN_HP`` % de vida."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    mons = [m for m in list(snap.our.active) + list(snap.our.bench) if m is not None]
+    fit = own_field_plan(mons)
+    if fit is None:
+        return None
+    infos = mon_infos(mons)
+    f = snap.field
+    active = A.plan_field_active(fit, f.weather, f.terrain)
+    if active:
+        order = [i for i, _s in fit.abusers]
+    else:
+        order = [i for i in fit.setters if A.is_auto_setter(infos[i - 1], fit.plan)]
+    bench = list(snap.our.bench)
+    for i in order:
+        m = mons[i - 1]
+        for bi, b in enumerate(bench):
+            if b is m and not b.fainted and float(b.hp_pct) >= OWN_PLAN_MIN_HP:
+                return bi
+    return None
+
+
+def filter_forced_switch(snap, root_joints: Optional[Sequence[int]]) -> Optional[List[int]]:
+    """P: en un cambio forzado, deja solo los joints que meten al Pokémon de ``switch_pick``.
+
+    Devuelve ``root_joints`` sin cambios si P está apagada, no hay cambio forzado, no aplica o ningún joint legal
+    lo incluye."""
+    if not own_plan_on() or not any(getattr(snap, 'force_switch', (False, False))):
+        return root_joints
+    try:
+        from showdown.rl.action_space import decode_joint_action
+        from showdown.rl.constants import SWITCH_BASE
+        bi = switch_pick(snap)
+        if bi is None:
+            return root_joints
+        joints = root_joints
+        if joints is None:
+            from showdown.rl.mcts_puct.actions import pruned_joints
+            joints = pruned_joints(snap)
+        keep = [int(j) for j in joints if (SWITCH_BASE + bi) in decode_joint_action(int(j))]
+        return keep or root_joints
+    except Exception:
+        return root_joints
+

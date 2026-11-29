@@ -49,6 +49,8 @@ class MCTSPuctNashAgent:
     def act(self, snap: BattleSnapshot, root_joints: Optional[Sequence[int]] = None,
             stat_beliefs=None) -> int:
         """v2: argmax σ* tras N_sim sims open-loop con S3. v1: SM-MCTS B1 original."""
+        from showdown.rl.mcts_puct import arch_ext as _X
+        root_joints = _X.filter_forced_switch(snap, root_joints)  # P (H-P1); sin efecto si está apagada
         if int(self.cfg.version) >= 2:
             from showdown.rl.mcts_puct_nash.openloop_nash import NashOLConfig, search_nash_openloop
             cfg = NashOLConfig(n_sims=int(self.cfg.n_sims), c_puct=float(self.cfg.c_puct),

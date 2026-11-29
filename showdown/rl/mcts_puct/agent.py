@@ -66,6 +66,8 @@ class MCTSPuctAgent:
         ``root_joints``: joints legales reales (poke-env ``valid_orders``); v2/v3.
         ``stat_beliefs``: creencias de SP del rival (prior meta); solo v3.
         """
+        from showdown.rl.mcts_puct import arch_ext as _X
+        root_joints = _X.filter_forced_switch(snap, root_joints)  # P (H-P1); sin efecto si está apagada
         if int(self.cfg.version) == 1:
             sc = SearchConfig(
                 n_sims=int(self.cfg.n_sims),
