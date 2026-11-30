@@ -964,6 +964,15 @@ los bonos fijos no controlan frecuencias. Por eso Protect y las lecturas pasan a
 
 Si no se cumple, se revisa con el usuario antes de entrenar.
 
+**Decisión del usuario (29-11-2026, después de la revalidación, §5.21):** el v2 cumple los criterios de Protect
+(9,2 %) y de cambios (4,6 %), pero no el de dificultad (PPO v3 +0,8 pts, en vez de ≥ 3 pts peor). Aun así, **la fase
+2 se lanza con el nivel 4 v2**:
+- el objetivo era exponer al agente a Protect y cambios como los de las personas, y eso ya ocurre ~20 veces más que
+  contra el nivel 3 (sus ataques al Protect pasan de 0,3 % a 6,0 %);
+- la prueba T4 mide si eso le enseña algo.
+
+Las pruebas, la mezcla y la decisión de la fase 2 no cambian. H-L4-2 queda registrada como no cumplida.
+
 **Fase 0: diagnósticos, no confirmatorios** (`scripts/server/rl4_phase0_queue.sh`, informe `rl4_phase0_report.py`,
 después de la elección por `val`):
 
@@ -1878,3 +1887,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | §4.23, nivel 4 v2 (aprobado por el usuario tras la validación del v1, antes de entrenar): menos azar (τ ∈ [0,1; 0,4]), Protect como una persona con probabilidad y lecturas fuertes; revalidación `rl4_reval_queue.sh`; criterio para lanzar la fase 2: Protect 6–14 %, cambios 3–9 % y PPO v3 ≥ 3 pts peor contra el nivel 4 v2 que contra el nivel 3. |
 | 2026-11-29 | Fase 0 (§5.21): recompensa sin cambios (el agente cambia 2–9 % contra baselines); baselines casi sin Protect (0–1,4 %) frente a 9,9 % de las personas; nivel 4 v1 no más difícil (H-L4-2 no se cumple → nivel 4 v2); H-SP rechazada (preview por búsqueda −3 a −17 pts para PPO); H-TEAM rechazada (el equipo fijo rinde igual o mejor que el pool con G). |
 | 2026-11-29 | Revalidación del nivel 4 v2 (§5.21): Protect 9,2 % y cambios 4,6 % (como las personas); el agente pega al Protect en el 6,0 % de sus ataques (0,3 % contra el nivel 3); pero PPO v3 no rinde peor (79,3 frente a 78,5 %): el tercer criterio no se cumple, se revisa con el usuario antes de la fase 2. |
+| 2026-11-29 | §4.23: el usuario lanza la fase 2 con el nivel 4 v2 aunque no cumple el criterio de dificultad (sí los de Protect y cambios); pruebas T4 / N4 y decisión sin cambios. |
