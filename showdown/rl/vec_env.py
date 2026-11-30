@@ -127,6 +127,12 @@ def _set_opponent(env, spec: EnvSpec, opponent: str):
     return make_env(new_spec), new_spec
 
 
+def aux_on() -> bool:
+    """Fase 3 (§4.24): los workers devuelven especies por bloque y etiquetas de la tarea auxiliar."""
+    import os
+    return os.environ.get('RL_AUX_TARGETS', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
 def _lite_info(info: Dict[str, Any], env=None) -> Dict[str, Any]:
     eng = info.get('engine') or {}
     tel = info.get('telemetry') or {}
@@ -233,9 +239,16 @@ class _EnvRunner:
             'opponent': self.spec.opponent,
         }
         done = bool(terminated or truncated)
+        if aux_on():
+            # Fase 3 (§4.24): especies de los bloques rivales de la obs devuelta y, al terminar, las etiquetas.
+            from showdown.rl import aux_targets as AX
+            if done:
+                out['aux_labels'] = AX.labels_from_battle(getattr(getattr(self.env, 'backend', None), '_battle', None))
         if not done:
             out['obs'] = obs
             out['mask'] = _mask(self.env, self.spec.mask_kind)
+            if aux_on():
+                out['aux_species'] = AX.slot_species(self.env)
             return out
         out['final_obs'] = obs
         if isinstance(on_done_opponent, dict):  # siguiente partida concreta (start_match)
@@ -247,6 +260,8 @@ class _EnvRunner:
         out['obs'], out['mask'] = self.reset()
         self._sync_opponent()
         out['next_opponent'] = self.spec.opponent
+        if aux_on():
+            out['aux_species'] = AX.slot_species(self.env)
         return out
 
     def _sync_opponent(self) -> None:

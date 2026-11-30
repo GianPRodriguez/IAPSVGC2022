@@ -25,6 +25,9 @@ class Transition:
     opponent_code: int = 0
 
 
+from showdown.rl.aux_targets import AUX_DIM  # noqa: E402
+
+
 class ReplayBuffer:
     """Memoria circular. Con obs v2 (≈6k dims) se guarda en float16 y las
     máscaras en uint8 (≈4,9 GB para 200k transiciones en vez de ≈9,7 GB) y se
@@ -38,7 +41,8 @@ class ReplayBuffer:
     recorrer todo el replay en cada paso de gradiente (~10 ms con 200k transiciones).
     """
 
-    _FIELDS = ('_s', '_a', '_r', '_s2', '_term', '_m2', '_opp')
+    # _aux_t / _aux_m: objetivos y máscara de la tarea auxiliar (fase 3, §4.24), en CPU (12 valores por transición).
+    _FIELDS = ('_s', '_a', '_r', '_s2', '_term', '_m2', '_opp', '_aux_t', '_aux_m')
     _GPU_FIELDS = ('_s', '_s2', '_m2')
 
     def __init__(self, capacity: int = 200_000, obs_dim: int = OBS_DIM, device: str = 'cpu'):
@@ -49,6 +53,8 @@ class ReplayBuffer:
         self._n = 0
         self._i = 0
         self._opp_counts: Counter = Counter()
+        self.last_index: Optional[int] = None    # índice de la última transición guardada (fase 3)
+        self._last_idx: Optional[np.ndarray] = None  # índices del último lote (fase 3)
 
     @property
     def on_gpu(self) -> bool:
@@ -60,6 +66,7 @@ class ReplayBuffer:
             '_s': ((d,), np.float16), '_s2': ((d,), np.float16),
             '_a': ((), np.int64), '_r': ((), np.float32), '_term': ((), np.float32),
             '_m2': ((JOINT_ACTION_N,), np.uint8), '_opp': ((), np.int16),
+            '_aux_t': ((AUX_DIM,), np.uint8), '_aux_m': ((AUX_DIM,), np.uint8),
         }[name]
 
     def _zeros(self, name: str, rows: int):
@@ -106,10 +113,13 @@ class ReplayBuffer:
         opponent_code: int = 0,
     ) -> bool:
         """Insert transition. Returns False if dropped (L2/L3)."""
+        self.last_index = None
         if skip_buffer or truncated:
             return False
         self._alloc()
         i = self._i
+        self._aux_t[i] = 0
+        self._aux_m[i] = 0
         s16 = np.asarray(s, dtype=np.float32).reshape(self.obs_dim).astype(np.float16)
         s2_16 = np.asarray(s_next, dtype=np.float32).reshape(self.obs_dim).astype(np.float16)
         m8 = (np.asarray(m_next, dtype=np.float32).reshape(JOINT_ACTION_N) > 0.5).astype(np.uint8)
@@ -131,13 +141,26 @@ class ReplayBuffer:
         self._opp_counts[int(opponent_code)] += 1
         self._i = (i + 1) % self.capacity
         self._n = min(self._n + 1, self.capacity)
+        self.last_index = i
         return True
+
+    def set_aux(self, i: int, target: np.ndarray, mask: np.ndarray) -> None:
+        """Fase 3: objetivos auxiliares de la transición ``i`` (se completan al terminar la partida)."""
+        if self._allocated and 0 <= int(i) < self._size:
+            self._aux_t[int(i)] = (np.asarray(target) > 0.5).astype(np.uint8)
+            self._aux_m[int(i)] = (np.asarray(mask) > 0.5).astype(np.uint8)
+
+    def aux_last(self):
+        """(objetivo, máscara) float32 del último lote muestreado."""
+        idx = self._last_idx
+        return self._aux_t[idx].astype(np.float32), self._aux_m[idx].astype(np.float32)
 
     def _sample_idx(self, batch_size: int, rng: Optional[np.random.Generator]) -> np.ndarray:
         if self._n < batch_size:
             raise ValueError(f'replay too small: {self._n} < {batch_size}')
         rng = rng or np.random.default_rng()
-        return rng.integers(0, self._n, size=int(batch_size))
+        self._last_idx = rng.integers(0, self._n, size=int(batch_size))
+        return self._last_idx
 
     def sample(self, batch_size: int, rng: Optional[np.random.Generator] = None):
         """Lote en NumPy (float32). En GPU copia el lote a la CPU (tests, diagnóstico)."""

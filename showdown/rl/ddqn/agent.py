@@ -74,6 +74,8 @@ class DDQNConfig:
     # final de la obs (rl_env_spec v1.35) y máscara del Protect consecutivo. Checkpoints anteriores: False.
     series_memory: bool = False
     mask_protect_streak: bool = False
+    # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar).
+    aux_coef: float = 0.0
 
 
 class DDQNAgent:
@@ -110,8 +112,11 @@ class DDQNAgent:
         self._copy_weights = copy_weights
         device = torch.device(self.cfg.device)
         self.device = device
+        from showdown.rl.aux_targets import AUX_DIM
         kw = dict(obs_dim=self.obs_dim, layer_norm=bool(self.cfg.layer_norm), dropout=float(self.cfg.dropout),
-                  q_head=str(self.cfg.q_head), q_rank=int(self.cfg.q_rank))
+                  q_head=str(self.cfg.q_head), q_rank=int(self.cfg.q_rank),
+                  aux_dim=AUX_DIM if float(getattr(self.cfg, 'aux_coef', 0.0) or 0.0) > 0 else 0)
+        self._aux_ep: Dict[int, list] = {}   # fase 3: (índice en el replay, especies) del episodio en curso
         self.online = QNetwork(**kw).to(device)
         self.target = QNetwork(**kw).to(device)
         copy_weights(self.online, self.target)
@@ -230,8 +235,14 @@ class DDQNAgent:
         skip_buffer: bool = False,
         truncated: bool = False,
         opponent_code: int = 0,
+        env_index: int = 0,
+        aux_species=None,
+        aux_labels=None,
     ) -> Optional[Dict[str, float]]:
-        """Store transition e_t=(s,a,r,s',done,m'); maybe learn."""
+        """Store transition e_t=(s,a,r,s',done,m'); maybe learn.
+
+        Fase 3 (§4.24): ``aux_species`` = especies de los bloques rivales de ``s``; al terminar la partida,
+        ``aux_labels`` completa los objetivos auxiliares de las transiciones del episodio de ese entorno."""
         self._ensure_torch()
         self.env_steps += 1
         self.replay.add(
@@ -239,6 +250,16 @@ class DDQNAgent:
             skip_buffer=skip_buffer, truncated=truncated,
             opponent_code=int(opponent_code),
         )
+        if self.online.aux is not None:
+            ep = self._aux_ep.setdefault(int(env_index), [])
+            if self.replay.last_index is not None and aux_species:
+                ep.append((self.replay.last_index, tuple(aux_species)))
+            if terminated or truncated:
+                if terminated and aux_labels:
+                    from showdown.rl.aux_targets import targets_for
+                    for i, sp in ep:
+                        self.replay.set_aux(i, *targets_for(sp, aux_labels))
+                self._aux_ep[int(env_index)] = []
         if self.env_steps < self.cfg.warmup_steps:
             return None
         if len(self.replay) < self.min_replay_to_learn:
@@ -313,6 +334,19 @@ class DDQNAgent:
         q_sa = q_all.gather(1, a_t.view(-1, 1)).squeeze(1)
 
         loss = F.huber_loss(q_sa, y, delta=self.cfg.huber_delta)
+        aux_stats: Dict[str, float] = {}
+        if self.online.aux is not None:
+            at_np, am_np = self.replay.aux_last()
+            if float(am_np.sum()) > 0:
+                at = torch.as_tensor(at_np, dtype=torch.float32, device=self.device)
+                am = torch.as_tensor(am_np, dtype=torch.float32, device=self.device)
+                z = self.online.aux_logits(s_t)
+                bce = F.binary_cross_entropy_with_logits(z, at, reduction='none')
+                aux_loss = (bce * am).sum() / am.sum()
+                loss = loss + float(self.cfg.aux_coef) * aux_loss
+                with torch.no_grad():
+                    aux_stats = {'aux_loss': float(aux_loss.item()),
+                                 'aux_acc': float(((((z > 0).float() == at).float() * am).sum() / am.sum()).item())}
         self.optim.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.online.parameters(), self.cfg.grad_clip)
@@ -334,6 +368,7 @@ class DDQNAgent:
         }
         out.update(sym_stats)
         out.update(reg_stats)
+        out.update(aux_stats)
         for name, frac in batch_frac.items():
             out[f'batch_frac_{name}'] = float(frac)
         for name, frac in buf_frac.items():
@@ -354,7 +389,8 @@ class DDQNAgent:
         except TypeError:
             payload = torch.load(path, map_location=self.device)
         src_cfg = dict(payload.get('config') or {})
-        new_sd, info = expand_state_dict(payload['online'], self.online.state_dict(), first_layers=('net.0.weight',))
+        new_sd, info = expand_state_dict(payload['online'], self.online.state_dict(), first_layers=('net.0.weight',),
+                                         new_prefixes=('aux.',))
         self.online.load_state_dict(new_sd)
         self._copy_weights(self.online, self.target)
         info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False))})
@@ -392,6 +428,7 @@ class DDQNAgent:
             self.cfg.obs_abilities = False  # anteriores a P5 (rl_env_spec v1.32)
             self.cfg.series_memory = False  # anteriores a DDQN v2
             self.cfg.mask_protect_streak = False
+            self.cfg.aux_coef = 0.0  # anteriores a la fase 3 (§4.24)
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)
@@ -399,7 +436,8 @@ class DDQNAgent:
         if (bool(getattr(self.online, 'layer_norm', False)) != bool(self.cfg.layer_norm)
                 or getattr(self.online, 'q_head', 'joint') != str(self.cfg.q_head)
                 or int(getattr(self.online, 'q_rank', 0)) != int(self.cfg.q_rank)
-                or int(self.online.encoder.obs_dim) != self.obs_dim):
+                or int(self.online.encoder.obs_dim) != self.obs_dim
+                or (self.online.aux is not None) != (float(getattr(self.cfg, 'aux_coef', 0.0) or 0.0) > 0)):
             # el checkpoint usa otra arquitectura (con/sin LayerNorm): reconstruir las redes
             self.online = None
             self._ensure_torch()

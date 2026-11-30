@@ -336,6 +336,7 @@ Pipeline familiar: **`team_preview_ppo` → DDQN**. Código compartido:
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.29** (pre-registrada, fase 3) | 2026-11-30 | Tarea auxiliar de modelado del rival (`DDQNConfig.aux_coef`; protocolo §4.24): cabeza `aux` sobre el torso; objetivos escritos en el replay (`_aux_t` / `_aux_m`) al terminar la partida de cada entorno; pérdida Huber + aux_coef × BCE con máscara sobre el mismo lote. Brazo M frente a N. Por defecto 0. |
 | **1.28** (pre-registrada, fase 2) | 2026-11-30 | Brazo L4 (protocolo §4.23): DDQN v2 + 1M pasos con greedy_joint nivel 4 en la mezcla (misma que PPO), frente a C4. Recompensa sin cambios. Si T4 y N4 se confirman: DDQN v3. Se lanza tras la fase 0. |
 | **1.27** (confirmado: **DDQN v2**) | 2026-11-29 | Protocolo §5.19: L3 > C contra greedy_joint nivel 3, **+11,83 pts** (52,7 % frente a 40,8 %, p Holm 1,0·10⁻⁵), y no inferior contra las 3 heurísticas, **+3,44 pts** (p Holm 4,4·10⁻⁴). **El brazo L3 es DDQN v2.** Frente a v1 (descriptivo): +3,7 contra el nivel 3, −1,4 contra las heurísticas. Checkpoints `~/iapsvgc_runs/l3/ddqn_L3_s{0,1,2}/final.pt`. |
 | **1.27** (entrenamiento pre-registrado) | 2026-11-28 | Brazo L3 (protocolo §4.20): DDQN v1 + 1M pasos en series BO3 con máscara, sin memoria, ε = 0,05 en el arranque en caliente, con greedy_joint nivel 3 en la mezcla de rivales (misma que PPO). Si se confirma frente al brazo C de v3, será DDQN v2. |

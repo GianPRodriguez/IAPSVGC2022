@@ -11,13 +11,21 @@ from __future__ import annotations
 from typing import Dict, Sequence, Tuple
 
 
-def expand_state_dict(src: Dict, dst: Dict, *, first_layers: Sequence[str]) -> Tuple[Dict, Dict[str, object]]:
-    """Devuelve (state_dict para ``dst``, resumen). Falla si algo que no es primera capa no encaja."""
+def expand_state_dict(src: Dict, dst: Dict, *, first_layers: Sequence[str],
+                      new_prefixes: Sequence[str] = ()) -> Tuple[Dict, Dict[str, object]]:
+    """Devuelve (state_dict para ``dst``, resumen). Falla si algo que no es primera capa no encaja.
+
+    ``new_prefixes`` (fase 3, §4.24): claves del destino que el origen no tiene y se quedan con su inicialización
+    (p. ej. la cabeza auxiliar ``aux.``). No cambian la política ni el valor de la red de origen."""
     import torch
 
     out = {}
-    expanded, copied = [], 0
+    expanded, copied, fresh = [], 0, []
     for k, v_dst in dst.items():
+        if k not in src and any(k.startswith(p) for p in new_prefixes):
+            out[k] = v_dst.detach().clone()
+            fresh.append(k)
+            continue
         if k not in src:
             raise KeyError(f'arranque en caliente: falta {k!r} en el checkpoint de origen')
         v_src = src[k]
@@ -36,4 +44,7 @@ def expand_state_dict(src: Dict, dst: Dict, *, first_layers: Sequence[str]) -> T
     extra = sorted(set(src) - set(dst))
     if extra:
         raise KeyError(f'arranque en caliente: el origen tiene claves que el destino no: {extra[:5]}')
-    return out, {'copiados': copied, 'ampliados': expanded}
+    info = {'copiados': copied, 'ampliados': expanded}
+    if fresh:
+        info['nuevas'] = fresh
+    return out, info

@@ -16,7 +16,7 @@ class ActorCritic(nn.Module):
     """
 
     def __init__(self, obs_dim: int = OBS_DIM, n_actions: int = SLOT_ACTION_N,
-                 encoder: str | None = None):
+                 encoder: str | None = None, aux_dim: int = 0):
         super().__init__()
         self.n_actions = int(n_actions)
         self.encoder = combat_encoder(obs_dim, encoder)
@@ -25,6 +25,8 @@ class ActorCritic(nn.Module):
         self.policy1 = nn.Linear(512, n_actions)
         self.policy2 = nn.Linear(512 + n_actions, n_actions)
         self.value = nn.Linear(512, 1)
+        # Fase 3 (§4.24): cabeza auxiliar de modelado del rival (traído / abrió por bloque rival), solo si aux_dim > 0.
+        self.aux = nn.Linear(512, int(aux_dim)) if int(aux_dim) > 0 else None
 
     def features(self, obs: torch.Tensor) -> torch.Tensor:
         h = F.relu(self.fc1(self.encoder(obs)))

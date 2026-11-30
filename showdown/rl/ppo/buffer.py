@@ -27,6 +27,13 @@ class RolloutBuffer:
         self._m2 = np.zeros((self.capacity, SLOT_ACTION_N), dtype=np.float32)
         self._adv = np.zeros(self.capacity, dtype=np.float32)
         self._ret = np.zeros(self.capacity, dtype=np.float32)
+        # Tarea auxiliar (fase 3, §4.24): objetivo y máscara por paso, especies de los bloques rivales y comienzo
+        # del episodio en curso dentro del buffer (las etiquetas llegan al terminar la partida).
+        from showdown.rl.aux_targets import AUX_DIM
+        self._aux_t = np.zeros((self.capacity, AUX_DIM), dtype=np.float32)
+        self._aux_m = np.zeros((self.capacity, AUX_DIM), dtype=np.float32)
+        self._aux_sp: list = [None] * self.capacity
+        self._ep_start = 0
         self._pos = 0
 
     def __len__(self) -> int:
@@ -34,6 +41,8 @@ class RolloutBuffer:
 
     def clear(self) -> None:
         self._pos = 0
+        self._ep_start = 0
+        self._aux_m[:] = 0.0
 
     def add(
         self,
@@ -50,18 +59,27 @@ class RolloutBuffer:
         skip_buffer: bool = False,
         trunc_reason: Optional[str] = None,
         bootstrap_value: float = 0.0,
+        aux_species=None,
+        aux_labels=None,
     ) -> bool:
         """
         Store one transition.
+
+        Fase 3 (§4.24): ``aux_species`` = especies de los bloques rivales de ``obs``; en el paso que termina la
+        partida, ``aux_labels`` ({especie: (trajo, abrió)}) completa los objetivos auxiliares del episodio.
 
         Rejects L2 (`skip_buffer`) and L3 crash. Turn-cap is stored with
         `terminated=False`, `eoe=True`, and `bootstrap_value=V(s')`.
         """
         if skip_buffer or trunc_reason == 'crash':
+            if terminated or trunc_reason:
+                self._finish_episode(aux_labels if terminated else None)
             return False
         if self._pos >= self.capacity:
             return False
         i = self._pos
+        self._aux_sp[i] = tuple(aux_species) if aux_species else None
+        self._aux_m[i] = 0.0
         eoe = bool(terminated) or trunc_reason == 'turn_cap'
         boot = 0.0
         if trunc_reason == 'turn_cap' and not terminated:
@@ -78,7 +96,18 @@ class RolloutBuffer:
         self._m1[i] = np.asarray(m1, dtype=np.float32).reshape(SLOT_ACTION_N)
         self._m2[i] = np.asarray(m2, dtype=np.float32).reshape(SLOT_ACTION_N)
         self._pos += 1
+        if eoe:
+            self._finish_episode(aux_labels if terminated else None)
         return True
+
+    def _finish_episode(self, labels) -> None:
+        """Completa los objetivos auxiliares de los pasos del episodio que termina (si hay etiquetas)."""
+        if labels:
+            from showdown.rl.aux_targets import targets_for
+            for j in range(self._ep_start, self._pos):
+                if self._aux_sp[j]:
+                    self._aux_t[j], self._aux_m[j] = targets_for(self._aux_sp[j], labels)
+        self._ep_start = self._pos
 
     def compute_gae(
         self,
@@ -138,6 +167,8 @@ class RolloutBuffer:
             'val': self._val[:n].copy(),
             'm1': self._m1[:n].copy(),
             'm2': self._m2[:n].copy(),
+            'aux_t': self._aux_t[:n].copy(),
+            'aux_m': self._aux_m[:n].copy(),
         }
 
     def minibatches(self, batch_size: int, rng: np.random.Generator):

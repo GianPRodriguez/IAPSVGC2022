@@ -1025,6 +1025,66 @@ después de la elección por `val`):
 - **Fase 3:** memoria de serie con cabeza auxiliar de modelado del rival, contra el nivel 4-A. Se implementa sobre
   el ganador de la fase 2.
 
+### 4.24 Fase 3 de PPO v4 / DDQN v3: memoria de serie con tarea auxiliar, fijada el 30-11-2026 antes de medir
+
+Aprobada por el usuario. Se implementó mientras corría la fase 2.
+
+**Evidencia de partida:**
+- La memoria de serie sí sirve a los agentes de búsqueda: G +1,78 y H +2,89 / +3,28 (§5.20).
+- En RL no se confirmó (brazo V, §5.16: PPO −1,8, DDQN −2,8). Con 1M pasos la red no aprendió a usar el bloque.
+- Contra personas, el agente no cambia de leads en 0 de 12 series, mientras las personas se adaptan en 6 de 12
+  (§5.21 y `analisis_web_y_plan_rl_v4.md`).
+
+**Tarea auxiliar** (`showdown/rl/aux_targets.py`, `--aux-coef`):
+- **Qué predice:** una cabeza lineal sobre el torso (512) predice, para cada uno de los 6 bloques rivales de la
+  observación, si el rival **trajo** ese Pokémon en esta partida y si **abrió** con él (12 salidas, BCE con máscara).
+- **Etiquetas:** el orden de los bloques cambia durante la partida, así que cada paso guarda sus especies (los workers
+  las devuelven con `RL_AUX_TARGETS=1`). Al terminar la partida se completan las etiquetas desde el protocolo
+  (`GameRecord`).
+  - PPO: el rollout las completa hacia atrás.
+  - DDQN: se escriben en el replay.
+- **Pérdida:** total = PPO o Huber de DDQN + 0,1 × BCE auxiliar.
+- **Arranque en caliente:** la cabeza nueva no cambia la política ni el valor de la red de origen (test).
+- **Por qué debería ayudar:** en la partida 1 la respuesta sale solo de la hoja abierta; en las partidas 2–3 el bloque
+  de memoria la vuelve predecible. La tarea obliga al torso a representar lo que el rival hizo antes.
+- **Prueba en vivo** (PPO, 400 pasos): pérdida auxiliar 0,63 y acierto 64 %.
+
+**Diseño** (cola `scripts/server/mem_queue.sh`, informe `mem_report.py`). **PREPARADA:** se lanza con el ganador de
+la fase 2 como punto de partida.
+- **Brazo M:** ganador de la fase 2 + 1M pasos en series BO3 con máscara, **con** memoria (`--series-memory 1`) y
+  tarea auxiliar (`--aux-coef 0.1`). Mezcla de la fase 2, con el nivel 4, que se adapta en la serie (A) y lee
+  Protect entre partidas (B).
+- **Brazo N (control):** el mismo punto de partida + 1M con la misma mezcla, sin memoria ni tarea auxiliar.
+- **Semillas:** 0–2 por familia. Recompensa sin cambios.
+- **Evaluación:**
+  - en series BO3: `policy_diag --series`, 80 series por rival contra joint, el nivel 3 y el nivel 4, pareadas por
+    (semilla, rival, serie);
+  - en partidas sueltas: 200 por rival contra las 3 heurísticas y el nivel 3.
+
+**Pruebas** (Holm m = 4, α = 0,05, p unilaterales):
+- **TM (PPO, DDQN):** M > N en series ganadas contra el nivel 4, McNemar sobre series pareadas.
+- **NM (PPO, DDQN):** M no inferior a N en partidas contra las 3 heurísticas y el nivel 3, margen −1,5 pts.
+
+**Decisión:** en cada familia donde TM y NM se confirman, el brazo M pasa a la siguiente versión.
+
+**Descriptivo:** victorias en la partida 1 frente a las partidas 2–3 (la memoria solo puede ayudar desde la partida
+2) y precisión auxiliar al final del entrenamiento.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-M1 | Con la tarea auxiliar, la red sí usa la memoria: el acierto auxiliar sube en las partidas 2–3 | Sí (> 80 % en traídos) |
+| H-M2 | TM: M gana más series contra el nivel 4 | +3 a +6 pts (~50 % PPO, ~40 % DDQN) |
+| H-M3 | NM: sin perder en partidas sueltas | ~80 % |
+| H-M4 | La ganancia se concentra en las partidas 2–3; la partida 1 queda igual | Sí |
+
+**Limitación:** el nivel 4 se adapta con reglas fijas (A, B), no como una persona. La validación externa sigue siendo
+la web.
+
+**Potencia:** 240 series pareadas por familia contra el nivel 4. Con ~25 % de discordantes, detecta ~+6 pts con
+~70 % de potencia. Es un diseño pensado para efectos medianos; un efecto chico puede no confirmarse.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -1888,3 +1948,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | Fase 0 (§5.21): recompensa sin cambios (el agente cambia 2–9 % contra baselines); baselines casi sin Protect (0–1,4 %) frente a 9,9 % de las personas; nivel 4 v1 no más difícil (H-L4-2 no se cumple → nivel 4 v2); H-SP rechazada (preview por búsqueda −3 a −17 pts para PPO); H-TEAM rechazada (el equipo fijo rinde igual o mejor que el pool con G). |
 | 2026-11-29 | Revalidación del nivel 4 v2 (§5.21): Protect 9,2 % y cambios 4,6 % (como las personas); el agente pega al Protect en el 6,0 % de sus ataques (0,3 % contra el nivel 3); pero PPO v3 no rinde peor (79,3 frente a 78,5 %): el tercer criterio no se cumple, se revisa con el usuario antes de la fase 2. |
 | 2026-11-29 | §4.23: el usuario lanza la fase 2 con el nivel 4 v2 aunque no cumple el criterio de dificultad (sí los de Protect y cambios); pruebas T4 / N4 y decisión sin cambios. |
+| 2026-11-30 | Fase 3 pre-registrada (§4.24, aprobada por el usuario): memoria de serie con tarea auxiliar de modelado del rival (traído / abrió por bloque, `--aux-coef 0.1`) en PPO y DDQN; brazo M frente a N desde el ganador de la fase 2; TM (series contra el nivel 4) y NM (no inferioridad en partidas), Holm m = 4. Cola `mem_queue.sh` preparada, se lanza tras la fase 2. |

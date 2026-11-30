@@ -323,6 +323,9 @@ def _collect_and_update_vec(
     restarts = 0
     # Datos del paso en vuelo por entorno: (a1, a2, logp, value, m1, m2, obs)
     flight: Dict[int, tuple] = {}
+    # Fase 3 (§4.24): especies de los bloques rivales de obs[i] (las devuelven los workers con RL_AUX_TARGETS=1).
+    aux_sp: Dict[int, object] = {}
+    flight_sp: Dict[int, object] = {}
     ready = list(range(n))
 
     def _issue(idx: List[int]) -> None:
@@ -342,6 +345,7 @@ def _collect_and_update_vec(
         for k, i in enumerate(idx):
             flight[i] = (int(a1[k]), int(a2[k]), float(logp[k]), float(value[k]),
                          m1[i].copy(), m2[k], obs[i].copy())
+            flight_sp[i] = aux_sp.get(i)
         issued += len(idx)
 
     def _absorb(results) -> List[int]:
@@ -368,7 +372,9 @@ def _collect_and_update_vec(
                 terminated=bool(r['terminated']), m1=m1_i, m2=m2_i,
                 skip_buffer=skip, trunc_reason=info['trunc_reason'],
                 bootstrap_value=float(boot_v[k]), env_index=i,
+                aux_species=flight_sp.pop(i, None), aux_labels=r.get('aux_labels'),
             )
+            aux_sp[i] = r.get('aux_species')
             if r.get('worker_restarted'):
                 restarts += 1
             if r['terminated'] or r['truncated']:
@@ -412,6 +418,8 @@ def _collect_and_update_vec(
                 'clip': metrics_last.get('clip_fraction'),
                 'ent': metrics_last.get('entropy'),
                 'sym_pi': metrics_last.get('sym_pi_loss'),
+                'aux_loss': metrics_last.get('aux_loss'),   # fase 3 (§4.24)
+                'aux_acc': metrics_last.get('aux_acc'),
                 'restarts': restarts,
             },
         )

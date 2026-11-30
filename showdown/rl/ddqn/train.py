@@ -388,6 +388,8 @@ def _run_steps_vec(
     restarts = 0
     flight: Dict[int, tuple] = {}  # i -> (a_joint, obs, mask)
     ready = list(range(n))
+    aux_sp: Dict[int, object] = {}      # fase 3 (§4.24): especies de los bloques rivales de obs[i]
+    flight_sp: Dict[int, object] = {}
 
     while local < int(steps):
         idx = ready[:max(0, int(steps) - issued)]
@@ -400,6 +402,7 @@ def _run_steps_vec(
             )
             for k, i in enumerate(idx):
                 flight[i] = (int(a_joint[k]), obs[i].copy(), masks[i].copy())
+                flight_sp[i] = aux_sp.get(i)
             issued += len(idx)
         if not flight:
             break
@@ -420,7 +423,9 @@ def _run_steps_vec(
                 terminated=bool(r['terminated']), m_next=m_next,
                 skip_buffer=skip, truncated=bool(r['truncated']),
                 opponent_code=opponent_code(current[i]),
+                env_index=i, aux_species=flight_sp.pop(i, None), aux_labels=r.get('aux_labels'),
             )
+            aux_sp[i] = r.get('aux_species')
             if train_m:
                 metrics_last = train_m
             if r.get('worker_restarted'):
@@ -451,6 +456,8 @@ def _run_steps_vec(
             'eps': float(agent.epsilon),
             'replay': len(agent.replay),
             'loss': float(loss) if loss == loss else None,
+            'aux_loss': metrics_last.get('aux_loss'),   # fase 3 (§4.24)
+            'aux_acc': metrics_last.get('aux_acc'),
             'restarts': restarts,
         }
         if tracker is not None and heartbeat.should_log(gstep):

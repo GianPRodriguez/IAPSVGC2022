@@ -41,6 +41,8 @@ class PPOConfig:
     # movimientos tipo Protect cuando el Pokémon viene de usar uno con éxito (RL_MASK_PROTECT_STREAK).
     # Checkpoints anteriores (v1, v2) no los tienen: al cargarlos quedan en False.
     series_memory: bool = False
+    # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar; red igual que antes).
+    aux_coef: float = 0.0
     mask_protect_streak: bool = False
 
 
@@ -78,9 +80,14 @@ class PPOAgent:
         self._masked_ent = masked_categorical_entropy
         device = torch.device(self.cfg.device)
         self.device = device
-        self.net = ActorCritic(obs_dim=self.obs_dim).to(device)
+        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim).to(device)
         self.optim = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.buffer = RolloutBuffer(capacity=self.cfg.rollout_steps, obs_dim=self.obs_dim)
+
+    @property
+    def aux_dim(self) -> int:
+        from showdown.rl.aux_targets import AUX_DIM
+        return AUX_DIM if float(getattr(self.cfg, 'aux_coef', 0.0) or 0.0) > 0 else 0
 
     @property
     def obs_dim(self) -> int:
@@ -255,6 +262,8 @@ class PPOAgent:
         trunc_reason: Optional[str] = None,
         bootstrap_value: float = 0.0,
         env_index: Optional[int] = None,
+        aux_species=None,
+        aux_labels=None,
     ) -> bool:
         self._ensure_torch()
         self.env_steps += 1
@@ -262,7 +271,7 @@ class PPOAgent:
             obs=obs, a1=a1, a2=a2, logp=logp, reward=reward, value=value,
             terminated=terminated, m1=m1, m2=m2,
             skip_buffer=skip_buffer, trunc_reason=trunc_reason,
-            bootstrap_value=bootstrap_value,
+            bootstrap_value=bootstrap_value, aux_species=aux_species, aux_labels=aux_labels,
         )
         if env_index is not None and hasattr(self.buffer, 'buffers'):
             return self.buffer.add(env_index=int(env_index), **kwargs)
@@ -404,6 +413,18 @@ class PPOAgent:
                     + self.cfg.vf_coef * value_loss
                     - self.cfg.ent_coef * entropy
                 )
+                if self.net.aux is not None and 'aux_m' in batch:
+                    am = torch.as_tensor(batch['aux_m'], dtype=torch.float32, device=self.device)
+                    if float(am.sum().item()) > 0:
+                        at = torch.as_tensor(batch['aux_t'], dtype=torch.float32, device=self.device)
+                        z = self.net.aux(self.net.features(obs))
+                        bce = F.binary_cross_entropy_with_logits(z, at, reduction='none')
+                        aux_loss = (bce * am).sum() / am.sum()
+                        loss = loss + float(self.cfg.aux_coef) * aux_loss
+                        with torch.no_grad():
+                            acc = (((z > 0).float() == at).float() * am).sum() / am.sum()
+                        sym_acc.setdefault('aux_loss', []).append(float(aux_loss.item()))
+                        sym_acc.setdefault('aux_acc', []).append(float(acc.item()))
                 sym_pi, sym_v, s_stats = self.symmetry_terms(batch, logp, ret)
                 if sym_pi is not None:
                     loss = loss + float(self.cfg.sym_coef) * sym_pi
@@ -470,12 +491,13 @@ class PPOAgent:
         if 'config' in payload and isinstance(payload['config'], dict):
             self.cfg.obs_abilities = False  # anteriores a P5: observación sin la corrección
             self.cfg.series_memory = False  # anteriores a PPO v3
+            self.cfg.aux_coef = 0.0  # anteriores a la fase 3 (§4.24): sin cabeza auxiliar
             self.cfg.mask_protect_streak = False
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)
-        if int(self.net.encoder.obs_dim) != self.obs_dim:
-            self._rebuild_net()  # el checkpoint usa otra obs (con/sin memoria de serie)
+        if int(self.net.encoder.obs_dim) != self.obs_dim or (self.net.aux is not None) != (self.aux_dim > 0):
+            self._rebuild_net()  # el checkpoint usa otra obs (con/sin memoria de serie) o cabeza auxiliar
         key = 'net' if 'net' in payload else 'online'
         self.net.load_state_dict(payload[key])
         self.env_steps = int(payload.get('env_steps', 0))
@@ -491,7 +513,7 @@ class PPOAgent:
         from showdown.rl.ppo.buffer import RolloutBuffer
         from showdown.rl.ppo.network import ActorCritic
         torch = self._torch
-        self.net = ActorCritic(obs_dim=self.obs_dim).to(self.device)
+        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim).to(self.device)
         self.optim = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.buffer = RolloutBuffer(capacity=self.cfg.rollout_steps, obs_dim=self.obs_dim)
 
@@ -512,7 +534,8 @@ class PPOAgent:
             payload = torch.load(path, map_location=self.device)
         src_cfg = dict(payload.get('config') or {})
         src = payload['net'] if 'net' in payload else payload['online']
-        new_sd, info = expand_state_dict(src, self.net.state_dict(), first_layers=('fc1.weight',))
+        new_sd, info = expand_state_dict(src, self.net.state_dict(), first_layers=('fc1.weight',),
+                                         new_prefixes=('aux.',))
         self.net.load_state_dict(new_sd)
         info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False))})
         return info

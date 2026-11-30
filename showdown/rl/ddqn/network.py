@@ -29,7 +29,7 @@ class QNetwork(nn.Module):
 
     def __init__(self, obs_dim: int = OBS_DIM, n_actions: int = JOINT_ACTION_N,
                  encoder: Optional[str] = None, layer_norm: bool = False, dropout: float = 0.0,
-                 q_head: str = 'joint', q_rank: int = 0):
+                 q_head: str = 'joint', q_rank: int = 0, aux_dim: int = 0):
         super().__init__()
         # Dropout tras cada capa oculta (memorizacion_equipos.md §8, opción a). Se aplica en
         # forward de forma funcional para no cambiar los nombres del state_dict: los
@@ -68,6 +68,8 @@ class QNetwork(nn.Module):
             if self.q_rank > 0:
                 self.u1 = nn.Linear(512, n_slot * self.q_rank)
                 self.u2 = nn.Linear(512, n_slot * self.q_rank)
+        # Fase 3 (§4.24): cabeza auxiliar de modelado del rival sobre el torso (512), solo si aux_dim > 0.
+        self.aux = nn.Linear(512, int(aux_dim)) if int(aux_dim) > 0 else None
 
     def _trunk(self, h: torch.Tensor) -> torch.Tensor:
         if self.dropout <= 0.0:
@@ -75,6 +77,10 @@ class QNetwork(nn.Module):
         import torch.nn.functional as F
         h = F.dropout(self.net[1](self.net[0](h)), self.dropout, self.training)
         return F.dropout(self.net[3](self.net[2](h)), self.dropout, self.training)
+
+    def aux_logits(self, obs: torch.Tensor) -> torch.Tensor:
+        """Fase 3: logits de la cabeza auxiliar desde el torso compartido."""
+        return self.aux(self._trunk(self.norm(self.encoder(obs))))
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
         h = self.norm(self.encoder(obs))

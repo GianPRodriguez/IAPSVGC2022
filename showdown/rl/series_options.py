@@ -6,6 +6,8 @@
 - ``--mask-protect-streak 1``: la máscara quita el Protect consecutivo (``cfg.mask_protect_streak``).
 - ``--preview-series 1``: el preview congelado ve en la partida 2–3 solo lo que el rival trajo antes
   (``PREVIEW_SERIES_CONDITION``; sin reentrenar el preview).
+- ``--aux-coef c`` (fase 3, §4.24): con c > 0, cabeza auxiliar de modelado del rival (traído / abrió por bloque
+  rival) y pérdida auxiliar con peso c; los entornos devuelven sus etiquetas (``RL_AUX_TARGETS``).
 - ``--init-from <ckpt>``: arranque en caliente desde la versión anterior (PPO v2 / DDQN v1): copia los
   pesos y amplía la primera capa del torso con columnas en cero para la memoria.
 
@@ -28,6 +30,8 @@ def add_series_cli_args(p) -> None:
                    help='máscara del Protect consecutivo (1 = PPO v3 / DDQN v2)')
     g.add_argument('--preview-series', type=int, choices=(0, 1), default=0,
                    help='preview condicionado a lo que el rival trajo en la serie (sin reentrenar)')
+    g.add_argument('--aux-coef', type=float, default=None,
+                   help='fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar)')
     g.add_argument('--init-from', default='',
                    help='arranque en caliente desde un checkpoint sin memoria (PPO v2 / DDQN v1)')
 
@@ -39,6 +43,7 @@ def series_opts_from_args(args) -> Dict[str, Any]:
         'mask_protect_streak': getattr(args, 'mask_protect_streak', None),
         'preview_series': getattr(args, 'preview_series', 0),
         'init_from': getattr(args, 'init_from', '') or '',
+        'aux_coef': getattr(args, 'aux_coef', None),
     }
 
 
@@ -60,8 +65,12 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             cfg.series_memory = bool(o['series_memory'])
         if o.get('mask_protect_streak') is not None:
             cfg.mask_protect_streak = bool(o['mask_protect_streak'])
+        if o.get('aux_coef') is not None and hasattr(cfg, 'aux_coef'):
+            cfg.aux_coef = float(o['aux_coef'])
     net = getattr(agent, 'net', None) or getattr(agent, 'online', None)
-    if net is not None and int(net.encoder.obs_dim) != int(agent.obs_dim):
+    want_aux = float(getattr(cfg, 'aux_coef', 0.0) or 0.0) > 0
+    if net is not None and (int(net.encoder.obs_dim) != int(agent.obs_dim)
+                            or (getattr(net, 'aux', None) is not None) != want_aux):
         _rebuild(agent)
     init_info: Optional[Dict[str, Any]] = None
     if o.get('init_from') and not resume:
@@ -77,10 +86,12 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_MASK_PROTECT_STREAK'] = '1' if cfg.mask_protect_streak else '0'
     os.environ['RL_SERIES_BO3'] = '1' if series_bo3 else '0'
     os.environ['PREVIEW_SERIES_CONDITION'] = '1' if preview_series else '0'
+    os.environ['RL_AUX_TARGETS'] = '1' if want_aux else '0'
     meta = {'series_memory': bool(cfg.series_memory), 'series_bo3': series_bo3,
             'mask_protect_streak': bool(cfg.mask_protect_streak), 'preview_series': preview_series,
-            'obs_dim': int(agent.obs_dim), 'init_from': o.get('init_from') or None, 'init_info': init_info}
+            'obs_dim': int(agent.obs_dim), 'init_from': o.get('init_from') or None, 'init_info': init_info,
+            'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0)}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '
-          f'obs={meta["obs_dim"]}', flush=True)
+          f'obs={meta["obs_dim"]}, tarea auxiliar={meta["aux_coef"]}', flush=True)
     return meta
