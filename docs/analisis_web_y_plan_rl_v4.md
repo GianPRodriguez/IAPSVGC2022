@@ -78,9 +78,32 @@ El nivel 3 enseñó a jugar contra planes de campo (+12–14 pts confirmados, §
 (PPO v3 le ganó una partida al equipo de lluvia + Trick Room que barrió a PPO v2). Pero sigue siendo un rival que
 **no se adapta y no castiga**. Contra él, los hábitos explotables no cuestan nada.
 
+### 2b. Comentarios de jugadores experimentados (30-11-2026, vía el usuario)
+
+> Falta aprender a predecir y a cambiar, pero sacan buenos leads en los primeros turnos. Falta aprender a jugar
+> mejor contra arquetipos.
+
+**Cómo encaja con los datos:**
+- **"Buenos leads":** Gholdengo + Staraptor (Intimidate, mega) es una apertura sólida, y en las derrotas el turno 1
+  está casi parejo (−0,20). El problema del hallazgo 1 **no es la calidad del lead**, sino que nunca cambia cuando
+  el rival se adapta en la partida 2. Por eso baja de prioridad: el preview por búsqueda queda como diagnóstico
+  barato, no como pilar principal.
+- **"Falta predecir y cambiar":** coincide con los hallazgos 2 (0 cambios voluntarios) y 3 (Protect previsible,
+  14 % de sus ataques al Protect). El agente decide cada turno como si el rival fuera a jugar su mejor acción
+  inmediata, que es lo que hacen los baselines con los que entrenó. No anticipa el Protect, el cambio ni el doble
+  ataque.
+- **"Jugar mejor contra arquetipos":** coincide con el hallazgo 5. Después de un buen turno 1, la diferencia de
+  debilitados empeora en los turnos 2–3 (−0,55 y −0,80), justo cuando el rival activa su plan (turno medio
+  0–3).
+
+**Reordenamiento.** El pilar A pasa a priorizar las capacidades que enseñan a **predecir y cambiar** (B lecturas,
+F cambios defensivos, C no determinismo) y las de **arquetipo** (D turnos del campo, E plan B, G equipos del meta).
+La adaptación del preview (A) va después.
+
 ## 3. Plan para PPO v4 / DDQN v3
 
-Tres pilares, en orden de impacto esperado. Cada uno sale de un hallazgo y se valida antes contra baselines.
+Tres pilares, en orden de impacto esperado. Cada uno sale de un hallazgo y se valida antes contra baselines. El
+orden de las capacidades del nivel 4 sigue los comentarios de los expertos (§2b).
 
 ### Pilar A: rivales de entrenamiento que castigan (nivel 4, no determinista, liga)
 
@@ -150,7 +173,7 @@ No son cambios a la red, sino diagnóstico y efecto esperado de los pilares A y 
 | Fase | Contenido | Duración aprox. | Requiere |
 |---|---|---|---|
 | 0 | Diagnósticos D-team, D-acts y D-search-preview. Más series en la web (meta: 30 por agente, ≥ 10 personas, ≤ 3 series por persona, instrucciones más visibles) | ~1 día | Aprobación de la cola |
-| 1 | Implementar el nivel 4 (C → A → B → F → D/E → G) y validarlo contra los humanos | 2–3 días de desarrollo y ~0,5 día de servidor | — |
+| 1 | Implementar el nivel 4 en el orden de §2b: **C → B → F** (predecir y cambiar), **D → E → G** (arquetipos) y por último **A** (adaptar el preview). Validarlo contra los humanos | 2–3 días de desarrollo y ~0,5 día de servidor | — |
 | 2 | **PPO v4 / DDQN v3:** brazo L4 (mezcla de los niveles 0–4 con C + liga) frente a un control (el brazo L3, PPO v3 / DDQN v2 + 1M en las mismas condiciones). Pruebas T (L4 > L3 contra el nivel 4) y N (no inferior contra las 3 heurísticas y el nivel 3) | ~1–1,5 días | Pre-registro |
 | 3 | Sobre el ganador: memoria de serie con cabeza auxiliar (brazo M frente al anterior), entrenada contra 4-A | ~1 día | Pre-registro |
 | 4 | Web contra personas con v4 / v3 (diagnóstico externo, mismo análisis) | Sesiones del Lab | — |
