@@ -23,20 +23,21 @@ Formato fijo: `gen9championsvgc2026regmcbo3`.
 
 ## Páginas
 
-`app.py` solo arma la navegación (`st.navigation`). El menú lateral muestra **Inicio, Aprender, Jugar, Laboratorio
-y Figuras y tune**, y la portada está en `inicio.py`. `style.py` aplica a todas las páginas un CSS común que:
-- oculta los controles de desarrollo de Streamlit (Deploy, menú, barra de herramientas, footer, anclas y la barra de
-  acciones de las tablas);
-- ajusta la vista en móvil (menos relleno y controles de 44 px).
+`app.py` solo arma la navegación (`st.navigation`). El menú lateral muestra **Inicio, Jugar y Laboratorio**. La
+portada está en `inicio.py`, y `style.py` aplica a todas las páginas el CSS común (oculta los controles de
+desarrollo y ajusta la vista en móvil). Figuras y tune salió del menú (`pages/4_Figuras_y_tune.py` sigue en el repo).
 
-
-1. **Aprender (v2)** — fichas básicas de los **11 agentes A–K** (preview → combate), con analogías de ajedrez.
-   - **Tabla resumen:** en pantallas de menos de 640 px se muestra como tarjetas.
-   - **Fichas:** se elige la familia con un control segmentado y cada agente va en un desplegable, sin pestañas
-     anidadas.
-   - **Comparador:** tabla `Criterio | Agente 1 | Agente 2`.  
-2. **Jugar** — pegas tu usuario; subes el equipo del agente; el bot invita. Gráfica de recompensa.  
-3. **Laboratorio** — práctica en PS (advertencia de tiempo). Controles RL avanzados ocultos (v1).
+1. **Jugar** (incluye la antigua Aprender):
+   - Al elegir el agente aparece su ficha (`agent_info.py`, analogías de ajedrez, nivel simple o de tesis).
+   - **Agentes:** los 4 baselines (motor clásico, `battle_bridge.py`) y la **última versión estable de DDQN y PPO**
+     (`rl_bridge.py`: `DDQNPlayer` / `PPOPlayer` de poke-env, la misma ruta y versión que la web de AWS, leída de
+     `scripts/online/web_agents.json`).
+   - **Equipo:** para DDQN y PPO se elige en una lista (por ahora, solo el equipo de entrenamiento) y se muestra su
+     export. Para los baselines se sube o se pega.
+   - **Recompensa:** en tiempo real (se actualiza cada segundo); un interruptor permite ocultarla.
+   - Al final, un desplegable con los 11 agentes de un vistazo, el comparador y la nota sobre los previews
+     compartidos.
+2. **Laboratorio** — práctica en PS (advertencia de tiempo). Controles RL avanzados ocultos (v1).
 
 ## Agentes
 

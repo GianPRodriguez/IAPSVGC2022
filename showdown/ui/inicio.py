@@ -17,16 +17,14 @@ apply_global_style()
 st.title('IAPSVGC Lab')
 st.markdown(
     """
-Laboratorio local para **aprender** cómo piensan los agentes de VGC,
-**jugar** un BO3 contra ellos en Pokémon Showdown (Reglamento M-C),
-**practicar** en el laboratorio, y **ver figuras** de tune/train.
+Laboratorio local para **jugar** un BO3 contra los agentes de VGC en Pokémon Showdown (Reglamento M-C),
+**aprender** cómo piensa cada uno y **practicar** en el laboratorio.
 
 Usa el menú de la izquierda:
 
-1. **Aprender** — cómo funcionan los 11 agentes (A–K), sin jerga técnica
-2. **Jugar** — pegas tu usuario; el bot te invita a un BO3
-3. **Laboratorio** — práctica agente vs bots en Showdown
-4. **Figuras y tune** — SVG de `logs/figures`, pipelines preview→combate, ledger
+1. **Jugar** — eliges el agente (los 4 baselines o la última versión de DDQN y PPO), ves cómo piensa y el bot
+   te invita a un BO3
+2. **Laboratorio** — práctica agente vs bots en Showdown
 
 Público: jugadores de VGC y estudiantes. Todo el texto está en español.
 """
@@ -46,22 +44,16 @@ with st.expander('Glosario rápido', expanded=False):
 - **Recompensa:** número interno que sube si al bot le va bien y baja si le va mal (no es Elo).
 - **Export de equipo:** texto que copias desde el teambuilder de Showdown.
 - **Preview congelado:** selector de equipo ya entrenado; el combate no decide `/team`.
-- **Tune / ledger:** barrido de hiperparámetros; el ledger acumula mejores scores entre corridas.
 """
     )
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2 = st.columns(2)
 with col1:
-    st.subheader('Aprender')
-    st.write('Fichas de los 11 agentes (A–K): preview, combate y analogía con el ajedrez.')
-with col2:
     st.subheader('Jugar')
-    st.write('Invitación a tu usuario Showdown. Tú juegas; el agente usa el equipo que subas.')
-with col3:
+    st.write('Elige el agente y mira su ficha (analogía con el ajedrez). Tú juegas; los baselines usan el equipo '
+             'que subas y DDQN / PPO, el equipo con que se entrenaron. La recompensa del bot se ve en vivo.')
+with col2:
     st.subheader('Laboratorio')
     st.write('Sesiones de práctica vs otros bots. Consume tiempo y CPU: léete la advertencia.')
-with col4:
-    st.subheader('Figuras y tune')
-    st.write('SVG reales de HP tune, pipelines por familia y ledger histórico.')
 
-st.caption('IAPSVGC2022 · Streamlit · Aprender v2 (11 agentes) · Jugar/Lab v1 · figuras tune')
+st.caption('IAPSVGC2022 · Streamlit · Jugar (con fichas de los 11 agentes) · Laboratorio')
