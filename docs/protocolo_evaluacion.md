@@ -1051,6 +1051,9 @@ Aprobada por el usuario. Se implementó mientras corría la fase 2.
 
 **Diseño** (cola `scripts/server/mem_queue.sh`, informe `mem_report.py`). **PREPARADA:** se lanza con el ganador de
 la fase 2 como punto de partida.
+- **Lanzada el 30-11-2026 a las 15:59** (código `7839f0c`), por decisión del usuario tras §5.22: **DDQN parte de L4
+  (DDQN v3)** y **PPO parte de v3 (brazo L3)**, porque en PPO el brazo L4 no se confirmó. Pruebas y decisión sin
+  cambios.
 - **Brazo M:** ganador de la fase 2 + 1M pasos en series BO3 con máscara, **con** memoria (`--series-memory 1`) y
   tarea auxiliar (`--aux-coef 0.1`). Mezcla de la fase 2, con el nivel 4, que se adapta en la serie (A) y lee
   Protect entre partidas (B).
@@ -2015,3 +2018,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | §4.23: el usuario lanza la fase 2 con el nivel 4 v2 aunque no cumple el criterio de dificultad (sí los de Protect y cambios); pruebas T4 / N4 y decisión sin cambios. |
 | 2026-11-30 | Fase 3 pre-registrada (§4.24, aprobada por el usuario): memoria de serie con tarea auxiliar de modelado del rival (traído / abrió por bloque, `--aux-coef 0.1`) en PPO y DDQN; brazo M frente a N desde el ganador de la fase 2; TM (series contra el nivel 4) y NM (no inferioridad en partidas), Holm m = 4. Cola `mem_queue.sh` preparada, se lanza tras la fase 2. |
 | 2026-11-30 | Resultados de la fase 2 (§5.22): T4 DDQN +5,67 pts (p Holm 0,033) y N4 DDQN +2,62 se confirman, **el brazo L4 es DDQN v3**; T4 PPO +2,00 (p Holm 0,19) no se confirma, **PPO se queda en v3**; N4 PPO +2,42 se confirma. Descriptivo: DDQN v3 −4,2 contra las heurísticas frente a v2 (C4 −6,0); hábitos sin cambios (Protect 17–18 %). Fase 3: DDQN desde L4; PPO, a decidir por el usuario (propuesta: desde v3). |
+| 2026-11-30 | §4.24: fase 3 lanzada (código `7839f0c`); punto de partida decidido por el usuario: DDQN desde L4 (DDQN v3), PPO desde v3 (L3). |
