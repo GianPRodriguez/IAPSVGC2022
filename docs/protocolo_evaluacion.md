@@ -1076,6 +1076,17 @@ la fase 2 como punto de partida.
 contra el nivel 3 en partidas sueltas. No se espera que la fase 3 cambie los hábitos: la recompensa no cambia y en la
 fase 2 entrenar más no los movió (§5.22).
 
+**Sonda auxiliar (H-M1)**, agregada el 30-11 con la cola en marcha. Es descriptiva y no toca TM / NM. El acierto
+auxiliar del entrenamiento mezcla partidas y turnos, y dentro de una partida el campo revela qué trajo el rival. Por eso
+no basta para decir que la red usa la memoria. La cola `scripts/server/aux_probe_queue.sh` corre después de `MEM_DONE`:
+- **Juegos:** `policy_diag --series --aux` con los checkpoints M, 80 series contra joint, el nivel 3 y el nivel 4, con
+  las mismas semillas de serie.
+- **Qué mide:** el acierto de la cabeza auxiliar en la partida 1 frente a las partidas 2–3.
+- **Fila clave:** «traído, oculto, primera decisión». Son los Pokémon rivales que todavía no aparecieron, en la primera
+  decisión de la partida. Ahí la respuesta solo puede salir de la hoja abierta o de la memoria.
+- **Informe:** `aux_probe_report.py`. H-M1 se cumple si en las partidas 2–3 el acierto de «traído» supera el 80 % y
+  supera al de la partida 1. La misma cola regenera `mem_report.md` con la tabla de hábitos.
+
 **Hipótesis:**
 
 | Id | Hipótesis | Expectativa |
@@ -2023,3 +2034,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | Resultados de la fase 2 (§5.22): T4 DDQN +5,67 pts (p Holm 0,033) y N4 DDQN +2,62 se confirman, **el brazo L4 es DDQN v3**; T4 PPO +2,00 (p Holm 0,19) no se confirma, **PPO se queda en v3**; N4 PPO +2,42 se confirma. Descriptivo: DDQN v3 −4,2 contra las heurísticas frente a v2 (C4 −6,0); hábitos sin cambios (Protect 17–18 %). Fase 3: DDQN desde L4; PPO, a decidir por el usuario (propuesta: desde v3). |
 | 2026-11-30 | §4.24: fase 3 lanzada (código `7839f0c`); punto de partida decidido por el usuario: DDQN desde L4 (DDQN v3), PPO desde v3 (L3). |
 | 2026-11-30 | §4.24: se agrega al informe de la fase 3 una tabla descriptiva de hábitos (M frente a N, contra el nivel 4 por partida de la serie y contra el nivel 3), con la cola ya en marcha; pruebas y decisión sin cambios. El informe se regenera con el script nuevo al terminar la cola. |
+| 2026-11-30 | §4.24: sonda auxiliar descriptiva para H-M1 (`policy_diag --aux`, `aux_probe_report.py`, cola `aux_probe_queue.sh` después de `MEM_DONE`): acierto de la cabeza auxiliar en la partida 1 frente a las 2–3, con la fila clave «traído, oculto, primera decisión». TM / NM sin cambios. |

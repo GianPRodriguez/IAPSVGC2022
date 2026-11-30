@@ -82,7 +82,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         preview_checkpoint: str = '', agent_kind: str = 'ddqn', context: bool = False,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
-        foe_tie: bool = False, mask_protect: str = 'auto') -> Dict[str, object]:
+        foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False) -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
@@ -104,6 +104,12 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     else:
         agent = DDQNAgent(DDQNConfig(device='cpu', replay_device='cpu', replay_capacity=64))
     agent.load(checkpoint, map_location='cpu')
+    # Fase 3 (§4.24, H-M1): acierto de la cabeza auxiliar por partida de la serie (None sin cabeza auxiliar).
+    probe = None
+    if aux:
+        from showdown.rl.aux_probe import AuxProbe
+        probe = AuxProbe.maybe(agent, agent_kind)
+        print(f'[diag] sonda auxiliar: {"activa" if probe else "sin cabeza auxiliar en el checkpoint"}', flush=True)
     # PPO v3 / DDQN v2: la máscara del Protect consecutivo y la memoria de serie siguen al checkpoint.
     mem_on = bool(getattr(agent.cfg, 'series_memory', False))
     # mask_protect: 'auto' = la del checkpoint; '1' / '0' la fuerza (P1 de §4.16: máscara sin reentrenar).
@@ -148,7 +154,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 env.reset(seed=int(seed) + 300_000 + fi * 10_000 + ((g * 3 + k) if series else g))
                 info = {}
                 game_div = False
-                for _ in range(80):
+                for step_i in range(80):
                     battle = env.backend._battle
                     if agent_kind == 'ppo':
                         obs = build_observation_ppo(env._snap, abilities=bool(agent.cfg.obs_abilities),
@@ -173,6 +179,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                                                      memory=mem_on)
                         a = agent.act(obs, _joint_masks(env), epsilon=0.0)
                         a1, a2 = decode_joint_action(int(a))
+                    if probe is not None:
+                        probe.step(obs, env._snap, first=step_i == 0)
                     m1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
                     _, m2 = pe_autoregressive_masks(battle, slot1_action_id=int(a1))
                     ctxs = CD.contexts(env._snap, battle) if context else ()
@@ -228,6 +236,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     rec['formacion_determinista'] = ''.join(str(x) for x in pp.last_greedy_order)
                 if context:
                     rec['eventos'] = CD.count_events(env.backend._battle)
+                if probe is not None:
+                    rec['aux'] = probe.end_game(env.backend._battle, (ser or {}).get('partida', k + 1) if series else 1,
+                                                foe)
                 if series:
                     rec['serie'] = g
                     rec['partida'] = (ser or {}).get('partida', k + 1)
@@ -260,6 +271,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         'mascara_protect': bool(getattr(agent.cfg, 'mask_protect_streak', False))}
                        if series else None),
             'total': dict(total),
+            **({'aux': probe.summary()} if probe is not None else {}),
             **({'contexto': {c: dict(v) for c, v in ctx_counts.items()}} if context else {})}
 
 
@@ -316,13 +328,15 @@ def main(argv=None) -> int:
                     help='máscara del Protect consecutivo: auto = la del checkpoint; 1/0 la fuerza (P1, §4.16)')
     ap.add_argument('--context', action='store_true',
                     help='desglose por plan del rival y usos de movimientos clave (§12)')
+    ap.add_argument('--aux', action='store_true',
+                    help='fase 3 (§4.24, H-M1): acierto de la cabeza auxiliar por partida de la serie y momento')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
               agent_team=args.agent_team, preview_checkpoint=args.preview_checkpoint,
               agent_kind=args.agent, context=args.context, sample=args.sample, temperature=args.temperature,
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
-              mask_protect=args.mask_protect)
+              mask_protect=args.mask_protect, aux=bool(args.aux))
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
     print(format_table(rep))
