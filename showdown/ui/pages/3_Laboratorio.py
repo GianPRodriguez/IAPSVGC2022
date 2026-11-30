@@ -14,6 +14,9 @@ if str(_ROOT) not in sys.path:
 from showdown.ui.content.agents_es import AGENT_LABELS, agent_options
 
 st.set_page_config(page_title='Laboratorio · IAPSVGC', page_icon='🧪', layout='wide')
+from showdown.ui.style import apply_global_style  # noqa: E402
+
+apply_global_style()
 st.title('Laboratorio (práctica en Showdown)')
 
 st.warning(

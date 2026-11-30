@@ -12,6 +12,9 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 st.set_page_config(page_title='Figuras · IAPSVGC', page_icon='📈', layout='wide')
+from showdown.ui.style import apply_global_style  # noqa: E402
+
+apply_global_style()
 
 FIGURES = _ROOT / 'logs' / 'figures'
 LEDGER = FIGURES / 'hp_tune_ledger.jsonl'

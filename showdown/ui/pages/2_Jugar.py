@@ -22,14 +22,16 @@ from showdown.ui.battle_bridge import (
 from showdown.ui.content.agents_es import AGENT_LABELS, agent_options
 
 st.set_page_config(page_title='Jugar · IAPSVGC', page_icon='⚔️', layout='wide')
+from showdown.ui.style import apply_global_style  # noqa: E402
+
+apply_global_style()
 st.title('Jugar contra el agente')
 st.markdown(
     """
-1. Elige el agente y el servidor (oficial o local).  
-2. Pega **tu** usuario de Showdown.  
-3. Sube el **equipo que usará el agente** (export Showdown).  
-4. Pulsa **Invitar** — acepta el desafío en el cliente de Showdown.  
-5. Mientras juegas, verás si la **recompensa interna** del bot sube o baja.
+1. Pega **tu** usuario de Showdown.  
+2. Sube el **equipo que usará el agente** (export Showdown).  
+3. Pulsa **Invitar** — acepta el desafío en el cliente de Showdown.  
+4. Mientras juegas, verás si la **recompensa interna** del bot sube o baja.
 """
 )
 
