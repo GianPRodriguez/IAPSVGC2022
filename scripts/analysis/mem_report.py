@@ -8,7 +8,9 @@ Pruebas (Holm m = 4, α = 0,05, p unilaterales):
 - **TM (PPO, DDQN):** M > N en series ganadas contra el nivel 4 (McNemar sobre series pareadas).
 - **NM (PPO, DDQN):** M no inferior a N en partidas contra las 3 heurísticas y el nivel 3 (H0: d ≤ −1,5 pts).
 Descriptivo: series contra joint y nivel 3; victorias en la partida 1 frente a las partidas 2–3 (la memoria solo
-puede ayudar desde la partida 2).
+puede ayudar desde la partida 2); hábitos (Protect, cambios voluntarios, setup, ataques al Protect) de M y N contra el
+nivel 4 (series, partida 1 y partidas 2–3) y contra el nivel 3 (partidas sueltas), desde los contadores de
+``policy_diag --context``.
 
     python scripts/analysis/mem_report.py <OUT>     # escribe <OUT>/mem_report.md
 """
@@ -106,6 +108,45 @@ def by_game_index(diag: Path, fam: str, arm: str, foe: str) -> Tuple[Optional[fl
     return f(p1), f(p23)
 
 
+HABITS = ('protect', 'cambio_voluntario', 'setup', 'ataque_al_protect')
+
+
+def habits(diag: Path, prefix: str, fam: str, arm: str, foe: str, games=None) -> Dict[str, float]:
+    """% de las acciones propias; ``games`` filtra por número de partida en la serie (None = todas)."""
+    tot: Dict[str, float] = defaultdict(float)
+    for k in SEEDS:
+        for g in (_load(diag / f'{prefix}_{fam}_{arm}_s{k}.json') or {}).get('partidas') or []:
+            if g.get('rival') != foe or (games is not None and int(g.get('partida', 1)) not in games):
+                continue
+            for key, v in ((g.get('eventos') or {}).get('nuestro') or {}).items():
+                tot[key] += float(v)
+    n = tot.get('acciones', 0.0)
+    return {k: (100 * tot.get(k, 0.0) / n if n else float('nan')) for k in HABITS}
+
+
+def habits_table(diag: Path) -> List[str]:
+    L = ['', '## Descriptivo: hábitos (% de las acciones)', '',
+         '| Familia | Brazo | Contra | Protect | Cambio voluntario | Setup | Ataque al Protect |',
+         '|---|---|---|---|---|---|---|']
+    cases = (('ser', L4, None, 'nivel 4, series'), ('ser', L4, (1,), 'nivel 4, partida 1'),
+             ('ser', L4, (2, 3), 'nivel 4, partidas 2–3'), ('ev', 'greedy_joint_arq3', None, 'nivel 3, sueltas'))
+    any_row = False
+    for fam in FAMS:
+        for arm in ('N', 'M'):
+            for prefix, foe, games, name in cases:
+                h = habits(diag, prefix, fam, arm, foe, games)
+                if h['protect'] != h['protect']:
+                    continue
+                any_row = True
+                L.append(f"| {fam} | {arm} | {name} | {h['protect']:.1f} % | {h['cambio_voluntario']:.1f} % | "
+                         f"{h['setup']:.1f} % | {h['ataque_al_protect']:.1f} % |")
+    if not any_row:
+        L.append('| — | — | sin contadores (`--context`) | — | — | — | — |')
+    L += ['', 'Referencia: personas (web, 29–30-11) Protect ~9 %, cambios ~6,5 %; fase 2 contra el nivel 4 (§5.22): '
+          'PPO v3 Protect 17,1 % y cambios 2,6 %; DDQN v3 (L4) Protect 17,8 % y cambios 7,6 %.']
+    return L
+
+
 def build(out: Path) -> str:
     diag = out / 'diag'
     rows, tests = {}, {}
@@ -141,6 +182,7 @@ def build(out: Path) -> str:
             f = lambda x: '—' if x is None else f'{x:.1f} %'  # noqa: E731
             L.append(f"| {fam} | {foe} | {'—' if not r.get('n') else f'{100 * r['diff']:+.2f} pts ({r['n']})'} | "
                      f"{f(m1)} / {f(n1)} | {f(m23)} / {f(n23)} |")
+    L += habits_table(diag)
     L += ['', 'Decisión pre-registrada (§4.24): en cada familia donde TM y NM se confirman, el brazo M (memoria + tarea '
           'auxiliar) pasa a la siguiente versión.']
     return '\n'.join(L) + '\n'

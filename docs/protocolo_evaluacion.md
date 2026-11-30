@@ -1071,7 +1071,10 @@ la fase 2 como punto de partida.
 **Decisión:** en cada familia donde TM y NM se confirman, el brazo M pasa a la siguiente versión.
 
 **Descriptivo:** victorias en la partida 1 frente a las partidas 2–3 (la memoria solo puede ayudar desde la partida
-2) y precisión auxiliar al final del entrenamiento.
+2) y precisión auxiliar al final del entrenamiento. También, agregado el 30-11 con la cola en marcha y sin tocar las pruebas: hábitos de M y N
+(Protect, cambios voluntarios, setup, ataques al Protect) contra el nivel 4, en series, partida 1 y partidas 2–3, y
+contra el nivel 3 en partidas sueltas. No se espera que la fase 3 cambie los hábitos: la recompensa no cambia y en la
+fase 2 entrenar más no los movió (§5.22).
 
 **Hipótesis:**
 
@@ -2019,3 +2022,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | Fase 3 pre-registrada (§4.24, aprobada por el usuario): memoria de serie con tarea auxiliar de modelado del rival (traído / abrió por bloque, `--aux-coef 0.1`) en PPO y DDQN; brazo M frente a N desde el ganador de la fase 2; TM (series contra el nivel 4) y NM (no inferioridad en partidas), Holm m = 4. Cola `mem_queue.sh` preparada, se lanza tras la fase 2. |
 | 2026-11-30 | Resultados de la fase 2 (§5.22): T4 DDQN +5,67 pts (p Holm 0,033) y N4 DDQN +2,62 se confirman, **el brazo L4 es DDQN v3**; T4 PPO +2,00 (p Holm 0,19) no se confirma, **PPO se queda en v3**; N4 PPO +2,42 se confirma. Descriptivo: DDQN v3 −4,2 contra las heurísticas frente a v2 (C4 −6,0); hábitos sin cambios (Protect 17–18 %). Fase 3: DDQN desde L4; PPO, a decidir por el usuario (propuesta: desde v3). |
 | 2026-11-30 | §4.24: fase 3 lanzada (código `7839f0c`); punto de partida decidido por el usuario: DDQN desde L4 (DDQN v3), PPO desde v3 (L3). |
+| 2026-11-30 | §4.24: se agrega al informe de la fase 3 una tabla descriptiva de hábitos (M frente a N, contra el nivel 4 por partida de la serie y contra el nivel 3), con la cola ya en marcha; pruebas y decisión sin cambios. El informe se regenera con el script nuevo al terminar la cola. |
