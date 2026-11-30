@@ -295,3 +295,12 @@ Traídos por el agente: Arcanine-Hisui 25, Staraptor 23, Gholdengo 20, Rillaboom
 - **DDQN v2:** Protect 12, Flare Blitz 7, Wood Hammer 7, Grassy Glide 5, Close Combat 5, Nasty Plot 4, Head Smash 4, Shadow Ball 3, Make It Rain 3, Fake Out 3, Moonblast 1, Tailwind 1, Brave Bird 1, Extreme Speed 1
 - **PPO v2:** Protect 13, Shadow Ball 6, Moonblast 3, Brave Bird 2, Head Smash 2, Make It Rain 2, Grassy Glide 1, Hyper Voice 1, Fake Out 1, Close Combat 1
 - **PPO v3:** Protect 30, Close Combat 14, Head Smash 11, Flare Blitz 9, Brave Bird 8, Tailwind 6, Calm Mind 6, Hyper Voice 6, Extreme Speed 6, Grassy Glide 6, Nasty Plot 5, Fake Out 5, Shadow Ball 3, Zap Cannon 3
+
+## Estado (30-11-2026)
+
+Pre-registrado en el protocolo, §4.23.
+- **Nivel 4:** implementado (`greedy_joint/level4.py`, rival `greedy_joint_arq4`).
+- **Fase 0:** encolada tras la elección por `val`.
+- **Fase 2:** preparada (`l4_queue.sh`); se lanza tras revisar la fase 0.
+- **Recompensa:** sin cambios en el primer entrenamiento. El término simétrico de vida se decide según D-acts.
+

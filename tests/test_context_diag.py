@@ -18,11 +18,28 @@ def test_count_events_by_side_and_activations():
                  '|-sidestart|p1: Jugador|move: Tailwind',
                  '|move|p2a: Indeedee|Fake Out|p1a: Incineroar|[from]move: Instruct'])  # llamado: no cuenta
     ev = CD.count_events(b)
-    assert ev['rival'] == {'redirect': 1, 'trick_room': 1, 'trick_room_activado': 1}
-    assert ev['nuestro'] == {'fake_out': 1, 'tailwind': 1, 'tailwind_activado': 1}
+    assert ev['rival'] == {'redirect': 1, 'trick_room': 1, 'trick_room_activado': 1, 'acciones': 2}
+    assert ev['nuestro'] == {'fake_out': 1, 'tailwind': 1, 'tailwind_activado': 1, 'acciones': 2}
     # desde el lado p2 se invierten
     ev2 = CD.count_events(_battle([m for m in ['|move|p2b: Hatterene|Trick Room|p2b: Hatterene']], role='p2'))
-    assert ev2['nuestro'] == {'trick_room': 1}
+    assert ev2['nuestro'] == {'trick_room': 1, 'acciones': 1}
+
+
+def test_count_events_habits():
+    """D-acts (§4.23): Protect, setup, ataques al Protect y cambios voluntarios; los reemplazos no cuentan."""
+    b = _battle(['|switch|p1a: Gholdengo|Gholdengo|100/100',
+                 '|turn|1',
+                 '|move|p2a: Pelipper|Protect|p2a: Pelipper',
+                 '|move|p1a: Gholdengo|Shadow Ball|p2a: Pelipper',
+                 '|-activate|p2a: Pelipper|move: Protect',
+                 '|move|p1b: Gholdengo|Nasty Plot|p1b: Gholdengo',
+                 '|faint|p1a: Gholdengo',
+                 '|switch|p1a: Rillaboom|Rillaboom|100/100',
+                 '|turn|2',
+                 '|switch|p2a: Archaludon|Archaludon|100/100'])
+    ev = CD.count_events(b)
+    assert ev['nuestro'] == {'acciones': 2, 'setup': 1, 'ataque_al_protect': 1}
+    assert ev['rival'] == {'acciones': 2, 'protect': 1, 'cambio_voluntario': 1}
 
 
 def test_trick_room_owner_tracks_start_and_end():

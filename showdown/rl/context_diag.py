@@ -25,6 +25,11 @@ TERRAIN_KEYS = {'grassyterrain': 'campo_hierba', 'psychicterrain': 'campo_psiqui
                 'electricterrain': 'campo_electrico', 'mistyterrain': 'campo_niebla'}
 FIELD_MOVES = {'raindance', 'sunnyday', 'sandstorm', 'snowscape', 'chillyreception', 'hail', 'grassyterrain',
                'psychicterrain', 'electricterrain', 'mistyterrain'}
+# Hábitos (D-acts, protocolo §4.23; comparación con las personas de docs/analisis_web_y_plan_rl_v4.md).
+PROTECT_MOVES = {'protect', 'detect', 'spikyshield', 'banefulbunker', 'silktrap', 'kingsshield', 'burningbulwark',
+                 'obstruct'}
+SETUP_MOVES = {'nastyplot', 'calmmind', 'swordsdance', 'dragondance', 'bellydrum', 'bulkup', 'quiverdance',
+               'shellsmash', 'coil', 'growth', 'agility', 'shiftgear', 'irondefense'}
 CONTEXTS = ('rival_trick_room', 'propio_trick_room', 'rival_tailwind', 'rival_fake_out',
             'rival_redireccion', 'rival_puede_trick_room', 'turno_1', 'sin_contexto')
 
@@ -51,10 +56,25 @@ def count_events(battle) -> Dict[str, Dict[str, int]]:
     out = {'nuestro': Counter(), 'rival': Counter()}
     last_tr_user = ''
     last_field_user = ''
+    started = False
+    fainted_pos: Set[str] = set()
+    last_mover = ''
     for m in _messages(battle):
-        if len(m) < 3:
+        if len(m) < 2:
             continue
         kind = m[1]
+        if kind == 'turn':
+            started = True
+            continue
+        if len(m) < 3:
+            continue
+        _habits(out, role, m, kind, started, fainted_pos)
+        if kind == 'move':
+            last_mover = _side(m[2])
+        elif kind == '-activate' and 'protect' in _id(m[3] if len(m) > 3 else '') and last_mover:
+            tside = _side(m[2])
+            if tside and tside != last_mover:
+                out['nuestro' if last_mover == role else 'rival']['ataque_al_protect'] += 1
         if kind == 'move' and len(m) > 3 and not any(str(p).startswith('[from]') for p in m[4:]):
             mid = _id(m[3])
             key = KEY_MOVES.get(mid)
@@ -87,6 +107,31 @@ def count_events(battle) -> Dict[str, Dict[str, int]]:
             if side:
                 out['nuestro' if side == role else 'rival']['tailwind_activado'] += 1
     return {k: dict(v) for k, v in out.items()}
+
+
+def _habits(out, role: str, m: list, kind: str, started: bool, fainted_pos: Set[str]) -> None:
+    """Acciones, Protect, setup y cambios voluntarios (los reemplazos de debilitados no cuentan)."""
+    if kind == 'faint':
+        fainted_pos.add(str(m[2])[:3])
+        return
+    side = _side(m[2])
+    if not side:
+        return
+    c = out['nuestro' if side == role else 'rival']
+    if kind == 'move' and len(m) > 3 and not any(str(p).startswith('[from]') for p in m[4:]):
+        mid = _id(m[3])
+        c['acciones'] += 1
+        if mid in PROTECT_MOVES:
+            c['protect'] += 1
+        if mid in SETUP_MOVES:
+            c['setup'] += 1
+    elif kind == 'switch' and started:
+        pos = str(m[2])[:3]
+        if pos in fainted_pos:
+            fainted_pos.discard(pos)
+        else:
+            c['acciones'] += 1
+            c['cambio_voluntario'] += 1
 
 
 def trick_room_owner(battle) -> str:

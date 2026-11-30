@@ -912,6 +912,84 @@ Aprobada por el usuario. Viene de la exploración §5.20b:
 
 **Duración estimada:** ~18 h.
 
+### 4.23 Fase PPO v4 / DDQN v3: nivel 4 de los baselines, diagnósticos y entrenamiento, fijada el 30-11-2026 antes de medir
+
+**Origen.**
+- Análisis de las 25 partidas contra personas (`analisis_web_y_plan_rl_v4.md`).
+- Comentarios de jugadores experimentados: buenos leads; falta predecir, cambiar y jugar contra arquetipos.
+- Decisiones del usuario:
+  - no cambiar la recompensa en el primer entrenamiento contra el nivel 4;
+  - decidir el término simétrico de vida según D-acts;
+  - esta fase va antes de H-P1 / H-P2 (§4.22, en pausa).
+
+**Nivel 4 de greedy_joint** (`greedy_joint/level4.py`; `PS_JOINT_ARCHETYPE=4` o rival RL `greedy_joint_arq4`). Es el
+nivel 3 más:
+
+| Capacidad | Implementación | Parámetros fijados |
+|---|---|---|
+| C, no determinismo | Sorteo softmax sobre todos los pares de jugadas, con temperatura por partida, más ε uniforme | τ ∈ [0,3; 1] × 25 puntos; ε = 0,05 |
+| B, lecturas | Frecuencia de Protect de cada Pokémon del rival, en la serie (memoria por usuario y especie). Descuenta el daño esperado contra un Protect probable (÷ 3 si viene de hacer Protect) y suma daño a quien se potenció | prior 0,5 / 2; tope 0,6; castigo del setup +30 % del daño |
+| F, cambios defensivos | Si un activo recibe amenaza por tipos ≥ 90 y hay en la banca uno con ≤ la mitad, cambia (como mucho uno por turno) | probabilidad 0,5 |
+| D, turnos del campo | Protect +60 para gastar el Trick Room ajeno (≤ 2 turnos, Pokémon rápidos) o el Tailwind rival (≤ 1 turno). El clima propio con ≤ 1 turno cuenta como ausente para reponerlo | duraciones 5 / 4 / 5 |
+| E, plan B | Sin setter vivo del plan, el siguiente plan con un setter vivo, o ninguno | — |
+| A, adaptación en la serie | En la partida siguiente contra el mismo rival y equipo, el preview se calcula contra los 4 que trajo | — |
+| G, equipos del meta | El rival de nivel 4 sobremuestrea equipos con plan (`RL_ARQ4_WEIGHTS`) | clima ×3, Trick Room ×3, terreno ×1,5. Con plan pasan de 36 % a 58 % |
+
+Prueba local (8 series, 213 decisiones): el sorteo elige una jugada distinta de la mejor en el 22 % de las
+decisiones, cambia en el 6 % (las personas, 6,5 %), gana tiempo en el 10 % y castiga el setup en el 3 %.
+
+**Fase 0: diagnósticos, no confirmatorios** (`scripts/server/rl4_phase0_queue.sh`, informe `rl4_phase0_report.py`,
+después de la elección por `val`):
+
+| Diagnóstico | Qué mide | Expectativa a priori |
+|---|---|---|
+| **D-acts** | Hábitos de PPO v3 / DDQN v2 contra los 6 rivales (`policy_diag --context`, 200 partidas por rival, 3 semillas) | Contra baselines cambian < 1 % (igual que contra personas); Protect 20–30 %. Si se cumple, el problema es de entrenamiento |
+| **Validación del nivel 4** | Hábitos del rival nivel 4 frente a los de las personas | Protect 8–15 % y cambios 4–8 %, cerca de las personas. El nivel 3 tiene ~0 % de cambios |
+| **PPO v3 contra el nivel 4** | Caída respecto del nivel 3 | −10 a −20 pts |
+| **D-search-preview** | PPO v3 con el preview por búsqueda de G frente al v2.1b, en series BO3 (80 por rival y semilla), pareado por serie | +1 a +3 pts contra el nivel 3; más contra el nivel 4 (A) |
+| **D-team** | G 8 con el equipo fijo del agente frente a G 8 con equipos del pool, contra el nivel 3, por clase del equipo rival (bloque 11301–11304) | El equipo fijo rinde algo menos contra clima; si la diferencia es > 10 pts, hay que revisar el equipo |
+
+**Regla de decisión sobre la recompensa** (fijada aquí):
+- **Si D-acts muestra cambios voluntarios < 1 % contra baselines,** se propone un brazo adicional pre-registrado
+  con el término simétrico de vida (−0,05 × % de vida propia perdida). Va aparte del brazo L4.
+- **Si no,** la recompensa no se toca.
+
+**Fase 2: entrenamiento confirmatorio** (`scripts/server/l4_queue.sh`, informe `l4_report.py`).
+- **Estado:** PREPARADA. Se lanza después de revisar la fase 0 con el usuario. Si la validación del nivel 4 obliga
+  a cambiar sus parámetros, este pre-registro se actualiza antes de entrenar.
+- **Brazo L4:** PPO v3 / DDQN v2 + 1M pasos en series BO3 con máscara, sin memoria, con arranque en caliente.
+  Mezcla `random:100k, greedy_solo:150k, greedy_joint:150k, greedy_joint_arq3:200k, greedy_joint_arq4:250k,
+  expectimax_bayesian:150k`.
+- **Brazo C4 (control de pasos):** el mismo punto de partida + 1M con la mezcla de L3.
+- **Semillas:** 0–2 por familia. Recompensa sin cambios.
+- **Evaluación:** `policy_diag` sobre `eval`, 200 partidas por rival, los 6 rivales.
+- **Pruebas:**
+  - **T4 (PPO, DDQN):** L4 > C4 contra el nivel 4, McNemar pareado, p unilateral.
+  - **N4 (PPO, DDQN):** L4 no inferior a C4 contra las 3 heurísticas y el nivel 3, margen −1,5 pts.
+  - **Holm m = 4**, α = 0,05.
+- **Decisión:** en cada familia donde T4 y N4 se confirman, L4 = **PPO v4 / DDQN v3** (últimas versiones, no
+  finales).
+- **Descriptivo:** hábitos contra el nivel 4 frente a los de las personas.
+
+**Hipótesis de la fase:**
+
+| Id | Hipótesis | Cómo se prueba | Expectativa |
+|---|---|---|---|
+| H-L4-1 | El nivel 4 se parece más a las personas que el nivel 3 (cambios, Protect) | Validación (fase 0) | Sí en cambios; parecido en Protect |
+| H-L4-2 | Contra el nivel 4, PPO v3 / DDQN v2 rinden menos que contra el nivel 3 | Fase 0 | −10 a −20 pts |
+| H-L4-3 | Entrenar contra el nivel 4 mejora contra el nivel 4 (T4) | Fase 2 | +8 a +15 pts (~70 % PPO, ~60 % DDQN) |
+| H-L4-4 | Sin perder contra las heurísticas y el nivel 3 (N4) | Fase 2 | −1 a +2 pts (~75 %) |
+| H-L4-5 | El agente aprende a cambiar y a usar Protect de forma menos previsible | Hábitos contra el nivel 4 (descriptivo) | Cambios > 2 %, ataques al Protect < 10 % |
+| H-L4-6 | Contra personas, mejor en la partida 2 de la serie y contra clima | Web (diagnóstico externo) | Mejor, no concluyente con pocas series |
+| H-SP | El preview por búsqueda mejora a PPO sin entrenar | D-search-preview | +1 a +3 pts contra el nivel 3 |
+| H-TEAM | El equipo fijo explica parte de las derrotas contra clima | D-team | Diferencia < 10 pts con el pool |
+
+**Pendientes, a decidir después de la fase 0:**
+- **Liga:** checkpoints propios congelados como rivales.
+- **G 8 en la web** como referencia.
+- **Fase 3:** memoria de serie con cabeza auxiliar de modelado del rival, contra el nivel 4-A. Se implementa sobre
+  el ganador de la fase 2.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -1637,3 +1715,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | Confirmación de H-P1 / H-P2 pre-registrada (§4.22, aprobada por el usuario): extensión P (`MCTS_OWN_PLAN`, preview y cambio forzado conscientes del plan propio de clima / campo) en G 8 y H 2.3; C20 = 11201–11217 (G3 y GS3 hasta 11234); P1 (con equipos de clima, contra el nivel 3), NI (contra el nivel 0) y P2 (la serie ayuda más con Trick Room), Holm m = 5. Registro por serie `ROBUST_SERIES_JSONL`. Cola `gh_plan_queue.sh` tras la elección por `val`. |
 | 2026-11-29 | §4.22 (H-P1 / H-P2) en pausa por decisión del usuario, antes de medir: antes va una cola de PPO / DDQN. El pre-registro y el código congelado (`844c12c`) no cambian. |
 | 2026-11-30 | Análisis de las 25 partidas contra personas y plan para PPO v4 / DDQN v3 (`analisis_web_y_plan_rl_v4.md`, diagnóstico): preview fijo (0 de 12 series cambia leads), 0 cambios voluntarios de PPO v3, Protect previsible (14 % de sus ataques al Protect), setup sin castigo; se propone el nivel 4 (no determinista, adaptación en la serie, lecturas, cambios defensivos, turnos del campo, plan B, equipos del meta) + liga, preview por búsqueda y memoria con cabeza auxiliar. Fase 0 pendiente de aprobación. |
+| 2026-11-30 | Fase PPO v4 / DDQN v3 pre-registrada (§4.23): nivel 4 de greedy_joint (C no determinismo, B lecturas, F cambios defensivos, D turnos del campo, E plan B, A adaptación en la serie, G equipos del meta); fase 0 de diagnósticos (D-acts + validación con personas, D-search-preview, D-team), encolada tras la elección por `val`; fase 2 L4 frente a C4 (T4 / N4, Holm m = 4) preparada, se lanza tras la fase 0. Recompensa sin cambios; término simétrico de vida según D-acts. |

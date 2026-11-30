@@ -669,6 +669,10 @@ class PokeEnvBattleBackend(BattleBackend):
             def teampreview(self, battle):
                 # Preview condicionado a la serie (PREVIEW_SERIES_CONDITION, protocolo §4.16): en la partida 2–3
                 # ve del rival solo lo que trajo antes.
+                from showdown.rl import search_preview_rl as _SP
+                if _SP.search_preview_on():   # D-search-preview (§4.23): preview por búsqueda de G
+                    brought = backend._series.foe_brought() if (backend._series_on and backend._series.records) else None
+                    return _SP.order(battle, foe_brought=brought)
                 from showdown.rl.frozen_preview import preview_series_condition_on
                 keep = None
                 if backend._series_on and backend._series.records and preview_series_condition_on():

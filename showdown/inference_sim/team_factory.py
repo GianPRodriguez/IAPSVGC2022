@@ -522,6 +522,10 @@ def disjoint_ab_pairings(n_teams: int, *, seed: Optional[int] = None) -> List[tu
     half = n_teams // 2
     pool_a = picked[:half]
     pool_b = picked[half:]
+    fixed = os.environ.get('ROBUST_TEAM_A_FILE', '').strip()
+    if fixed:
+        # D-team (protocolo §4.23): el jugador A pilota siempre el mismo equipo (el del agente RL) en la ida.
+        pool_a = [load_team_file(fixed)] * half
     return list(zip(pool_a, pool_b))
 
 
