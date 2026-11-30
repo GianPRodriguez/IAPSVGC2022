@@ -15,13 +15,13 @@ sin memoria de serie, con greedy_joint nivel 3 en la mezcla de rivales
 
 | Carpeta | `val` (3 heur.) | `eval` (3 heur.) | `eval` nivel 3 | md5 de `final.pt` |
 |---|---|---|---|---|
-| `ppo_s0/` | pendiente | 86,5 % | 82,5 % | `e1e7fc707747584ffc507db6d41cb825` |
-| `ppo_s1/` | pendiente | 86,3 % | 81,0 % | `163ac1a5b8fbd288e039afba46e0e4ad` |
-| `ppo_s2/` | pendiente | 88,2 % | 71,5 % | `7d5a265649c344f9c3a771f3aaf2619f` |
+| `ppo_s0/` | 89,8 % | 86,5 % | 82,5 % | `e1e7fc707747584ffc507db6d41cb825` |
+| `ppo_s1/` | 88,8 % | 86,3 % | 81,0 % | `163ac1a5b8fbd288e039afba46e0e4ad` |
+| `ppo_s2/` **(elegida por `val`)** | 91,5 % | 88,2 % | 71,5 % | `7d5a265649c344f9c3a771f3aaf2619f` |
 
-La columna `eval` viene de `policy_diag` con 200 partidas por rival (§5.19). La semilla oficial se elegirá por
-`val` (decisión del usuario, 29-11-2026): media de las 3 heurísticas, con desempate por el nivel 3
-(`scripts/server/l3_val_queue.sh`, en cola después de la confirmación de G/H).
+La columna `eval` viene de `policy_diag` con 200 partidas por rival (§5.19). La semilla oficial se eligió por
+`val` el 29-11-2026 (decisión del usuario): media de las 3 heurísticas, con desempate por el nivel 3
+(`scripts/server/l3_val_queue.sh`). **Elegida: s2.**
 
 Archivos por carpeta:
 - `final.pt`: el modelo evaluado.
