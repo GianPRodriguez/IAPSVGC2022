@@ -938,6 +938,32 @@ nivel 3 más:
 Prueba local (8 series, 213 decisiones): el sorteo elige una jugada distinta de la mejor en el 22 % de las
 decisiones, cambia en el 6 % (las personas, 6,5 %), gana tiempo en el 10 % y castiga el setup en el 3 %.
 
+#### Nivel 4 v2 (30-11-2026, tras la validación de la fase 0, antes de entrenar)
+
+**Validación del v1:** cambios 4,9 % (personas 6,2 %), pero Protect 2,8 % (personas 9,9 %). Además, **no resultó más
+difícil que el nivel 3**: PPO 78,8 frente a 79,0 %, DDQN 57,8 frente a 52,7 %, así que H-L4-2 no se cumplió.
+
+**Ajustes aprobados por el usuario.** Los puntajes de greedy_joint llegan a cientos de puntos (bonos por KO), así que
+los bonos fijos no controlan frecuencias. Por eso Protect y las lecturas pasan a decidirse con probabilidad:
+
+| Ajuste | v1 | v2 |
+|---|---|---|
+| Azar (C) | τ ∈ [0,3; 1] | **τ ∈ [0,1; 0,4]** |
+| Protect como una persona | — | Con amenaza por tipos ≥ 105: Protect con p = 0,35. Turno 1 (sondear): 0,15. Para gastar el Trick Room / Tailwind ajeno: 0,5. Nunca si viene de usar Protect |
+| Lecturas (B) | Descuento de daño × 1,0 | Descuento × 1,5 y +30 % al compañero del que probablemente hace Protect (p ≥ 0,35). **Lectura fuerte:** con ≥ 3 turnos observados y p ≥ 0,3, con probabilidad p le pega al compañero |
+
+**Prueba local (8 series):** Protect en el 8,1 % de las jugadas elegidas.
+
+**Revalidación:** `scripts/server/rl4_reval_queue.sh`, después de la fase 0. PPO v3 / DDQN v2 contra joint, el nivel
+3 y el nivel 4 v2, 200 partidas por rival.
+
+**Criterio para lanzar la fase 2 con el v2** (fijado aquí):
+- Protect del nivel 4 v2 entre 6 y 14 % de las acciones.
+- Cambios entre 3 y 9 %.
+- PPO v3 contra el nivel 4 v2 al menos 3 pts por debajo que contra el nivel 3.
+
+Si no se cumple, se revisa con el usuario antes de entrenar.
+
 **Fase 0: diagnósticos, no confirmatorios** (`scripts/server/rl4_phase0_queue.sh`, informe `rl4_phase0_report.py`,
 después de la elección por `val`):
 
@@ -1782,3 +1808,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | Fase PPO v4 / DDQN v3 pre-registrada (§4.23): nivel 4 de greedy_joint (C no determinismo, B lecturas, F cambios defensivos, D turnos del campo, E plan B, A adaptación en la serie, G equipos del meta); fase 0 de diagnósticos (D-acts + validación con personas, D-search-preview, D-team), encolada tras la elección por `val`; fase 2 L4 frente a C4 (T4 / N4, Holm m = 4) preparada, se lanza tras la fase 0. Recompensa sin cambios; término simétrico de vida según D-acts. |
 | 2026-11-29 | Confirmación de G 8 / H 2.3 (§5.20): **las 8 pruebas se confirman** (Sup / NI de GS, HA, HS y HAS; p Holm ≤ 0,03). **G 8 = G 5.2 + serie BO3; H 2.3 = H 2.2 + arquetipos + serie BO3**, default de los players. A igual costo, la ganancia es de la idea (G con más simulaciones +0,04; H +0,9). |
 | 2026-11-29 | Elección de semilla por `val` de PPO v3 / DDQN v2 (decisión del usuario; media de las 3 heurísticas, desempate por el nivel 3): **PPO v3 = s2** (91,5 % en `val`), **DDQN v2 = s1** (64,7 %, empata con s2 y gana por el nivel 3: 59,0 frente a 56,0). PPO s2 es la semilla más débil contra el nivel 3 (71,0 % en `val`). Web y README de los checkpoints actualizados; la web se despliega en la próxima sesión del Lab. |
+| 2026-11-30 | §4.23, nivel 4 v2 (aprobado por el usuario tras la validación del v1, antes de entrenar): menos azar (τ ∈ [0,1; 0,4]), Protect como una persona con probabilidad y lecturas fuertes; revalidación `rl4_reval_queue.sh`; criterio para lanzar la fase 2: Protect 6–14 %, cambios 3–9 % y PPO v3 ≥ 3 pts peor contra el nivel 4 v2 que contra el nivel 3. |

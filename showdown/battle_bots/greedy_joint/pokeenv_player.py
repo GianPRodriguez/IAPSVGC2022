@@ -623,7 +623,18 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
 
         ctx = {'rng': rng, 'temp': temp, 'eps': L4.EPS, 'protect_p': protect_p,
                'setup_tids': L4.setup_targets(battle, tid_of),
-               'stall_slots': L4.stall_slots(battle, fit.plan.name if fit is not None else None, base_spe)}
+               'stall_slots': L4.stall_slots(battle, fit.plan.name if fit is not None else None, base_spe),
+               'protect_slots': L4.protect_slots(battle, _pairwise_type_threat, _poke_to_calc)}
+        force = dict(ctx['protect_slots'])
+        for slot in ctx['stall_slots']:
+            force[slot] = max(force.get(slot, 0.0), L4.P_PROTECT_STALL)
+        ctx['protect_force'] = force
+        ctx['read_p'] = {}
+        for idx, foe in enumerate(battle.opponent_active_pokemon):
+            if foe is not None and not foe.fainted:
+                rp = self._l4.read_prob(user, foe)
+                if rp > 0:
+                    ctx['read_p'][int(tid_of(idx))] = rp
         try:
             sw = L4.defensive_switch(battle, rng, _pairwise_type_threat, _poke_to_calc)
         except Exception:
@@ -637,6 +648,10 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
             L4.note('castigo_setup')
         if any(p > 0.3 for p in protect_p.values()):
             L4.note('lectura_protect_alta')
+        if ctx['protect_force']:
+            L4.note('protect_probable', len(ctx['protect_force']))
+        if ctx['read_p']:
+            L4.note('lectura_fuerte_posible')
         return ctx, sw
 
     def _plan_switch_pick(self, battle: DoubleBattle, switches):

@@ -144,7 +144,9 @@ def _plan_setup_bonus(atom: 'JointAtom') -> float:
 #   setup_tids: B, rivales con boosts ofensivos (castigar el setup);
 #   stall_slots {0, 1}: D, huecos propios que ganan tiempo con Protect (Trick Room / Tailwind rival por vencer).
 _LEVEL4: '_contextvars.ContextVar[Optional[dict]]' = _contextvars.ContextVar('greedy_joint_level4', default=None)
-L4_PROTECT_W = 1.0        # daño esperado perdido contra un Protect probable
+L4_PROTECT_W = 1.5        # daño esperado perdido contra un Protect probable (v2; era 1,0)
+L4_PARTNER_W = 0.3        # v2: extra por pegarle al compañero de un rival con Protect probable
+L4_PARTNER_P = 0.35
 L4_SETUP_PUNISH_W = 0.3   # extra por pegarle a quien se potenció
 L4_STALL_BONUS = 60.0     # Protect para gastar los últimos turnos del campo rival
 _L4_PROTECTS = frozenset({'protect', 'detect', 'spikyshield', 'banefulbunker', 'silktrap', 'kingsshield',
@@ -156,6 +158,7 @@ def _level4_adjust(atoms, ctx: dict) -> float:
     pp = ctx.get('protect_p') or {}
     setup = ctx.get('setup_tids') or set()
     stall = ctx.get('stall_slots') or set()
+    likely = {int(t) for t, p in pp.items() if float(p) >= L4_PARTNER_P}
     adj = 0.0
     for slot, a in enumerate(atoms):
         if a is None:
@@ -164,9 +167,41 @@ def _level4_adjust(atoms, ctx: dict) -> float:
             adj -= L4_PROTECT_W * float(pp.get(int(tid), 0.0)) * float(d)
             if int(tid) in setup:
                 adj += L4_SETUP_PUNISH_W * float(d)
+            if likely and int(tid) not in likely:
+                adj += L4_PARTNER_W * float(d)
         if slot in stall and _norm_move(a.move_name) in _L4_PROTECTS:
             adj += L4_STALL_BONUS
     return adj
+
+
+def _level4_overrides(scored_pairs, picked_i: int, ctx: dict) -> int:
+    """v2 (revalidación §4.23), decisiones con probabilidad sobre el par sorteado:
+    - Protect como una persona: el hueco con ``protect_force[slot] = p`` usa Protect con probabilidad p (el mejor
+      par con Protect en ese hueco);
+    - lectura fuerte: si un hueco ataca a un único rival con ``read_p[tid] = p``, con probabilidad p se cambia al
+      mejor par en que ese hueco no le pega (el otro hueco igual)."""
+    rng = ctx['rng']
+    force = ctx.get('protect_force') or {}
+    for slot in (0, 1):
+        p = float(force.get(slot, 0.0))
+        if p > 0 and rng.random() < p:
+            cands = [i for i, (_s, pr) in enumerate(scored_pairs) if _norm_move(pr[slot].move_name) in _L4_PROTECTS]
+            if cands:
+                picked_i = max(cands, key=lambda i: scored_pairs[i][0])
+    reads = ctx.get('read_p') or {}
+    if reads:
+        pair = scored_pairs[picked_i][1]
+        for slot in (0, 1):
+            tids = [int(t) for t, d in (pair[slot].damage_pct or {}).items() if d > 0]
+            if len(tids) != 1 or rng.random() >= float(reads.get(tids[0], 0.0)):
+                continue
+            other = pair[1 - slot]
+            cands = [i for i, (_s, pr) in enumerate(scored_pairs)
+                     if pr[1 - slot] is other and not (pr[slot].damage_pct or {}).get(tids[0])]
+            if cands:
+                picked_i = max(cands, key=lambda i: scored_pairs[i][0])
+                pair = scored_pairs[picked_i][1]
+    return picked_i
 
 
 def _level4_pick(scores, ctx: dict) -> int:
@@ -2107,12 +2142,14 @@ async def best_joint_double_action(
     assert best_pair is not None
     if l4 is not None:
         # Nivel 4 (C): sorteo softmax + ε sobre todos los pares (reemplaza al sorteo de casi-empates).
-        picked_i = _level4_pick([x for x, _p in scored_pairs], l4)
+        picked_i = _level4_overrides(scored_pairs, _level4_pick([x for x, _p in scored_pairs], l4), l4)
         LAST_TIE = (len(scored_pairs), picked_i != best_idx)
+        from showdown.battle_bots.greedy_joint import level4 as _L4
         if picked_i != best_idx:
-            from showdown.battle_bots.greedy_joint import level4 as _L4
             _L4.note('sorteo_distinto_del_mejor')
         best_score, best_pair = scored_pairs[picked_i]
+        _L4.note('protect_elegido', sum(1 for x in best_pair if _norm_move(x.move_name) in _L4_PROTECTS))
+        _L4.note('acciones_elegidas', 2)
     elif tie_margin > 0:
         # Diversidad (opcional): muestreo uniforme entre pares a menos de tie_margin del mejor.
         # Se muestrea por índice: "cambió" = se eligió un par distinto del argmax.

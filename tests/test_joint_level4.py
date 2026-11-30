@@ -38,9 +38,32 @@ def test_adjust_protect_setup_and_stall():
     ctx = {'protect_p': {1: 0.5}, 'setup_tids': {2}, 'stall_slots': {1}}
     a = _atom('shadowball', {1: 40.0})
     b = _atom('protect', {})
-    assert J._level4_adjust((a, b), ctx) == -0.5 * 40.0 + J.L4_STALL_BONUS
-    c = _atom('moonblast', {2: 50.0})
-    assert J._level4_adjust((c, None), ctx) == J.L4_SETUP_PUNISH_W * 50.0
+    assert J._level4_adjust((a, b), ctx) == -J.L4_PROTECT_W * 0.5 * 40.0 + J.L4_STALL_BONUS
+    c = _atom('moonblast', {2: 50.0})                       # 2 se potenció y es compañero del que hará Protect
+    assert J._level4_adjust((c, None), ctx) == (J.L4_SETUP_PUNISH_W + J.L4_PARTNER_W) * 50.0
+
+
+def test_overrides_force_protect_and_strong_reads():
+    atk1, atk2 = _atom('shadowball', {1: 60.0}), _atom('moonblast', {2: 30.0})
+    prot, other = _atom('protect', {}), _atom('flamethrower', {1: 50.0})
+    pairs = [(500.0, (atk1, other)), (300.0, (prot, other)), (450.0, (atk2, other)), (100.0, (prot, atk2))]
+    yes, no = NS(random=lambda: 0.0), NS(random=lambda: 0.99)
+    assert J._level4_overrides(pairs, 0, {'rng': yes, 'protect_force': {0: 0.35}}) == 1
+    assert J._level4_overrides(pairs, 0, {'rng': no, 'protect_force': {0: 0.35}}) == 0
+    # lectura fuerte: el hueco 0 le pega solo al 1, que suele hacer Protect → pasa a pegarle al 2 (mismo hueco 1)
+    assert J._level4_overrides(pairs, 0, {'rng': yes, 'read_p': {1: 0.5}}) == 2
+    assert J._level4_overrides(pairs, 0, {'rng': no, 'read_p': {1: 0.5}}) == 0
+
+
+def test_protect_slots_threat_scout_and_no_consecutive():
+    foe, weak, safe = _mon('Foe'), _mon('Weak'), _mon('Safe')
+    tf = lambda f, o: {'Weak': 120.0, 'Safe': 20.0}[o.species]  # noqa: E731
+    b = NS(turn=3, opponent_active_pokemon=[foe, None], active_pokemon=[weak, safe])
+    assert L4.protect_slots(b, tf, lambda m: m) == {0: L4.P_PROTECT_THREAT}
+    b.turn = 1
+    assert L4.protect_slots(b, tf, lambda m: m) == {0: L4.P_PROTECT_THREAT, 1: L4.P_PROTECT_SCOUT}
+    weak.protect_counter = 1
+    assert 0 not in L4.protect_slots(b, tf, lambda m: m)
 
 
 def test_reads_memory_counts_protect_once_per_turn_and_persists():
@@ -54,6 +77,8 @@ def test_reads_memory_counts_protect_once_per_turn_and_persists():
     assert abs(p - min((2 + 0.5) / (3 + 2), L4.PROTECT_CAP)) < 1e-9
     assert st.protect_prob('agente', _mon('Gholdengo', protect_counter=1)) < p   # consecutivo: menos probable
     assert st.protect_prob('otro', _mon('Gholdengo')) == 0.25                    # prior para quien no se vio
+    assert st.read_prob('agente', _mon('Gholdengo')) == p                        # 3 turnos y p ≥ 0,3: lectura fuerte
+    assert st.read_prob('otro', _mon('Gholdengo')) == 0.0                         # sin evidencia: no
 
 
 def test_series_preview_memory():

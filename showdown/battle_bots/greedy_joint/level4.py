@@ -4,11 +4,14 @@ Motivo: contra personas, PPO v3 / DDQN v2 no cambian nunca, usan Protect de form
 castigo y no se adaptan dentro de la serie (docs/analisis_web_y_plan_rl_v4.md). Los jugadores experimentados
 coinciden: buenos leads, pero falta predecir, cambiar y jugar contra arquetipos. El nivel 4 es el nivel 3 más:
 
-- **C, no determinismo:** por partida, temperatura τ ∈ [0,3; 1] (× ``TEMP_SCALE`` puntos de utilidad) para un
+- **C, no determinismo:** por partida, temperatura τ ∈ [0,1; 0,4] (v2; era [0,3; 1]) (× ``TEMP_SCALE`` puntos de utilidad) para un
   sorteo softmax sobre los pares de jugadas, más ε = ``EPS`` uniforme (en ``joint._level4_pick``).
 - **B, lecturas:** frecuencia de Protect de cada Pokémon del rival, contada en la serie y la partida (memoria por
-  usuario rival y especie). Descuenta el daño esperado contra un Protect probable; si ese Pokémon hizo Protect el
-  turno anterior, la probabilidad se divide por 3. Más daño a quien se potenció (setup).
+  usuario rival y especie). Descuenta el daño esperado contra un Protect probable (peso 1,5 en v2); si ese Pokémon
+  hizo Protect el turno anterior, la probabilidad se divide por 3. v2: si el Protect de un rival es probable
+  (≥ 0,35), el daño a su compañero vale +30 %. Más daño a quien se potenció (setup).
+- **Protect como una persona (v2):** bono al Protect del activo muy amenazado por tipos, o en el turno 1 para
+  sondear, salvo que venga de usar Protect (las personas usan Protect en ~10 % de sus acciones; v1, 2,8 %).
 - **F, cambios defensivos:** si un activo propio está muy amenazado por tipos y hay en la banca uno que aguanta
   mucho mejor, cambia con probabilidad ``SWITCH_P`` (como mucho uno por turno).
 - **D, turnos del campo:** Protect extra para gastar los últimos turnos del Trick Room o el Tailwind rival, y el
@@ -26,7 +29,7 @@ import random
 import zlib
 from typing import Dict, List, Optional, Set, Tuple
 
-TAU_RANGE = (0.3, 1.0)
+TAU_RANGE = (0.1, 0.4)    # v2 (revalidación §4.23): con [0,3; 1] el azar le restaba más fuerza de lo que sumaban B/F
 TEMP_SCALE = 25.0          # τ = 1 → softmax con temperatura de 25 puntos de utilidad (≈ 25 % de daño)
 EPS = 0.05
 SWITCH_THREAT = 90.0       # amenaza por tipos (joint._pairwise_type_threat) desde la que se considera cambiar
@@ -34,6 +37,14 @@ SWITCH_RATIO = 0.5         # el que entra debe recibir ≤ la mitad de esa amena
 SWITCH_P = 0.5
 PROTECT_PRIOR = (0.5, 2.0)  # (aciertos, intentos) de la frecuencia de Protect: p0 = 0,25
 PROTECT_CAP = 0.6
+# v2 (revalidación §4.23): los puntajes de greedy_joint llegan a cientos de puntos (bonos por KO), así que un bono fijo
+# no controla la frecuencia; el Protect humano y las lecturas fuertes se eligen con probabilidad.
+PROTECT_THREAT = 105.0     # amenaza por tipos (cerca del KO) desde la que un activo propio se protege
+P_PROTECT_THREAT = 0.35    # probabilidad de Protect del hueco amenazado (no si viene de usar Protect)
+P_PROTECT_SCOUT = 0.15     # probabilidad de Protect en el turno 1 (sondear)
+P_PROTECT_STALL = 0.5      # probabilidad de Protect para gastar el Trick Room / Tailwind ajeno por vencer
+READ_MIN_TURNS = 3         # lectura fuerte: al menos 3 turnos observados de ese Pokémon
+READ_MIN_P = 0.3           # y frecuencia de Protect ≥ 0,3: con esa probabilidad, pegarle al compañero
 TR_TURNS, TAILWIND_TURNS, WEATHER_TURNS = 5, 4, 5
 
 # Telemetría opcional (L4_STATS_FILE): cuántas veces actúa cada capacidad. No cambia decisiones.
@@ -46,7 +57,8 @@ def note(kind: str, n: int = 1) -> None:
     if not os.environ.get('L4_STATS_FILE'):
         return
     STATS[kind] += n
-    if sum(STATS.values()) % 50 == 0:
+    STATS['_llamadas'] += 1
+    if STATS['_llamadas'] % 50 == 0:
         dump()
 
 
@@ -101,6 +113,14 @@ class Level4State:
             st[1] += 1.0
             if int(getattr(mon, 'protect_counter', 0) or 0) > 0:
                 st[0] += 1.0
+
+    def read_prob(self, user: str, mon) -> float:
+        """v2, lectura fuerte: probabilidad de Protect si hay evidencia (≥ READ_MIN_TURNS y ≥ READ_MIN_P), si no 0."""
+        a, n = self.protect.get((user, _sp(mon)), [0.0, 0.0])
+        if n < READ_MIN_TURNS or int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+            return 0.0
+        p = self.protect_prob(user, mon)
+        return p if p >= READ_MIN_P else 0.0
 
     def protect_prob(self, user: str, mon) -> float:
         a, n = self.protect.get((user, _sp(mon)), [0.0, 0.0])
@@ -171,6 +191,26 @@ def stall_slots(battle, plan_name: Optional[str], base_spe) -> Set[int]:
                 out.add(i)
     if ft['opp_tailwind'] is not None and 0 < ft['opp_tailwind'] <= 1:
         out.update(i for i, mon in enumerate(actives) if mon is not None and not getattr(mon, 'fainted', False))
+    return out
+
+
+def protect_slots(battle, threat_fn, calc_of) -> Dict[int, float]:
+    """v2, Protect como una persona: {hueco: probabilidad} si el activo está muy amenazado (o turno 1, para
+    sondear), salvo que venga de usar Protect (el consecutivo falla 2 de cada 3 veces)."""
+    foes = [calc_of(m) for m in getattr(battle, 'opponent_active_pokemon', []) or []
+            if m is not None and not getattr(m, 'fainted', False)]
+    out: Dict[int, float] = {}
+    if not foes:
+        return out
+    turn = int(getattr(battle, 'turn', 0) or 0)
+    for slot, mon in enumerate(getattr(battle, 'active_pokemon', []) or []):
+        if mon is None or getattr(mon, 'fainted', False) or int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+            continue
+        threat = max(threat_fn(f, calc_of(mon)) for f in foes)
+        if threat >= PROTECT_THREAT:
+            out[slot] = P_PROTECT_THREAT
+        elif turn <= 1:
+            out[slot] = P_PROTECT_SCOUT
     return out
 
 
