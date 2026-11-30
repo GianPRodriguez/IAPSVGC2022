@@ -1827,6 +1827,71 @@ El nivel 4 v2 ya se parece a las personas en sus hábitos, y el agente se enfren
 Protect (sus ataques al Protect pasan de 0,3 % a 6,0 %). Pero no es más difícil en victorias. Según §4.23, se revisa
 con el usuario antes de entrenar.
 
+### 5.22 Resultados de la fase 2 de PPO v4 / DDQN v3: L4 frente a C4 (30-11-2026, código `ec197a4`)
+
+Confirmatorio, pre-registrado en §4.23. Cola `l4_queue.sh` (23:44 del 29-11 a 15:26 del 30-11, 12 entrenamientos con
+rc=0, 0 reinicios). Informe: `~/iapsvgc_runs/l4/l4_report.md`. Evaluación con `policy_diag` sobre `eval`, 200
+partidas por rival y semilla, 6 rivales.
+
+| Prueba | Pares | L4 − C4 | Cota inf. 95 % | p | p Holm | Resultado |
+|---|---|---|---|---|---|---|
+| T4 PPO: L4 > C4 contra el nivel 4 | 600 | +2,00 pts | −1,70 pts | 0,187 | 0,187 | no se confirma |
+| N4 PPO: L4 no inferior a C4 (3 heurísticas + nivel 3) | 2400 | +2,42 pts | +1,00 pts | 2,8·10⁻⁶ | 1,1·10⁻⁵ | **se confirma** |
+| T4 DDQN: L4 > C4 contra el nivel 4 | 600 | +5,67 pts | +1,30 pts | 0,0165 | 0,0329 | **se confirma** |
+| N4 DDQN: L4 no inferior a C4 (3 heurísticas + nivel 3) | 2400 | +2,62 pts | +0,58 pts | 4,6·10⁻⁴ | 0,0014 | **se confirma** |
+
+**Decisión (regla §4.23):**
+- **DDQN:** T4 y N4 se confirman, así que **el brazo L4 es DDQN v3**. Checkpoints
+  `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`. La elección de semilla por `val` está pendiente.
+- **PPO:** T4 no se confirma, así que **PPO se queda en v3** (brazo L3, §5.19). No hay PPO v4 en esta fase.
+
+**Tasa de victorias media de las 3 semillas** (descriptivo; `prev` = PPO v3 / DDQN v2, el punto de partida sin
+entrenamiento adicional):
+
+| Familia | Brazo | 3 heurísticas | nivel 3 | nivel 4 |
+|---|---|---|---|---|
+| PPO | prev (v3) | 87,6 % | 77,3 % | 78,2 % |
+| PPO | C4 | 85,0 % | 76,8 % | 79,2 % |
+| PPO | L4 | 87,1 % | 80,2 % | 81,2 % |
+| DDQN | prev (v2) | 63,6 % | 51,3 % | 53,5 % |
+| DDQN | C4 | 57,6 % | 52,5 % | 51,0 % |
+| DDQN | L4 (**v3**) | 59,4 % | 57,3 % | 56,7 % |
+
+**Hábitos contra el nivel 4** (% de las acciones):
+
+| Familia | Brazo | Protect | Cambio voluntario | Setup | Ataque al Protect |
+|---|---|---|---|---|---|
+| PPO | prev | 17,1 % | 2,6 % | 4,0 % | 6,8 % |
+| PPO | C4 | 13,4 % | 4,3 % | 4,5 % | 5,4 % |
+| PPO | L4 | 16,6 % | 3,6 % | 4,4 % | 6,5 % |
+| DDQN | prev | 16,9 % | 7,8 % | 4,0 % | 5,9 % |
+| DDQN | C4 | 18,2 % | 7,7 % | 3,6 % | 6,2 % |
+| DDQN | L4 | 17,8 % | 7,6 % | 3,9 % | 6,3 % |
+
+Referencia de las personas (web, 29–30-11): Protect ~9 %, cambios ~6,5 %.
+
+**Hipótesis de la fase:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-L4-3 (T4) | +8 a +15 pts | PPO +2,0 (no se confirma); DDQN +5,7 (se confirma, debajo de lo esperado) |
+| H-L4-4 (N4) | −1 a +2 pts | PPO +2,4, DDQN +2,6: se confirma en ambas |
+| H-L4-5 (hábitos) | Cambios > 2 %, ataques al Protect < 10 % | Se cumple, pero ya se cumplía en `prev`: entrenar contra el nivel 4 no cambia los hábitos. El Protect sigue en 17–18 % (las personas ~9 %) |
+
+**Lectura:**
+1. **El nivel 4 v2 enseña algo a DDQN y casi nada a PPO.** Era lo esperable: la revalidación (§5.21) ya mostró que
+   el nivel 4 v2 no es más difícil para PPO v3 (+0,8 pts). Un rival que no presiona deja poco que aprender.
+2. **DDQN v3 frente a DDQN v2** (descriptivo, sin prueba): +6,0 contra el nivel 3 y +3,2 contra el nivel 4, pero
+   **−4,2 contra las 3 heurísticas**. El control C4 cae todavía más contra las heurísticas (−6,0). La caída parece
+   venir del millón de pasos adicionales y no del nivel 4; N4 compara con C4 y por eso no la detecta.
+3. **Los hábitos no se mueven.** El agente usa el doble de Protect que las personas y entrenar contra un rival que lo
+   castiga un 6 % de las veces no lo corrige. Esto apoya la fase 3 (memoria y modelado del rival) y la liga, más que
+   seguir con la mezcla de rivales.
+
+**Punto de partida de la fase 3 (§4.24):**
+- **DDQN:** L4 (DDQN v3), como se pre-registró.
+- **PPO:** el pre-registro deja la elección al usuario. Se propone PPO v3 (`~/iapsvgc_runs/l3`, brazo L3).
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -1949,3 +2014,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | Revalidación del nivel 4 v2 (§5.21): Protect 9,2 % y cambios 4,6 % (como las personas); el agente pega al Protect en el 6,0 % de sus ataques (0,3 % contra el nivel 3); pero PPO v3 no rinde peor (79,3 frente a 78,5 %): el tercer criterio no se cumple, se revisa con el usuario antes de la fase 2. |
 | 2026-11-29 | §4.23: el usuario lanza la fase 2 con el nivel 4 v2 aunque no cumple el criterio de dificultad (sí los de Protect y cambios); pruebas T4 / N4 y decisión sin cambios. |
 | 2026-11-30 | Fase 3 pre-registrada (§4.24, aprobada por el usuario): memoria de serie con tarea auxiliar de modelado del rival (traído / abrió por bloque, `--aux-coef 0.1`) en PPO y DDQN; brazo M frente a N desde el ganador de la fase 2; TM (series contra el nivel 4) y NM (no inferioridad en partidas), Holm m = 4. Cola `mem_queue.sh` preparada, se lanza tras la fase 2. |
+| 2026-11-30 | Resultados de la fase 2 (§5.22): T4 DDQN +5,67 pts (p Holm 0,033) y N4 DDQN +2,62 se confirman, **el brazo L4 es DDQN v3**; T4 PPO +2,00 (p Holm 0,19) no se confirma, **PPO se queda en v3**; N4 PPO +2,42 se confirma. Descriptivo: DDQN v3 −4,2 contra las heurísticas frente a v2 (C4 −6,0); hábitos sin cambios (Protect 17–18 %). Fase 3: DDQN desde L4; PPO, a decidir por el usuario (propuesta: desde v3). |

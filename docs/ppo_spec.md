@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Versión** | **1.19** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.35; **PPO v3 = brazo L3**, protocolo §5.19) |
+| **Versión** | **1.22** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **PPO v3 = brazo L3**, protocolo §5.19; el brazo L4 no se confirmó, §5.22) |
 | **Estado** | FROZEN; `showdown/rl/ppo/` y `battle_bots/ppo/` |
 | **Training** | **Sí, parcial**: PPO/curriculum operativos; self-play tiene infraestructura básica, no un rival de checkpoint plenamente cableado |
 | **Inferencia** | `ValidatedPPOPlayer`, greedy masked desde checkpoint |
@@ -278,6 +278,7 @@ Véase [`conclusion_eval_protocol.md`](conclusion_eval_protocol.md).
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.22** (fase 2: no confirmado) | 2026-11-30 | Protocolo §5.22: L4 frente a C4 contra el nivel 4 v2, T4 **+2,00 pts** (p Holm 0,19), **no se confirma**; N4 +2,42 se confirma. **PPO sigue en v3** (brazo L3). Medias: L4 81,2 % contra el nivel 4 frente a 78,2 % de v3. Hábitos sin cambios (Protect 16,6 %, cambios 3,6 %). Checkpoints L4 / C4 en `~/iapsvgc_runs/l4/` (no se publican). |
 | **1.21** (pre-registrada, fase 3) | 2026-11-30 | Tarea auxiliar de modelado del rival (`PPOConfig.aux_coef`, `--aux-coef`; protocolo §4.24): cabeza `aux` (512 → 12) que predice traído / abrió por bloque rival; etiquetas completadas hacia atrás en el rollout al terminar la partida; pérdida + aux_coef × BCE con máscara. Brazo M (memoria + aux 0,1) frente a N desde el ganador de la fase 2. Por defecto 0: red y checkpoints sin cambios. |
 | **1.20** (pre-registrada, fase 2) | 2026-11-30 | Brazo L4 (protocolo §4.23): PPO v3 + 1M pasos con greedy_joint nivel 4 en la mezcla (`random:100k, greedy_solo:150k, greedy_joint:150k, greedy_joint_arq3:200k, greedy_joint_arq4:250k, expectimax_bayesian:150k`), frente a C4 (misma partida + 1M con la mezcla de L3). Recompensa sin cambios. Si T4 y N4 se confirman: PPO v4. Se lanza tras la fase 0 de diagnósticos. |
 | **1.19** (confirmado: **PPO v3**) | 2026-11-29 | Protocolo §5.19: L3 > C contra greedy_joint nivel 3, **+13,83 pts** (78,3 % frente a 64,5 %, p Holm 8,4·10⁻⁹), y no inferior contra las 3 heurísticas, **+3,44 pts** (p Holm 5,4·10⁻⁷). **El brazo L3 es PPO v3.** Checkpoints `~/iapsvgc_runs/l3/ppo_L3_s{0,1,2}/final.pt`; la elección de semilla para la web está pendiente. |
