@@ -1,14 +1,14 @@
 # Web de retos BO3: series contra personas
 
-Generado por `scripts/online/summarize_web.py` a partir de 11 serie(s) contra 5 usuario(s) distinto(s). Las victorias y derrotas son del agente.
+Generado por `scripts/online/summarize_web.py` a partir de 13 serie(s) contra 6 usuario(s) distinto(s). Las victorias y derrotas son del agente.
 
 ## Totales por agente
 
 | Agente | Series | Ganadas | Perdidas | Incompletas | Partidas G–P | % partidas |
 |---|---:|---:|---:|---:|---:|---:|
-| DDQN v2 | 2 | 0 | 2 | 0 | 0–4 | 0 % |
+| DDQN v2 | 3 | 0 | 3 | 0 | 0–6 | 0 % |
 | PPO v2 | 3 | 1 | 2 | 0 | 2–4 | 33 % |
-| PPO v3 | 6 | 2 | 4 | 0 | 5–8 | 38 % |
+| PPO v3 | 7 | 2 | 5 | 0 | 5–10 | 33 % |
 
 ## Series
 
@@ -25,3 +25,5 @@ Generado por `scripts/online/summarize_web.py` a partir de 11 serie(s) contra 5 
 | 2026-11-29 23:18 | adojs | DDQN v2 | 0–2 (perdida) | terminada | 5, 7 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721445292-8r4y480mfivlh3iq4m2f9c3gy0ogu1apw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721445865-78kmqc6s0qvjof6e8etjt8idny7vnn7pw.html) |
 | 2026-11-29 23:21 | RamlethalVGC | DDQN v2 | 0–2 (perdida) | terminada | 10, 9 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721447095-rl5klh39pjh5r39p6wkidcb2gw8lwampw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721447376-fwt2x66yx7m7dbp2cf4k6wt995hau3xpw.html) |
 | 2026-11-29 23:46 | Sam Smithy | PPO v3 | 0–2 (perdida) | terminada | 6, 6 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721455725.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721456271.html) |
+| 2026-11-30 01:21 | Saperoko10 | PPO v3 | 0–2 (perdida) | terminada | 7, 6 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721488770-commtfcwc25n5k6pkvw4qk4pfdkt5dtpw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721489648-ay2vswc9cvwjs8dv2sls981c52e67dapw.html) |
+| 2026-11-30 01:27 | Saperoko10 | DDQN v2 | 0–2 (perdida) | terminada | 7, 5 | [P1](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721490928-ioc6dafk74mijj8onvo41j1yfsee3pgpw.html) [P2](replays/teamofabrexuxa%20-%20battle-gen9championsvgc2026regmcbo3-2721491798-1sek8woc96ao0eh3eoo1w3wnfr57s8wpw.html) |
