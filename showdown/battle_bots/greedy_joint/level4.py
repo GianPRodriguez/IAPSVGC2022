@@ -1,0 +1,208 @@
+"""greedy_joint nivel 4 (protocolo §4.23, 30-11-2026): un rival que castiga los hábitos explotables.
+
+Motivo: contra personas, PPO v3 / DDQN v2 no cambian nunca, usan Protect de forma previsible, hacen setup sin
+castigo y no se adaptan dentro de la serie (docs/analisis_web_y_plan_rl_v4.md). Los jugadores experimentados
+coinciden: buenos leads, pero falta predecir, cambiar y jugar contra arquetipos. El nivel 4 es el nivel 3 más:
+
+- **C, no determinismo:** por partida, temperatura τ ∈ [0,3; 1] (× ``TEMP_SCALE`` puntos de utilidad) para un
+  sorteo softmax sobre los pares de jugadas, más ε = ``EPS`` uniforme (en ``joint._level4_pick``).
+- **B, lecturas:** frecuencia de Protect de cada Pokémon del rival, contada en la serie y la partida (memoria por
+  usuario rival y especie). Descuenta el daño esperado contra un Protect probable; si ese Pokémon hizo Protect el
+  turno anterior, la probabilidad se divide por 3. Más daño a quien se potenció (setup).
+- **F, cambios defensivos:** si un activo propio está muy amenazado por tipos y hay en la banca uno que aguanta
+  mucho mejor, cambia con probabilidad ``SWITCH_P`` (como mucho uno por turno).
+- **D, turnos del campo:** Protect extra para gastar los últimos turnos del Trick Room o el Tailwind rival, y el
+  clima propio por vencer cuenta como ausente para volver a ponerlo.
+- **E, plan B:** si no queda vivo ningún setter del plan elegido, pasa al siguiente plan detectado con un setter
+  vivo, o a jugar sin plan.
+- **A, adaptación en la serie:** en la partida siguiente contra el mismo rival y el mismo equipo, el preview se
+  calcula contra los 4 que el rival trajo antes.
+- **G, equipos del meta:** el backend RL sobremuestrea los equipos de clima y Trick Room del pool para este rival
+  (``RL_ARQ4_WEIGHTS``, en ``pokeenv_backend``).
+"""
+from __future__ import annotations
+
+import random
+import zlib
+from typing import Dict, List, Optional, Set, Tuple
+
+TAU_RANGE = (0.3, 1.0)
+TEMP_SCALE = 25.0          # τ = 1 → softmax con temperatura de 25 puntos de utilidad (≈ 25 % de daño)
+EPS = 0.05
+SWITCH_THREAT = 90.0       # amenaza por tipos (joint._pairwise_type_threat) desde la que se considera cambiar
+SWITCH_RATIO = 0.5         # el que entra debe recibir ≤ la mitad de esa amenaza
+SWITCH_P = 0.5
+PROTECT_PRIOR = (0.5, 2.0)  # (aciertos, intentos) de la frecuencia de Protect: p0 = 0,25
+PROTECT_CAP = 0.6
+TR_TURNS, TAILWIND_TURNS, WEATHER_TURNS = 5, 4, 5
+
+# Telemetría opcional (L4_STATS_FILE): cuántas veces actúa cada capacidad. No cambia decisiones.
+from collections import Counter as _Counter
+STATS: '_Counter[str]' = _Counter()
+
+
+def note(kind: str, n: int = 1) -> None:
+    import os
+    if not os.environ.get('L4_STATS_FILE'):
+        return
+    STATS[kind] += n
+    if sum(STATS.values()) % 50 == 0:
+        dump()
+
+
+def dump() -> None:
+    import json
+    import os
+    path = os.environ.get('L4_STATS_FILE')
+    if path and STATS:
+        with open(f'{path}.{os.getpid()}', 'w', encoding='utf-8') as fh:
+            json.dump(dict(STATS), fh)
+
+
+def _sp(mon) -> str:
+    return ''.join(ch for ch in str(getattr(mon, 'species', '') or '').lower() if ch.isalnum())
+
+
+class Level4State:
+    """Memoria del rival de nivel 4 (una por instancia de jugador; persiste entre partidas de la serie)."""
+
+    def __init__(self) -> None:
+        self.protect: Dict[Tuple[str, str], List[float]] = {}   # (usuario, especie) -> [protects, turnos]
+        self.counted: Set[Tuple[str, int, str]] = set()        # (batalla, turno, especie) ya contados
+        self.brought: Dict[str, Set[str]] = {}                 # batalla -> especies del rival vistas
+        self.last_brought: Dict[str, Tuple[str, List[str]]] = {}  # usuario -> (clave de equipo, especies)
+        self.rngs: Dict[str, Tuple[random.Random, float]] = {}
+
+    # ---------------------------------------------------------------- C
+    def battle_rng(self, tag: str, me: str) -> Tuple[random.Random, float]:
+        if tag not in self.rngs:
+            rng = random.Random(zlib.crc32(f'{tag}|{me}'.encode()))
+            self.rngs[tag] = (rng, rng.uniform(*TAU_RANGE) * TEMP_SCALE)
+            if len(self.rngs) > 256:
+                self.rngs.pop(next(iter(self.rngs)))
+        return self.rngs[tag]
+
+    # ---------------------------------------------------------------- B
+    def observe(self, battle) -> None:
+        """Cuenta, una vez por turno y Pokémon, si el rival viene de usar Protect (``protect_counter``)."""
+        user = str(getattr(battle, 'opponent_username', '') or '')
+        tag, turn = battle.battle_tag, int(getattr(battle, 'turn', 0) or 0)
+        seen = self.brought.setdefault(tag, set())
+        for mon in getattr(battle, 'opponent_active_pokemon', []) or []:
+            if mon is None or getattr(mon, 'fainted', False):
+                continue
+            sp = _sp(mon)
+            seen.add(sp)
+            key = (tag, turn, sp)
+            if turn < 2 or key in self.counted:
+                continue
+            self.counted.add(key)
+            st = self.protect.setdefault((user, sp), [0.0, 0.0])
+            st[1] += 1.0
+            if int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+                st[0] += 1.0
+
+    def protect_prob(self, user: str, mon) -> float:
+        a, n = self.protect.get((user, _sp(mon)), [0.0, 0.0])
+        p = (a + PROTECT_PRIOR[0]) / (n + PROTECT_PRIOR[1])
+        if int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+            p /= 3.0                                   # Protect consecutivo: 1/3 de éxito
+        return float(min(p, PROTECT_CAP))
+
+    # ---------------------------------------------------------------- A
+    def finish(self, battle, team_key: str) -> None:
+        user = str(getattr(battle, 'opponent_username', '') or '')
+        seen = sorted(self.brought.pop(battle.battle_tag, set()))
+        if user and len(seen) >= 2:
+            self.last_brought[user] = (team_key, seen)
+        self.rngs.pop(battle.battle_tag, None)
+
+    def previous_brought(self, user: str, team_key: str) -> Optional[List[str]]:
+        rec = self.last_brought.get(user)
+        if rec and rec[0] == team_key:
+            return rec[1]
+        return None
+
+
+def setup_targets(battle, tid_of) -> Set[int]:
+    """B: posiciones rivales con boosts ofensivos (atk / spa / spe) positivos."""
+    out = set()
+    for idx, mon in enumerate(getattr(battle, 'opponent_active_pokemon', []) or []):
+        if mon is None or getattr(mon, 'fainted', False):
+            continue
+        b = getattr(mon, 'boosts', {}) or {}
+        if any(int(b.get(k, 0) or 0) > 0 for k in ('atk', 'spa', 'spe')):
+            out.add(int(tid_of(idx)))
+    return out
+
+
+def _turns_left(started: Optional[int], turn: int, duration: int) -> Optional[int]:
+    if started is None:
+        return None
+    return duration - (int(turn) - int(started))
+
+
+def field_turns(battle) -> Dict[str, Optional[int]]:
+    """D: turnos que le quedan al Trick Room, al Tailwind rival y al clima (None si no está)."""
+    turn = int(getattr(battle, 'turn', 0) or 0)
+    tr = None
+    for k, v in (getattr(battle, 'fields', {}) or {}).items():
+        if 'TRICK_ROOM' in str(getattr(k, 'name', k)).upper():
+            tr = _turns_left(v, turn, TR_TURNS)
+    otw = None
+    for k, v in (getattr(battle, 'opponent_side_conditions', {}) or {}).items():
+        if 'TAILWIND' in str(getattr(k, 'name', k)).upper():
+            otw = _turns_left(v, turn, TAILWIND_TURNS)
+    wt = None
+    for _k, v in (getattr(battle, 'weather', {}) or {}).items():
+        wt = _turns_left(v, turn, WEATHER_TURNS)
+    return {'trick_room': tr, 'opp_tailwind': otw, 'weather': wt}
+
+
+def stall_slots(battle, plan_name: Optional[str], base_spe) -> Set[int]:
+    """D: huecos propios que ganan tiempo con Protect: el Trick Room ajeno vence (≤ 2 turnos) y somos rápidos,
+    o el Tailwind rival vence (≤ 1 turno)."""
+    ft = field_turns(battle)
+    out: Set[int] = set()
+    actives = list(getattr(battle, 'active_pokemon', []) or [])
+    if ft['trick_room'] is not None and 0 < ft['trick_room'] <= 2 and plan_name != 'trick_room':
+        for i, mon in enumerate(actives):
+            if mon is not None and not getattr(mon, 'fainted', False) and base_spe(mon) >= 80:
+                out.add(i)
+    if ft['opp_tailwind'] is not None and 0 < ft['opp_tailwind'] <= 1:
+        out.update(i for i, mon in enumerate(actives) if mon is not None and not getattr(mon, 'fainted', False))
+    return out
+
+
+def defensive_switch(battle, rng: random.Random, threat_fn, calc_of) -> Optional[Tuple[int, object]]:
+    """F: (hueco, Pokémon que entra) si conviene un cambio defensivo; como mucho uno por turno."""
+    if rng.random() >= SWITCH_P:
+        return None
+    foes = [(i, calc_of(m)) for i, m in enumerate(getattr(battle, 'opponent_active_pokemon', []) or [])
+            if m is not None and not getattr(m, 'fainted', False)]
+    if not foes:
+        return None
+    best = None
+    for slot, mon in enumerate(getattr(battle, 'active_pokemon', []) or []):
+        if mon is None or getattr(mon, 'fainted', False):
+            continue
+        switches = (getattr(battle, 'available_switches', []) or [[], []])
+        options = switches[slot] if slot < len(switches) else []
+        if not options:
+            continue
+        cur = max(threat_fn(f, calc_of(mon)) for _i, f in foes)
+        if cur < SWITCH_THREAT:
+            continue
+        for cand in options:
+            t = max(threat_fn(f, calc_of(cand)) for _i, f in foes)
+            if t <= SWITCH_RATIO * cur and (best is None or cur - t > best[0]):
+                best = (cur - t, slot, cand)
+    return (best[1], best[2]) if best else None
+
+
+def plan_b(fit_list, alive_idx: Set[int]):
+    """E: el primer plan (de mayor a menor puntaje) con algún setter vivo, o None."""
+    for fit in fit_list:
+        if any(i in alive_idx for i in fit.setters):
+            return fit
+    return None

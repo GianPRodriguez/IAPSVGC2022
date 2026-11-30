@@ -137,6 +137,62 @@ def _plan_setup_bonus(atom: 'JointAtom') -> float:
         return float(_ARCHETYPE_FIELD_BONUS)
     return 0.0
 
+# Nivel 4 (protocolo §4.23, 30-11-2026): rival que castiga los hábitos explotables vistos contra personas
+# (docs/analisis_web_y_plan_rl_v4.md). Por decisión, ``pokeenv_player`` fija este contexto con:
+#   rng, temp (puntos de utilidad), eps: C, sorteo softmax sobre los pares y ε uniforme;
+#   protect_p {tid: p}: B, probabilidad de que ese rival haga Protect (frecuencia observada);
+#   setup_tids: B, rivales con boosts ofensivos (castigar el setup);
+#   stall_slots {0, 1}: D, huecos propios que ganan tiempo con Protect (Trick Room / Tailwind rival por vencer).
+_LEVEL4: '_contextvars.ContextVar[Optional[dict]]' = _contextvars.ContextVar('greedy_joint_level4', default=None)
+L4_PROTECT_W = 1.0        # daño esperado perdido contra un Protect probable
+L4_SETUP_PUNISH_W = 0.3   # extra por pegarle a quien se potenció
+L4_STALL_BONUS = 60.0     # Protect para gastar los últimos turnos del campo rival
+_L4_PROTECTS = frozenset({'protect', 'detect', 'spikyshield', 'banefulbunker', 'silktrap', 'kingsshield',
+                          'burningbulwark', 'obstruct'})
+
+
+def _level4_adjust(atoms, ctx: dict) -> float:
+    """Ajuste del nivel 4 para los átomos (izquierdo, derecho) de un par."""
+    pp = ctx.get('protect_p') or {}
+    setup = ctx.get('setup_tids') or set()
+    stall = ctx.get('stall_slots') or set()
+    adj = 0.0
+    for slot, a in enumerate(atoms):
+        if a is None:
+            continue
+        for tid, d in (a.damage_pct or {}).items():
+            adj -= L4_PROTECT_W * float(pp.get(int(tid), 0.0)) * float(d)
+            if int(tid) in setup:
+                adj += L4_SETUP_PUNISH_W * float(d)
+        if slot in stall and _norm_move(a.move_name) in _L4_PROTECTS:
+            adj += L4_STALL_BONUS
+    return adj
+
+
+def _level4_pick(scores, ctx: dict) -> int:
+    """C: índice sorteado (ε uniforme; si no, softmax con temperatura ``temp`` en puntos de utilidad)."""
+    import math
+    rng = ctx['rng']
+    n = len(scores)
+    if n <= 1:
+        return 0
+    if rng.random() < float(ctx.get('eps', 0.0)):
+        return rng.randrange(n)
+    temp = float(ctx.get('temp', 0.0))
+    best = max(range(n), key=lambda i: scores[i])
+    if temp <= 0:
+        return best
+    m = scores[best]
+    w = [math.exp((x - m) / temp) for x in scores]
+    r = rng.random() * sum(w)
+    acc = 0.0
+    for i, x in enumerate(w):
+        acc += x
+        if r <= acc:
+            return i
+    return best
+
+
 # Nivel por instancia de rival (los entornos RL mezclan rivales normales y de arquetipo en un mismo
 # proceso): lo fija ``archetype_level_scope``; sin él se usa la variable de entorno.
 _ARCHETYPE_LEVEL_OVERRIDE: '_contextvars.ContextVar[Optional[int]]' = _contextvars.ContextVar(
@@ -1998,6 +2054,16 @@ async def best_joint_double_action(
                 s += _REDIRECT_BASE
         return s
 
+    l4 = _LEVEL4.get() if _archetype_level() >= 4 else None
+    if l4 is not None and (not left_atoms or not right_atoms):
+        side = right_atoms if not left_atoms else left_atoms
+        sc = [_solo_side_key(x) + _level4_adjust((None, x) if not left_atoms else (x, None), l4) for x in side]
+        pick = side[_level4_pick(sc, l4)]
+        if not left_atoms:
+            note_turn_kind(classify_pair(None, pick))
+            return None, _atom_to_scored(pick), pick.total_damage_pct
+        note_turn_kind(classify_pair(pick, None))
+        return _atom_to_scored(pick), None, pick.total_damage_pct
     if not left_atoms:
         best_r = max(right_atoms, key=_solo_side_key)
         note_turn_kind(classify_pair(None, best_r))
@@ -2029,7 +2095,9 @@ async def best_joint_double_action(
                 threat_left=threat_left,
                 threat_right=threat_right,
             )
-            if tie_margin > 0:
+            if l4 is not None:
+                s += _level4_adjust((pair_l, pair_r), l4)
+            if tie_margin > 0 or l4 is not None:
                 scored_pairs.append((s, (pair_l, pair_r)))
             if s > best_score:
                 best_score = s
@@ -2037,7 +2105,15 @@ async def best_joint_double_action(
                 best_idx = len(scored_pairs) - 1
 
     assert best_pair is not None
-    if tie_margin > 0:
+    if l4 is not None:
+        # Nivel 4 (C): sorteo softmax + ε sobre todos los pares (reemplaza al sorteo de casi-empates).
+        picked_i = _level4_pick([x for x, _p in scored_pairs], l4)
+        LAST_TIE = (len(scored_pairs), picked_i != best_idx)
+        if picked_i != best_idx:
+            from showdown.battle_bots.greedy_joint import level4 as _L4
+            _L4.note('sorteo_distinto_del_mejor')
+        best_score, best_pair = scored_pairs[picked_i]
+    elif tie_margin > 0:
         # Diversidad (opcional): muestreo uniforme entre pares a menos de tie_margin del mejor.
         # Se muestrea por índice: "cambió" = se eligió un par distinto del argmax.
         from showdown.battle_bots.diversity_log import sample_near_ties

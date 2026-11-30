@@ -48,7 +48,7 @@ def rl_team_split() -> str:
     return os.environ['PS_TEAM_SPLIT']
 
 
-def _default_team_metas(seed: Optional[int] = None, split: Optional[str] = None):
+def _default_team_metas(seed: Optional[int] = None, split: Optional[str] = None, foe_weighted: bool = False):
     """Par (nuestro, rival) del grupo ``split`` (por defecto el de entrenamiento, ver foe_pool).
 
     Sin las opciones de ``foe_pool`` el sorteo es idéntico al anterior (mismos números aleatorios).
@@ -63,6 +63,12 @@ def _default_team_metas(seed: Optional[int] = None, split: Optional[str] = None)
     i, j = int(rng.integers(0, len(pool))), int(rng.integers(0, len(pool) - 1))
     if j >= i:
         j += 1
+    if foe_weighted:
+        # Nivel 4 (G, §4.23): el rival sobremuestrea equipos con plan de clima / Trick Room / campo.
+        from showdown.rl.foe_pool import arq4_weights
+        w = np.array(arq4_weights(pool), dtype=np.float64)
+        w[i] = 0.0
+        j = int(rng.choice(len(pool), p=w / w.sum()))
     return pool[i], maybe_synthetic_foe(rng, split, pool[j])
 
 
@@ -82,8 +88,11 @@ VALIDATED_FOES = ('greedy_solo', 'greedy_joint', 'expectimax_bayesian')
 #   cobertura y sueño), solo en esta instancia (``wrap_archetype_level``).
 # - ppo_v1: PPO v1 congelado (checkpoints en PPO_FOE_CHECKPOINTS, separados por comas; uno al azar
 #   por partida) jugando con el MISMO equipo que el agente (espejo): v1 es especialista de ese equipo.
-FOE_BASE_KIND = {'greedy_joint_arq': 'greedy_joint', 'greedy_joint_arq3': 'greedy_joint'}
-ARCHETYPE_FOE_LEVEL = {'greedy_joint_arq': 2, 'greedy_joint_arq3': 3}  # 3: clima, campo y núcleos clásicos (§4.17)
+FOE_BASE_KIND = {'greedy_joint_arq': 'greedy_joint', 'greedy_joint_arq3': 'greedy_joint',
+                 'greedy_joint_arq4': 'greedy_joint'}
+# 3: clima, campo y núcleos clásicos (§4.17). 4: nivel 3 + no determinismo, lecturas, cambios defensivos, turnos del
+# campo, plan B y adaptación en la serie (§4.23, greedy_joint/level4.py).
+ARCHETYPE_FOE_LEVEL = {'greedy_joint_arq': 2, 'greedy_joint_arq3': 3, 'greedy_joint_arq4': 4}
 MIRROR_FOES = ('ppo_v1',)
 
 
@@ -140,6 +149,7 @@ LIVE_OPPONENTS = (
     'expectimax_bayesian',
     'greedy_joint_arq',
     'greedy_joint_arq3',
+    'greedy_joint_arq4',
     'ppo_v1',
 )
 
@@ -627,7 +637,8 @@ class PokeEnvBattleBackend(BattleBackend):
             our = _team_export(self._our_team_arg)
             opp = _team_export(self._opp_team_arg)
             if our is None or opp is None:
-                d0, d1 = _default_team_metas(seed=seed, split=self._team_split)
+                d0, d1 = _default_team_metas(seed=seed, split=self._team_split,
+                                             foe_weighted=self._opponent == 'greedy_joint_arq4')
                 if our is None:
                     our, our_meta = _team_export(d0), d0
                 if opp is None:

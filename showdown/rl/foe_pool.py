@@ -143,3 +143,37 @@ def maybe_synthetic_foe(rng, split: str, foe):
         return foe
     pool = synth_pool()
     return pool[int(rng.integers(0, len(pool)))]
+
+
+# Nivel 4 (G, protocolo §4.23): pesos de muestreo del equipo rival por plan principal (detect_plans).
+ARQ4_DEFAULT_WEIGHTS = {'clima': 3.0, 'trick_room': 3.0, 'terreno': 1.5, 'tailwind': 1.0, 'sin plan': 1.0}
+_ARQ4_CLASS_CACHE: dict = {}
+
+
+def _plan_class(meta) -> str:
+    """Clase del equipo (sin plan, clima, trick_room, tailwind, terreno) según su plan principal."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    key = tuple(str(getattr(m, 'species', '')) for m in getattr(meta, 'mons', ()) or ())
+    if key not in _ARQ4_CLASS_CACHE:
+        infos = [A.mon_info(i + 1, getattr(m, 'species', ''), getattr(m, 'ability', '') or '',
+                            getattr(m, 'item', '') or '', getattr(m, 'moves', ()) or ())
+                 for i, m in enumerate(getattr(meta, 'mons', ()) or ())]
+        fits = A.detect_plans(infos)
+        if not fits:
+            c = 'sin plan'
+        else:
+            p = fits[0].plan
+            c = {'weather': 'clima', 'terrain': 'terreno'}.get(p.kind) or p.name
+        _ARQ4_CLASS_CACHE[key] = c
+    return _ARQ4_CLASS_CACHE[key]
+
+
+def arq4_weights(pool) -> list:
+    """Peso de cada equipo del pool para el rival de nivel 4. ``RL_ARQ4_WEIGHTS='clima=3,trick_room=3,...'``."""
+    w = dict(ARQ4_DEFAULT_WEIGHTS)
+    raw = os.environ.get('RL_ARQ4_WEIGHTS', '').strip()
+    for item in filter(None, (x.strip() for x in raw.split(','))):
+        k, v = item.split('=', 1)
+        w[k.strip()] = float(v)
+    return [float(w.get(_plan_class(m), 1.0)) for m in pool]
+

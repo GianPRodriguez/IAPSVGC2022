@@ -67,6 +67,17 @@ def _infos_from_mons(mons, user_team=None):
     return out
 
 
+def _sp_id(mon) -> str:
+    return ''.join(ch for ch in _species_name(mon).lower() if ch.isalnum())
+
+
+def _team_key(battle) -> str:
+    '''Clave del equipo rival (especies ordenadas) para la memoria de serie del nivel 4.'''
+    src = getattr(battle, 'teampreview_opponent_team', None) or list(
+        (getattr(battle, 'opponent_team', None) or {}).values())
+    return '|'.join(sorted(_sp_id(m) for m in src))
+
+
 def _foe_infos(mons):
     from showdown.battle_bots.greedy_joint import archetypes as A
     return [A.mon_info(i, _species_name(m)) for i, m in enumerate(mons, start=1)]
@@ -324,6 +335,8 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
         self.last_decision_score: float = 0.0
         self._diag_kinds: Counter = Counter()
         self._arch_plans: dict = {}   # nivel 3: plan elegido en el preview, por batalla
+        from showdown.battle_bots.greedy_joint.level4 import Level4State
+        self._l4 = Level4State()      # nivel 4: memoria de lecturas y de la serie (§4.23)
         # Precalienta calc (TCP/stdio) fuera del primer turno crítico
         try:
             warm_damage_calc()
@@ -336,6 +349,11 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
             pass
 
     def _battle_finished_callback(self, battle: AbstractBattle):
+        if battle.battle_tag in self._l4.brought:   # el nivel 4 jugó esta batalla (el callback no lleva el nivel)
+            try:
+                self._l4.finish(battle, _team_key(battle))
+            except Exception:
+                pass
         try:
             won = getattr(battle, 'won', None)
             if self._diag_kinds:
@@ -352,6 +370,14 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
             our.append(mon_from_species(i, _species_name(mon)))
 
         foe_src = battle.teampreview_opponent_team or list(battle.opponent_team.values())
+        if _arch_level() >= 4:
+            # Nivel 4 (A): en la partida siguiente contra el mismo rival y equipo, contra los 4 que trajo antes.
+            prev = self._l4.previous_brought(str(getattr(battle, 'opponent_username', '') or ''),
+                                             _team_key(battle))
+            if prev:
+                sub = [m for m in foe_src if _sp_id(m) in set(prev)]
+                if len(sub) >= 2:
+                    foe_src = sub
         foes = [mon_from_species(i, _species_name(m)) for i, m in enumerate(foe_src, start=1)]
 
         scored = best_team_preview_order(our, foes)
@@ -455,8 +481,24 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
         tera_r = str(right_mon.tera_type.name) if right_mon and right_mon.tera_type else None
 
         plan_tok = None
+        l4_tok = None
+        l4_switch = None
         if _arch_level() >= 3:
-            plan_tok = _joint_mod._ARCHETYPE_PLAN.set((self._battle_plan(battle), weather, terrain))
+            plan_weather = weather
+            if _arch_level() >= 4:
+                from showdown.battle_bots.greedy_joint import level4 as L4
+                wt = L4.field_turns(battle)['weather']
+                if wt is not None and wt <= 1:
+                    plan_weather = None        # D: el clima propio vence; cuenta como ausente para reponerlo
+            plan_tok = _joint_mod._ARCHETYPE_PLAN.set((self._battle_plan(battle), plan_weather, terrain))
+        if _arch_level() >= 4:
+            l4_ctx, l4_switch = self._level4_context(battle)
+            l4_tok = _joint_mod._LEVEL4.set(l4_ctx)
+            if l4_switch is not None:          # F: el hueco que cambia no mueve
+                if l4_switch[0] == 0:
+                    left_calc, left_opts = None, []
+                else:
+                    right_calc, right_opts = None, []
         try:
             best_l, best_r, total = await best_joint_double_action(
                 left_calc, right_calc, left_opts, right_opts, foes,
@@ -471,6 +513,8 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
         finally:
             if plan_tok is not None:
                 _joint_mod._ARCHETYPE_PLAN.reset(plan_tok)
+            if l4_tok is not None:
+                _joint_mod._LEVEL4.reset(l4_tok)
         self.last_decision_score = total
         if diversity_log.enabled():
             await _log_joint_diversity(
@@ -518,6 +562,11 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
 
         o1 = to_order(left_mon, left_moves_raw, best_l, can_mega_l, can_tera_l)
         o2 = to_order(right_mon, right_moves_raw, best_r, can_mega_r, can_tera_r)
+        if l4_switch is not None:
+            if l4_switch[0] == 0:
+                o1 = SingleBattleOrder(l4_switch[1])
+            else:
+                o2 = SingleBattleOrder(l4_switch[1])
         o1, o2 = enforce_single_mega(
             o1, o2,
             float(getattr(best_l, 'total_damage_pct', None) or getattr(best_l, 'damage_pct', 0.0) or 0.0), float(getattr(best_r, 'total_damage_pct', None) or getattr(best_r, 'damage_pct', 0.0) or 0.0),
@@ -533,7 +582,62 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
             foe = list(battle.opponent_team.values()) if getattr(battle, 'opponent_team', None) else []
             self._arch_plans[tag] = A.choose_plan(
                 _infos_from_mons(own, getattr(self, 'user_team', None)), _foe_infos(foe))
-        return self._arch_plans.get(tag)
+        fit = self._arch_plans.get(tag)
+        if _arch_level() >= 4 and fit is not None:
+            # Nivel 4 (E): sin setter vivo del plan, el siguiente plan con un setter vivo, o ninguno.
+            try:
+                from showdown.battle_bots.greedy_joint import archetypes as A
+                from showdown.battle_bots.greedy_joint import level4 as L4
+                own = list(battle.team.values()) if getattr(battle, 'team', None) else []
+                alive = {i for i, m in enumerate(own, start=1)
+                         if not m.fainted and getattr(m, '_selected_in_teampreview', True)}
+                if not any(i in alive for i in fit.setters):
+                    fits = A.detect_plans(_infos_from_mons(own, getattr(self, 'user_team', None)))
+                    return L4.plan_b(fits, alive)
+            except Exception:
+                return fit
+        return fit
+
+    def _level4_context(self, battle: DoubleBattle):
+        '''Nivel 4: contexto de la decisión para ``joint._LEVEL4`` y cambio defensivo (F) o None.'''
+        from showdown.battle_bots.greedy_joint import level4 as L4
+        from showdown.battle_bots.greedy_joint.joint import _pairwise_type_threat
+        self._l4.observe(battle)
+        rng, temp = self._l4.battle_rng(battle.battle_tag, str(getattr(self, 'username', '') or ''))
+        user = str(getattr(battle, 'opponent_username', '') or '')
+
+        def tid_of(idx):
+            return battle.OPPONENT_1_POSITION if idx == 0 else battle.OPPONENT_2_POSITION
+
+        protect_p = {}
+        for idx, foe in enumerate(battle.opponent_active_pokemon):
+            if foe is not None and not foe.fainted:
+                protect_p[int(tid_of(idx))] = self._l4.protect_prob(user, foe)
+        fit = self._battle_plan(battle)
+
+        def base_spe(mon):
+            try:
+                return int((getattr(mon, 'base_stats', None) or {}).get('spe', 80))
+            except Exception:
+                return 80
+
+        ctx = {'rng': rng, 'temp': temp, 'eps': L4.EPS, 'protect_p': protect_p,
+               'setup_tids': L4.setup_targets(battle, tid_of),
+               'stall_slots': L4.stall_slots(battle, fit.plan.name if fit is not None else None, base_spe)}
+        try:
+            sw = L4.defensive_switch(battle, rng, _pairwise_type_threat, _poke_to_calc)
+        except Exception:
+            sw = None
+        L4.note('decisiones')
+        if sw is not None:
+            L4.note('cambio_defensivo')
+        if ctx['stall_slots']:
+            L4.note('ganar_tiempo')
+        if ctx['setup_tids']:
+            L4.note('castigo_setup')
+        if any(p > 0.3 for p in protect_p.values()):
+            L4.note('lectura_protect_alta')
+        return ctx, sw
 
     def _plan_switch_pick(self, battle: DoubleBattle, switches):
         """Nivel 3: en un cambio forzado, vuelve quien pone el clima / campo si se perdió; si está, quien lo
