@@ -1691,6 +1691,55 @@ Pre-registro en §4.21. Bloque C19 = 11101–11117, 300 BO3 por semilla y brazo 
    - Igual costo: se esperaba +0,5 a +1 por las simulaciones extra; dio 0 en G y +0,9 en H.
 5. **Costo:** G 8 tarda ~29 % más por semilla que G 5.2, y H 2.3 ~78 % más que H 2.2.
 
+### 5.21 Resultados de la fase 0 de PPO v4 / DDQN v3 (29-11-2026, código `622efd4` / `4550c6b`)
+
+Diagnóstico, no confirmatorio (§4.23). Informe: `~/iapsvgc_runs/rl4_p0/rl4_phase0_report.md`.
+
+**D-acts y validación del nivel 4 v1.** % de las acciones; 600 partidas por rival y familia.
+
+| Quién | Rival | Gana el agente | Protect | Cambios voluntarios | Ataques al Protect |
+|---|---|---|---|---|---|
+| PPO v3 | 3 heurísticas | 81–89 % | 13–15 % | 3,1–3,3 % | 0–0,4 % |
+| PPO v3 | nivel 3 / nivel 4 v1 | 79,0 / 78,8 % | 20,0 / 16,8 % | 2,2 / 2,7 % | 0,3 / 1,8 % |
+| DDQN v2 | nivel 3 / nivel 4 v1 | 52,7 / 57,8 % | 18,2 / 17,0 % | 9,5 / 8,1 % | 0,5 / 1,6 % |
+| PPO v3 | personas (web) | 33 % | 24,0 % | 0 % | 13,6 % |
+| Rivales heurísticos y nivel 3 | — | — | 0–1,4 % | 0,3–1,2 % | — |
+| Rival nivel 4 v1 | — | — | 2,8 % | 4,9 % | — |
+| Personas | — | — | 9,9 % | 6,2 % | — |
+
+**D-search-preview.** PPO v3 en series BO3, 240 series por rival, pareado por serie. Preview por búsqueda menos v2.1b:
+
+| Rival | Series | Partida 1 |
+|---|---|---|
+| joint | −17,5 pts | −16,7 |
+| nivel 3 | −10,0 | −12,5 |
+| nivel 4 | −3,3 | −4,2 |
+
+**D-team.** G 8 contra el nivel 3, bloque 11301–11304, % de series ganadas según la clase del equipo rival:
+
+| Clase del equipo rival | Con el equipo fijo | Con el pool |
+|---|---|---|
+| sin plan | 81,6 % | 72,5 % |
+| clima | 64,7 % | 50,6 % |
+| Trick Room | 82,1 % | 79,5 % |
+| Tailwind | 67,3 % | 67,1 % |
+| terreno | 85,9 % | 69,2 % |
+
+Además, G 8 rinde +5,7 pts mejor contra el nivel 4 v1 que contra el nivel 3.
+
+**Lectura y decisiones:**
+1. **La recompensa no se toca (regla §4.23).** El agente sí cambia contra los baselines (PPO 2–4 %, DDQN 6–9 %). Que
+   PPO no cambie contra personas es un cambio de distribución.
+2. **Los baselines casi nunca usan Protect** (0–1,4 %). Por eso el agente no aprendió a anticiparlo: contra personas,
+   el 13,6 % de sus ataques pega contra un Protect.
+3. **El nivel 4 v1 no es más difícil.** Lo muestran PPO (−0,2), DDQN (+5,1) y G (+5,7), y no reproduce el Protect
+   humano. H-L4-2 no se cumple, lo que llevó al **nivel 4 v2** (§4.23) y a su revalidación.
+4. **H-SP rechazada.** El preview por búsqueda de G es **peor** para PPO que el v2.1b, sobre todo contra joint (−17,5).
+   Coincide con los jugadores experimentados ("buenos leads"): el preview no es el problema.
+5. **H-TEAM rechazada.** El equipo fijo no explica las derrotas. Con él, G rinde igual o mejor que con los equipos del
+   pool en todas las clases (+14 contra clima). Los equipos de clima siguen siendo los más difíciles también para G
+   con el equipo fijo (64,7 %), así que el problema es de juego, no de equipo.
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -1809,3 +1858,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | Confirmación de G 8 / H 2.3 (§5.20): **las 8 pruebas se confirman** (Sup / NI de GS, HA, HS y HAS; p Holm ≤ 0,03). **G 8 = G 5.2 + serie BO3; H 2.3 = H 2.2 + arquetipos + serie BO3**, default de los players. A igual costo, la ganancia es de la idea (G con más simulaciones +0,04; H +0,9). |
 | 2026-11-29 | Elección de semilla por `val` de PPO v3 / DDQN v2 (decisión del usuario; media de las 3 heurísticas, desempate por el nivel 3): **PPO v3 = s2** (91,5 % en `val`), **DDQN v2 = s1** (64,7 %, empata con s2 y gana por el nivel 3: 59,0 frente a 56,0). PPO s2 es la semilla más débil contra el nivel 3 (71,0 % en `val`). Web y README de los checkpoints actualizados; la web se despliega en la próxima sesión del Lab. |
 | 2026-11-30 | §4.23, nivel 4 v2 (aprobado por el usuario tras la validación del v1, antes de entrenar): menos azar (τ ∈ [0,1; 0,4]), Protect como una persona con probabilidad y lecturas fuertes; revalidación `rl4_reval_queue.sh`; criterio para lanzar la fase 2: Protect 6–14 %, cambios 3–9 % y PPO v3 ≥ 3 pts peor contra el nivel 4 v2 que contra el nivel 3. |
+| 2026-11-29 | Fase 0 (§5.21): recompensa sin cambios (el agente cambia 2–9 % contra baselines); baselines casi sin Protect (0–1,4 %) frente a 9,9 % de las personas; nivel 4 v1 no más difícil (H-L4-2 no se cumple → nivel 4 v2); H-SP rechazada (preview por búsqueda −3 a −17 pts para PPO); H-TEAM rechazada (el equipo fijo rinde igual o mejor que el pool con G). |
