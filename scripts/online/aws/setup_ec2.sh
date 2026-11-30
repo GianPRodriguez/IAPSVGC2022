@@ -134,7 +134,7 @@ User=$USER
 WorkingDirectory=$REPO
 Environment=PYTHONUNBUFFERED=1
 # --inbound-only: Showdown bloquea (lock) la IP de la EC2; la persona reta al bot y el bot acepta.
-ExecStart=$B/venv/bin/python scripts/online/bo3_web.py --host 127.0.0.1 --port 8000 --inbound-only --out $B/online_web
+ExecStart=$B/venv/bin/python scripts/online/bo3_web.py --host 127.0.0.1 --port 8000 --inbound-only --max-active 8 --out $B/online_web
 Restart=on-failure
 RestartSec=15
 
