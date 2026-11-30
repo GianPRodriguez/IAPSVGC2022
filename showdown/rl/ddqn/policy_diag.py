@@ -198,8 +198,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                             ctx_counts[c]['decisiones'] += 1
                             if cat == 'ataque_rival':
                                 ctx_counts[c]['ataques_un_rival'] += 1
-                                for k, v in CD.target_flags(env._snap, int(sa.target)).items():
-                                    ctx_counts[c][k] += v
+                                # flag, no k: k es el índice de la partida dentro de la serie (--series + --context)
+                                for flag, v in CD.target_flags(env._snap, int(sa.target)).items():
+                                    ctx_counts[c][flag] += v
                     _o, _r, term, trunc, info = env.step((a1, a2))
                     if term or trunc:
                         break
