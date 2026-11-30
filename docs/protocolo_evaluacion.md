@@ -1601,6 +1601,70 @@ Por semilla, contra el nivel 3: PPO L3 82,5 / 81,0 / 71,5 % y DDQN L3 53,0 / 46,
    Para la web y la Conclusión hace falta elegir semilla. No se pre-registró la regla; la propuesta es elegir por
    `val`, como en PPO v2, y requiere decisión del usuario.
 
+### 5.20 Resultados de la confirmación de G 8 / H 2.3 (29-11-2026, código `8917954`)
+
+Pre-registro en §4.21. Bloque C19 = 11101–11117, 300 BO3 por semilla y brazo (~5080 series por brazo). Cola
+`gh_conf_queue.sh`, terminada el 29-11 a las 21:19, con 0 errores de serie.
+
+**Tasa de victorias por brazo:**
+
+| Brazo | Contra el nivel 3 | Contra el nivel 0 (joint normal) | s/semilla (nivel 3) |
+|---|---|---|---|
+| G 5.2 | 67,86 % | 69,74 % | 245 |
+| **G 8 = G + serie** | **69,65 %** | **70,53 %** | 315 |
+| G 5.2 con 270 simulaciones (igual costo) | 67,86 % | — | 288 |
+| H 2.2 | 62,95 % | 65,49 % | 239 |
+| H + arquetipos | 64,13 % | 67,17 % | 333 |
+| H + serie | 65,88 % | 67,40 % | 311 |
+| **H 2.3 = H + arquetipos + serie** | **66,22 %** | **67,95 %** | 425 |
+| H 2.2 con 380 simulaciones (igual costo) | 63,89 % | — | 332 |
+
+**Pruebas (Holm m = 8):**
+
+| Prueba | Diferencia | Cota inf. 95 % | p Holm | Resultado |
+|---|---|---|---|---|
+| Sup_GS (contra el nivel 3) | +1,78 | +0,64 | 0,010 | **se confirma** |
+| NI_GS (contra el nivel 0, margen −1,5) | +0,77 | −0,30 | 7·10⁻⁴ | **se confirma** |
+| Sup_HA | +1,13 | +0,14 | 0,030 | **se confirma** |
+| NI_HA | +1,68 | +0,74 | 8·10⁻⁸ | **se confirma** |
+| Sup_HS | +2,89 | +1,72 | 1·10⁻⁴ | **se confirma** |
+| NI_HS | +1,90 | +0,80 | 1·10⁻⁶ | **se confirma** |
+| Sup_HAS | +3,28 | +2,06 | 2·10⁻⁵ | **se confirma** |
+| NI_HAS | +2,51 | +1,35 | 6·10⁻⁸ | **se confirma** |
+
+**Decisión pre-registrada:**
+- **G 8 = G 5.2 + serie BO3.**
+- **H 2.3 = H 2.2 + arquetipos + serie BO3:** A + S está confirmada y su diferencia contra el nivel 3 (+3,28) no es
+  menor que la de S sola (+2,89).
+- Las extensiones pasan a ser el default de los players: `ext_defaults`, con `MCTS_SERIES=0` / `MCTS_ARCH=0` para
+  volver atrás.
+
+**Igual costo (descriptivo):**
+
+| Comparación contra el nivel 3 | Diferencia | p unilateral |
+|---|---|---|
+| G + serie − G con 270 simulaciones | +1,74 | 0,007 |
+| H + serie − H con 380 simulaciones | +1,88 | 0,005 |
+| H 2.3 − H con 380 simulaciones | +2,27 | 0,001 |
+| G con 270 − G 5.2 | +0,04 | 0,46 |
+| H con 380 − H 2.2 | +0,91 | 0,045 |
+
+**Lectura:**
+1. **La ganancia viene de la idea, no del tiempo extra.** En G, más simulaciones no aportan nada (+0,04). En H
+   aportan ~+0,9, pero la serie y los arquetipos siguen ~2 pts por encima a igual costo.
+2. **Las ganancias se encogieron respecto de la exploración (§5.18):** GS de +2,99 a +1,78, HA de +2,11 a +1,13 y HS
+   de +3,49 a +2,89. Es lo esperado por la selección de candidatas. HA sobrevive Holm por poco.
+3. **Las extensiones también ayudan contra joint normal** (NI con diferencia positiva en las 4 variantes; H entre
+   +1,7 y +2,5).
+4. **Contra las expectativas (§4.21):**
+   - Sup_GS: se esperaba +2 a +3; dio +1,78, apenas por debajo.
+   - Sup_HS: se esperaba +2,5 a +3,5; dio +2,89, dentro del rango.
+   - Sup_HA: se esperaba +1 a +2; dio +1,13, dentro.
+   - HAS ≥ HS: se cumplió.
+   - NI: se cumplió.
+   - Igual costo: se esperaba +0,5 a +1 por las simulaciones extra; dio 0 en G y +0,9 en H.
+5. **Costo:** G 8 tarda ~29 % más por semilla que G 5.2, y H 2.3 ~78 % más que H 2.2.
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -1716,3 +1780,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-29 | §4.22 (H-P1 / H-P2) en pausa por decisión del usuario, antes de medir: antes va una cola de PPO / DDQN. El pre-registro y el código congelado (`844c12c`) no cambian. |
 | 2026-11-30 | Análisis de las 25 partidas contra personas y plan para PPO v4 / DDQN v3 (`analisis_web_y_plan_rl_v4.md`, diagnóstico): preview fijo (0 de 12 series cambia leads), 0 cambios voluntarios de PPO v3, Protect previsible (14 % de sus ataques al Protect), setup sin castigo; se propone el nivel 4 (no determinista, adaptación en la serie, lecturas, cambios defensivos, turnos del campo, plan B, equipos del meta) + liga, preview por búsqueda y memoria con cabeza auxiliar. Fase 0 pendiente de aprobación. |
 | 2026-11-30 | Fase PPO v4 / DDQN v3 pre-registrada (§4.23): nivel 4 de greedy_joint (C no determinismo, B lecturas, F cambios defensivos, D turnos del campo, E plan B, A adaptación en la serie, G equipos del meta); fase 0 de diagnósticos (D-acts + validación con personas, D-search-preview, D-team), encolada tras la elección por `val`; fase 2 L4 frente a C4 (T4 / N4, Holm m = 4) preparada, se lanza tras la fase 0. Recompensa sin cambios; término simétrico de vida según D-acts. |
+| 2026-11-29 | Confirmación de G 8 / H 2.3 (§5.20): **las 8 pruebas se confirman** (Sup / NI de GS, HA, HS y HAS; p Holm ≤ 0,03). **G 8 = G 5.2 + serie BO3; H 2.3 = H 2.2 + arquetipos + serie BO3**, default de los players. A igual costo, la ganancia es de la idea (G con más simulaciones +0,04; H +0,9). |

@@ -156,3 +156,23 @@ def test_series_memory_cycle():
         assert P.series_brought(pl, battle) is None and P.series_moves(pl, battle) is None
     finally:
         os.environ.pop('MCTS_SERIES', None)
+
+
+def test_player_defaults_g8_h23(monkeypatch):
+    """§5.20: G 8 = serie por defecto; H 2.3 = arquetipos + serie; la variable de entorno manda si está."""
+    from types import SimpleNamespace as NS
+    from showdown.rl.mcts_puct.player import MCTSPuctPlayer
+    from showdown.rl.mcts_puct_nash.player import MCTSPuctNashPlayer
+    for k in ('MCTS_ARCH', 'MCTS_SERIES'):
+        monkeypatch.delenv(k, raising=False)
+    assert not X.arch_on() and not X.series_on()                      # fuera de un player: apagadas
+    g = NS(ext_defaults=MCTSPuctPlayer.ext_defaults)
+    h = NS(ext_defaults=MCTSPuctNashPlayer.ext_defaults)
+    assert X.with_defaults(g, lambda: (X.arch_on(), X.series_on())) == (False, True)
+    assert X.with_defaults(h, lambda: (X.arch_on(), X.series_on())) == (True, True)
+    monkeypatch.setenv('MCTS_SERIES', '0')
+    assert X.with_defaults(g, lambda: X.series_on()) is False        # G 5.2
+    monkeypatch.setenv('MCTS_ARCH', '0')
+    assert X.with_defaults(h, lambda: (X.arch_on(), X.series_on())) == (False, False)   # H 2.2
+    monkeypatch.delenv('MCTS_ARCH')
+    monkeypatch.delenv('MCTS_SERIES')

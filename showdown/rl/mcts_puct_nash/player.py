@@ -74,6 +74,9 @@ class MCTSPuctNashPlayer(FamilyPreviewMixin, Player):
     teampreview = MCTSPuctPlayer.teampreview
     _search_preview_async = MCTSPuctPlayer._search_preview_async
     _search_preview = MCTSPuctPlayer._search_preview
+    _search_preview_inner = MCTSPuctPlayer._search_preview_inner
+    # H 2.3 (protocolo §5.20): arquetipos + memoria de serie por defecto; MCTS_ARCH=0 MCTS_SERIES=0 vuelve a H 2.2.
+    ext_defaults = {'arch': True, 'series': True}
     _root_joints = MCTSPuctPlayer._root_joints
 
     def __init__(

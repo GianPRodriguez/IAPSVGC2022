@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | **Documento** | Contrato exclusivo — MCTS+PUCT open-loop (solo turnos) |
-| **Versión** | **5.2** por defecto (combate 5.0 confirmado + preview por búsqueda + SP del rival por prior meta, sin inferencia); 6.0 probada sin efecto neto (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.20) |
+| **Versión** | **8.0** por defecto: G 5.2 (combate 5.0 + preview por búsqueda + SP del rival por prior meta) **+ memoria de serie BO3**, confirmada el 29-11-2026 (protocolo §5.20). `MCTS_SERIES=0` = G 5.2 |
 | **Estado** | v5.0 confirmada y por defecto (protocolo §5.4: > joint 65,5 %, expectimax 63,6 %, solo 66,8 %, y +4,5 pts sobre v4); v4.0 (3b) con `MCTS_PUCT_VERSION=4`, v3.1 (3a) con `=3`. Preview por búsqueda (`mean`, §4.6) por defecto desde el 22-11-2026 (protocolo §5.5: +4,1 pts contra joint y contra expectimax; 69,0 % / 67,7 %); v2 (S2) con `MCTS_PUCT_VERSION=2`, v1 con `=1`. Diagnóstico: [`mcts_puct_diagnostico.md`](mcts_puct_diagnostico.md) |
 | **Training** | **No**: sin gradientes ni `.pt` de combate |
 | **Ajuste** | Hiperparámetros de búsqueda (sobre todo \(N_{\rm sim}\)); barrido automatizado |
@@ -500,6 +500,7 @@ y turno para reproducir RNG.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **8.0** (confirmada, **default**) | 2026-11-29 | Protocolo §5.20: **G 8 = G 5.2 + memoria de serie BO3** (`MCTS_SERIES`, default del player vía `ext_defaults`; `MCTS_SERIES=0` vuelve a G 5.2). Sup_GS +1,78 pts contra el nivel 3 (p Holm 0,010) y NI_GS +0,77 contra joint normal. G con 270 simulaciones (igual costo) +0,04: la ganancia es de la serie. Costo +29 % por semilla. |
 | **8.1** (pre-registrada) | 2026-11-29 | Extensión P, plan propio (`MCTS_OWN_PLAN=1`, `arch_ext.py`; protocolo §4.22, hipótesis H-P1): con planes de clima o campo que se ponen al entrar, el preview suma la formación del plan y +0,05 a las que abren con su pareja de leads, y en los cambios forzados entra el setter (sin el campo) o el mejor abusador (con el campo), si tiene ≥ 25 % de vida. Apagada por defecto. Si P1_G y NI_G se confirman: G 8.1 = G 8 + P. |
 | 8.0 (análisis exploratorio) | 2026-11-29 | Pilotaje por arquetipo (protocolo §5.20b, `pilotaje_arquetipos.md`): G pilota cualquier clase con una ventaja estable sobre joint (+35 a +43 pts contra el nivel 0). Rinde menos en absoluto con Trick Room (57 %) y terreno (63 %), igual que joint. Contra el nivel 3 su ventaja con equipos de clima baja a +27. La memoria de serie ayuda más con Trick Room (+7,3; hipótesis H-P2). |
 | **8.0** (exploración medida) | 2026-11-28 | Contra greedy_joint nivel 3 (protocolo §5.18): **S serie BO3 +2,99 pts (p = 2·10⁻⁵), candidata a confirmación**; A arquetipos +0,97 (p = 0,11) y F hoja con campo +0,16 (p = 0,74) no pasan. G 5.2 cae solo −1,41 pts del nivel 0 al 3. |

@@ -42,16 +42,38 @@ SERIES_MOVES: 'contextvars.ContextVar[Optional[Dict[str, set]]]' = contextvars.C
     'mcts_series_moves', default=None)
 
 
-def _flag(name: str) -> bool:
-    return os.environ.get(name, '').strip().lower() in ('1', 'true', 'yes', 'on')
+# Defaults del jugador en curso (confirmación §4.21 / §5.20, 29-11-2026): G 8 = serie; H 2.3 = arquetipos + serie.
+# Los fija cada player alrededor de su decisión y su preview (``with_defaults``); la variable de entorno manda si
+# está definida (``MCTS_SERIES=0`` vuelve a G 5.2; ``MCTS_ARCH=0 MCTS_SERIES=0`` a H 2.2).
+DEFAULTS: 'contextvars.ContextVar[dict]' = contextvars.ContextVar('mcts_ext_defaults', default={})
+G_DEFAULTS = {'series': True}
+H_DEFAULTS = {'arch': True, 'series': True}
+
+
+def _flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name, '').strip().lower()
+    if raw in ('1', 'true', 'yes', 'on'):
+        return True
+    if raw in ('0', 'false', 'no', 'off'):
+        return False
+    return bool(default)
 
 
 def arch_on() -> bool:
-    return _flag('MCTS_ARCH')
+    return _flag('MCTS_ARCH', DEFAULTS.get().get('arch', False))
 
 
 def series_on() -> bool:
-    return _flag('MCTS_SERIES')
+    return _flag('MCTS_SERIES', DEFAULTS.get().get('series', False))
+
+
+def with_defaults(player, fn):
+    """Corre ``fn()`` con los defaults de extensiones del ``player`` (atributo ``ext_defaults``)."""
+    tok = DEFAULTS.set(dict(getattr(player, 'ext_defaults', None) or {}))
+    try:
+        return fn()
+    finally:
+        DEFAULTS.reset(tok)
 
 
 def leaf_field_on() -> bool:

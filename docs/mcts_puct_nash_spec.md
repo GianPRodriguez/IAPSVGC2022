@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | **Documento** | Contrato exclusivo — MCTS–PUCT/Nash simultáneo (solo turnos) |
-| **Versión** | **2.2** (H 2.2 = H 2.0 de §4b con matriz 8/6/4, decisión por la fila más visitada (§4c) y resolvedor RM+ en caliente (§4d–§4e); confirmada el 25-11-2026, H de la Conclusión). H 2.1 = `MCTS_NASH_SOLVER=fp`; H 2.0 = además `MCTS_NASH_MATRIX=12,8,8 MCTS_NASH_DECISION=sigma` |
+| **Versión** | **2.3** por defecto: H 2.2 (matriz 8/6/4, fila más visitada, RM+ en caliente) **+ arquetipos + memoria de serie BO3**, confirmada el 29-11-2026 (protocolo §5.20). `MCTS_ARCH=0 MCTS_SERIES=0` = H 2.2 |
 | **Estado** | FROZEN; `showdown/rl/mcts_puct_nash/` |
 | **Training** | **No**: sin gradientes ni `.pt` de combate |
 | **Ajuste** | Presupuesto \(N_{\rm sim}\), Top-K, FP; barrido automatizado de sims |
@@ -484,6 +484,7 @@ y turno.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **2.3** (confirmada, **default**) | 2026-11-29 | Protocolo §5.20: **H 2.3 = H 2.2 + arquetipos + memoria de serie BO3** (`MCTS_ARCH` + `MCTS_SERIES`, default del player vía `ext_defaults`). Sup_HAS +3,28 pts contra el nivel 3 (p Holm 2·10⁻⁵) y NI_HAS +2,51 contra joint normal. También se confirman HA (+1,13) y HS (+2,89). A igual costo (380 simulaciones) H 2.3 sigue +2,27 arriba. Costo +78 % por semilla. |
 | **2.4** (pre-registrada) | 2026-11-29 | Extensión P, plan propio (protocolo §4.22, H-P1), la misma de G (preview y cambio forzado en `MCTSPuctNashAgent.act`). Si P1_H y NI_H se confirman: H 2.4 = H 2.3 + P. |
 | 2.3 (análisis exploratorio) | 2026-11-29 | Pilotaje por arquetipo (protocolo §5.20b): H pilota cualquier clase con una ventaja de +26 a +39 pts sobre joint contra el nivel 0. La extensión A no mejora el pilotaje de equipos de clima (−1,4 contra el nivel 3); su ganancia viene del modelo del rival. Hipótesis H-P1: preview y cambio forzado conscientes del plan propio. |
 | **2.3** (exploración medida) | 2026-11-28 | Contra greedy_joint nivel 3 (protocolo §5.18): **S serie BO3 +3,49 pts (p = 8·10⁻⁷) y A arquetipos +2,11 (p = 4·10⁻⁴), candidatas a confirmación**; F hoja con campo 0,00. H 2.2 cae −3,44 pts del nivel 0 al 3; la brecha con G crece de −2,40 a −4,46. |

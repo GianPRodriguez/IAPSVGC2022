@@ -89,7 +89,13 @@ def series_brought(player, battle):
 
 
 def act_with_series(player, battle, fn):
-    """Corre ``fn()`` con los movimientos que el rival usó en la serie visibles para el puntaje S3."""
+    """Corre ``fn()`` con los defaults del player (G 8 / H 2.3) y los movimientos que el rival usó en la serie
+    visibles para el puntaje S3."""
+    from showdown.rl.mcts_puct import arch_ext as _X
+    return _X.with_defaults(player, lambda: _act_with_series(player, battle, fn))
+
+
+def _act_with_series(player, battle, fn):
     from showdown.rl.mcts_puct import arch_ext as _X
     series_update(player, battle)
     mv = series_moves(player, battle)
@@ -149,6 +155,9 @@ class MCTSPuctPlayer(FamilyPreviewMixin, Player):
 
     _combat_family_id = 'mcts_puct'
 
+    # G 8 (protocolo §5.20): memoria de serie BO3 por defecto; MCTS_SERIES=0 vuelve a G 5.2.
+    ext_defaults = {'series': True}
+
     def __init__(
         self,
         *args,
@@ -202,6 +211,11 @@ class MCTSPuctPlayer(FamilyPreviewMixin, Player):
         return await asyncio.to_thread(self._search_preview, battle)
 
     def _search_preview(self, battle) -> str:
+        """Preview por búsqueda con S3 (``search_preview``), con los defaults del player (G 8 / H 2.3)."""
+        from showdown.rl.mcts_puct import arch_ext as _X
+        return _X.with_defaults(self, lambda: self._search_preview_inner(battle))
+
+    def _search_preview_inner(self, battle) -> str:
         """Preview por búsqueda con S3 (``search_preview``); cae al greedy si falla."""
         from showdown.battle_bots.greedy_solo.pokeenv_player import GreedyDamagePlayer
         from showdown.rl.mcts_puct.search_preview import SearchPreviewConfig, choose_formation
