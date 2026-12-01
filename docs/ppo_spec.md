@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Versión** | **1.23** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **PPO v4 = brazo M** (memoria de serie + tarea auxiliar), protocolo §5.23; v3 = brazo L3, §5.19) |
+| **Versión** | **1.24** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **PPO v4 = brazo M** (memoria de serie + tarea auxiliar), protocolo §5.23; v3 = brazo L3, §5.19) |
 | **Estado** | FROZEN; `showdown/rl/ppo/` y `battle_bots/ppo/` |
 | **Training** | **Sí, parcial**: PPO/curriculum operativos; self-play tiene infraestructura básica, no un rival de checkpoint plenamente cableado |
 | **Inferencia** | `ValidatedPPOPlayer`, greedy masked desde checkpoint |
@@ -278,6 +278,7 @@ Véase [`conclusion_eval_protocol.md`](conclusion_eval_protocol.md).
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.24** (pre-registrada, fase 4) | 2026-12-01 | Protocolo §4.25: `--reward-hp-self k` (término simétrico de vida en la recompensa, `RL_REWARD_HP_SELF`, guardado en `train_meta`). Brazo A: tarea auxiliar sin memoria (`--series-memory 0 --aux-coef 0.1 --series-bo3 1`) frente a N y M. Brazos R / C desde PPO v4 con el nivel 4 elegido en la revalidación. Sin flags, el entrenamiento no cambia. |
 | **1.23** (confirmado: **PPO v4**) | 2026-12-01 | Protocolo §5.23: brazo M (PPO v3 + 1M pasos en series BO3 con memoria de serie y tarea auxiliar 0,1, mezcla con el nivel 4) frente a N: TM **+6,25 pts** en series contra el nivel 4 (p Holm 0,041) y NM +0,92 (p Holm 0,012). **El brazo M es PPO v4** (últimas versiones, no finales). Sonda H-M1: la red usa la memoria (traído de bloques ocultos en la primera decisión: 62,1 → 77,8 % de la partida 1 a las 2–3), pero también gana en la partida 1 (+5,9 contra el nivel 4). Hábitos sin cambios (cambios 2,5 %). Checkpoints `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; elección de semilla por `val` pendiente. |
 | **1.22** (fase 2: no confirmado) | 2026-11-30 | Protocolo §5.22: L4 frente a C4 contra el nivel 4 v2, T4 **+2,00 pts** (p Holm 0,19), **no se confirma**; N4 +2,42 se confirma. **PPO sigue en v3** (brazo L3). Medias: L4 81,2 % contra el nivel 4 frente a 78,2 % de v3. Hábitos sin cambios (Protect 16,6 %, cambios 3,6 %). Checkpoints L4 / C4 en `~/iapsvgc_runs/l4/` (no se publican). |
 | **1.21** (pre-registrada, fase 3) | 2026-11-30 | Tarea auxiliar de modelado del rival (`PPOConfig.aux_coef`, `--aux-coef`; protocolo §4.24): cabeza `aux` (512 → 12) que predice traído / abrió por bloque rival; etiquetas completadas hacia atrás en el rollout al terminar la partida; pérdida + aux_coef × BCE con máscara. Brazo M (memoria + aux 0,1) frente a N desde el ganador de la fase 2. Por defecto 0: red y checkpoints sin cambios. |

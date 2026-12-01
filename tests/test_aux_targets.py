@@ -125,3 +125,35 @@ def test_series_options_aux(monkeypatch):
     import os
     assert meta['aux_coef'] == 0.1 and agent.net.aux is not None and os.environ['RL_AUX_TARGETS'] == '1'
     assert agent.obs_dim == OBS_DIM_MEMORY
+
+
+def test_series_options_aux_without_memory(monkeypatch):
+    """§4.25, brazo A: tarea auxiliar sin memoria de serie, en series BO3."""
+    import os
+    from showdown.rl.observation import OBS_DIM
+    from showdown.rl.ppo.agent import PPOAgent, PPOConfig
+    from showdown.rl.series_options import apply_series_options
+    for k in ('RL_AUX_TARGETS', 'RL_SERIES_BO3', 'RL_OBS_SERIES_MEMORY', 'RL_MASK_PROTECT_STREAK',
+              'PREVIEW_SERIES_CONDITION'):
+        monkeypatch.setenv(k, '')      # registra el valor para restaurarlo al terminar
+        monkeypatch.delenv(k)
+    agent = PPOAgent(PPOConfig())
+    meta = apply_series_options(agent, {'series_memory': 0, 'series_bo3': 1, 'aux_coef': 0.1})
+    assert agent.net.aux is not None and agent.obs_dim == OBS_DIM and not meta['series_memory']
+    assert os.environ['RL_AUX_TARGETS'] == '1' and os.environ['RL_SERIES_BO3'] == '1'
+    assert os.environ['RL_OBS_SERIES_MEMORY'] == '0'
+
+
+def test_series_options_reward_hp_self(monkeypatch):
+    """§4.25, brazo R: --reward-hp-self fija RL_REWARD_HP_SELF y queda en train_meta; sin el flag no se toca."""
+    import os
+    from showdown.rl.ppo.agent import PPOAgent, PPOConfig
+    from showdown.rl.series_options import apply_series_options
+    for k in ('RL_REWARD_HP_SELF', 'RL_AUX_TARGETS', 'RL_SERIES_BO3', 'RL_OBS_SERIES_MEMORY',
+              'RL_MASK_PROTECT_STREAK', 'PREVIEW_SERIES_CONDITION'):
+        monkeypatch.setenv(k, '')      # registra el valor para restaurarlo al terminar
+        monkeypatch.delenv(k)
+    meta = apply_series_options(PPOAgent(PPOConfig()), {})
+    assert meta['reward_hp_self'] == 0.0 and 'RL_REWARD_HP_SELF' not in os.environ
+    meta = apply_series_options(PPOAgent(PPOConfig()), {'reward_hp_self': 1.0})
+    assert meta['reward_hp_self'] == 1.0 and os.environ['RL_REWARD_HP_SELF'] == '1.0'

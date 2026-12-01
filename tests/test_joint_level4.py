@@ -140,3 +140,49 @@ def test_backend_registers_level4_and_weights():
     a = B._default_team_metas(seed=5, split='train')
     b = B._default_team_metas(seed=5, split='train')
     assert (a[0].name, a[1].name) == (b[0].name, b[1].name)   # sin el nivel 4: el sorteo no cambia
+
+
+# ---------------------------------------------------------------- v3 (protocolo §4.25)
+def test_v3_less_noise_and_default_is_v2(monkeypatch):
+    monkeypatch.delenv('L4_VERSION', raising=False)
+    assert L4.version() == 2 and L4.tau_range() == L4.TAU_RANGE and L4.eps() == L4.EPS
+    assert L4.read_min() == (L4.READ_MIN_TURNS, L4.READ_MIN_P) and not L4.v3_reads()
+    monkeypatch.setenv('L4_VERSION', '3')
+    assert L4.tau_range() == L4.V3_TAU_RANGE and L4.eps() == L4.V3_EPS
+    st = L4.Level4State()
+    _r, t = st.battle_rng('b9', 'yo')
+    assert L4.V3_TAU_RANGE[0] * L4.TEMP_SCALE <= t <= L4.V3_TAU_RANGE[1] * L4.TEMP_SCALE
+    assert L4.v3_reads() and L4.read_min() == (L4.V3_READ_MIN_TURNS, L4.V3_READ_MIN_P)
+    monkeypatch.setenv('L4_V3_READS', '0')                  # variante solo con menos azar
+    assert not L4.v3_reads() and L4.read_min() == (L4.READ_MIN_TURNS, L4.READ_MIN_P)
+    assert L4.tau_range() == L4.V3_TAU_RANGE
+
+
+def test_v3_faster_reads(monkeypatch):
+    st = L4.Level4State()
+    for turn, pc in ((2, 1), (3, 0)):                        # 2 turnos, 1 Protect: p = 1,5 / 4 = 0,375
+        st.observe(NS(opponent_username='agente', battle_tag='b1', turn=turn,
+                      opponent_active_pokemon=[_mon('Gholdengo', protect_counter=pc), None]))
+    monkeypatch.delenv('L4_VERSION', raising=False)
+    assert st.read_prob('agente', _mon('Gholdengo')) == 0.0     # v2: hacen falta 3 turnos
+    monkeypatch.setenv('L4_VERSION', '3')
+    assert abs(st.read_prob('agente', _mon('Gholdengo')) - 0.375) < 1e-9
+
+
+def test_v3_turn1_protect_read_from_series(monkeypatch):
+    st = L4.Level4State()
+    # Partida 1: Gholdengo abre con Protect (protect_counter > 0 en la decisión del turno 2); Staraptor no.
+    st.observe(NS(opponent_username='agente', battle_tag='b1', turn=2,
+                  opponent_active_pokemon=[_mon('Gholdengo', protect_counter=1), _mon('Staraptor')]))
+    st.observe(NS(opponent_username='agente', battle_tag='b1', turn=3,
+                  opponent_active_pokemon=[_mon('Gholdengo', protect_counter=1), _mon('Staraptor')]))
+    assert st.lead_protect[('agente', 'gholdengo')] == [1.0, 1.0]   # solo el turno 2 cuenta como turno 1
+    assert st.lead_protect[('agente', 'staraptor')] == [0.0, 1.0]
+    monkeypatch.delenv('L4_VERSION', raising=False)
+    assert st.lead_read_prob('agente', _mon('Gholdengo')) == 0.0    # v2: sin lectura de turno 1
+    monkeypatch.setenv('L4_VERSION', '3')
+    assert st.lead_read_prob('agente', _mon('Gholdengo')) == min(0.75, L4.PROTECT_CAP)
+    assert st.lead_read_prob('agente', _mon('Staraptor')) == 0.0    # 0,25 < 0,5
+    assert st.lead_read_prob('otro', _mon('Gholdengo')) == 0.0
+    monkeypatch.setenv('L4_V3_READS', '0')
+    assert st.lead_read_prob('agente', _mon('Gholdengo')) == 0.0

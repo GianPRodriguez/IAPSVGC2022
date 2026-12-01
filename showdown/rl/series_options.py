@@ -8,6 +8,9 @@
   (``PREVIEW_SERIES_CONDITION``; sin reentrenar el preview).
 - ``--aux-coef c`` (fase 3, §4.24): con c > 0, cabeza auxiliar de modelado del rival (traído / abrió por bloque
   rival) y pérdida auxiliar con peso c; los entornos devuelven sus etiquetas (``RL_AUX_TARGETS``).
+- ``--reward-hp-self k`` (§4.25): recompensa densa C2 con el término simétrico de vida: resta k·W_HP (W_HP = 0,05)
+  por cada 100 % de PS propios perdidos (``RL_REWARD_HP_SELF``). k = 1 es el brazo pre-registrado en §4.23
+  (−0,05 × vida propia perdida). Sin el flag, la variable no se toca (0 = recompensa del contrato).
 - ``--init-from <ckpt>``: arranque en caliente desde la versión anterior (PPO v2 / DDQN v1): copia los
   pesos y amplía la primera capa del torso con columnas en cero para la memoria.
 
@@ -32,6 +35,8 @@ def add_series_cli_args(p) -> None:
                    help='preview condicionado a lo que el rival trajo en la serie (sin reentrenar)')
     g.add_argument('--aux-coef', type=float, default=None,
                    help='fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar)')
+    g.add_argument('--reward-hp-self', type=float, default=None,
+                   help='§4.25: término simétrico de vida en la recompensa (k·W_HP por 100 %% de PS propios perdidos)')
     g.add_argument('--init-from', default='',
                    help='arranque en caliente desde un checkpoint sin memoria (PPO v2 / DDQN v1)')
 
@@ -44,6 +49,7 @@ def series_opts_from_args(args) -> Dict[str, Any]:
         'preview_series': getattr(args, 'preview_series', 0),
         'init_from': getattr(args, 'init_from', '') or '',
         'aux_coef': getattr(args, 'aux_coef', None),
+        'reward_hp_self': getattr(args, 'reward_hp_self', None),
     }
 
 
@@ -87,11 +93,16 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_SERIES_BO3'] = '1' if series_bo3 else '0'
     os.environ['PREVIEW_SERIES_CONDITION'] = '1' if preview_series else '0'
     os.environ['RL_AUX_TARGETS'] = '1' if want_aux else '0'
+    if o.get('reward_hp_self') is not None:
+        os.environ['RL_REWARD_HP_SELF'] = str(max(0.0, float(o['reward_hp_self'])))
+    from showdown.rl.reward import _hp_self_weight
+    hp_self = _hp_self_weight()
     meta = {'series_memory': bool(cfg.series_memory), 'series_bo3': series_bo3,
             'mask_protect_streak': bool(cfg.mask_protect_streak), 'preview_series': preview_series,
             'obs_dim': int(agent.obs_dim), 'init_from': o.get('init_from') or None, 'init_info': init_info,
-            'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0)}
+            'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0), 'reward_hp_self': hp_self}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '
-          f'obs={meta["obs_dim"]}, tarea auxiliar={meta["aux_coef"]}', flush=True)
+          f'obs={meta["obs_dim"]}, tarea auxiliar={meta["aux_coef"]}, vida propia en la recompensa={hp_self}',
+          flush=True)
     return meta

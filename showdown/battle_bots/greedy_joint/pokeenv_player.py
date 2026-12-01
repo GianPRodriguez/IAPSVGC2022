@@ -621,7 +621,7 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
             except Exception:
                 return 80
 
-        ctx = {'rng': rng, 'temp': temp, 'eps': L4.EPS, 'protect_p': protect_p,
+        ctx = {'rng': rng, 'temp': temp, 'eps': L4.eps(), 'protect_p': protect_p,
                'setup_tids': L4.setup_targets(battle, tid_of),
                'stall_slots': L4.stall_slots(battle, fit.plan.name if fit is not None else None, base_spe),
                'protect_slots': L4.protect_slots(battle, _pairwise_type_threat, _poke_to_calc)}
@@ -633,6 +633,11 @@ class GreedyJointPlayer(StaleRoomGuardMixin, Player):
         for idx, foe in enumerate(battle.opponent_active_pokemon):
             if foe is not None and not foe.fainted:
                 rp = self._l4.read_prob(user, foe)
+                if int(getattr(battle, 'turn', 0) or 0) <= 1:
+                    lp = self._l4.lead_read_prob(user, foe)   # v3 (B3): Protect de turno 1 visto en la serie
+                    if lp > rp:
+                        rp = lp
+                        L4.note('lectura_turno1')
                 if rp > 0:
                     ctx['read_p'][int(tid_of(idx))] = rp
         try:

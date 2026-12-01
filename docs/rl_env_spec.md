@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.37** |
+| **Version** | **v1.38** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -723,6 +723,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.38** | 2026-12-01 | Optional, defaults unchanged (protocol §4.25): `--reward-hp-self k` on the PPO / DDQN trainers sets `RL_REWARD_HP_SELF` (existing symmetric term: Candidate 2 subtracts k·W_HP per 100 % of own HP lost) before the vector env spawns, and records it in `train_meta.serie_bo3.reward_hp_self`. Foe `greedy_joint_arq4` follows `L4_VERSION` / `L4_V3_READS` (level 4 v3, greedy_joint spec 1.10). |
 | **v1.37** | 2026-11-30 | Optional, defaults unchanged (protocol §4.24): `RL_AUX_TARGETS=1` makes vector-env workers return `aux_species` (species key of each of the 6 foe obs blocks, `observation._foe_slots` order) with every obs and `aux_labels` ({species: (brought, lead)} from `GameRecord`) when a game ends; used by the auxiliary opponent-modeling head (`aux_targets.py`). Obs / Reward / Action unchanged. |
 | **v1.36** | 2026-11-30 | Optional, defaults unchanged (protocol §4.23): live foe `greedy_joint_arq4` (greedy_joint level 4) with foe-team oversampling of plan teams (`RL_ARQ4_WEIGHTS`); `RL_PREVIEW_SEARCH=1` uses G's search preview for PPO / DDQN (diagnostic); `policy_diag --context` now counts per-side habits (actions, Protect, voluntary switches, setup, attacks into Protect). Obs / Reward / Action unchanged. |
 | **v1.35** | 2026-11-27 | **BO3 series support for PPO v3 / DDQN v2 (protocol §4.16; user decision after the web series against people; all off by default, v1/v2 unchanged).** (1) Consecutive-Protect mask (§2, `RL_MASK_PROTECT_STREAK`). (2) Series-memory block (§3.e, `RL_OBS_SERIES_MEMORY`, `MEM_DIM` = 69, `OBS_DIM_MEMORY` = 6401) with symmetry extension and zero-init warm start. (3) Series mode BO3 in the live backend (§3.f, `RL_SERIES_BO3`) with series metrics in the training logs and `policy_diag --series`. (4) Optional series-conditioned frozen preview (`PREVIEW_SERIES_CONDITION`). |

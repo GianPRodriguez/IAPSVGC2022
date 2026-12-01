@@ -1102,6 +1102,93 @@ la web.
 **Potencia:** 240 series pareadas por familia contra el nivel 4. Con ~25 % de discordantes, detecta ~+6 pts con
 ~70 % de potencia. Es un diseño pensado para efectos medianos; un efecto chico puede no confirmarse.
 
+### 4.25 Fase 4 de PPO v4 / DDQN v3: nivel 4 v3, tarea auxiliar sin memoria y recompensa con vida propia, fijada el 01-12-2026 antes de medir
+
+Pedida por el usuario antes de publicar PPO v4 y DDQN v3 (mejoras 2, 3 y 5 de las propuestas tras §5.23).
+
+**Punto de partida:** PPO v4 = brazo M de la fase 3 (§5.23) y DDQN v3 = brazo L4 de la fase 2 (§5.22).
+
+**Qué queda abierto:**
+- El agente no cambia: 0 % contra personas; 2,5–7 % contra los baselines.
+- Usa Protect al doble que las personas (17–18 % frente a ~9 %).
+- El nivel 4 v2 no es más difícil que el nivel 3 para PPO.
+- La ganancia de PPO v4 aparece también en la partida 1 (H-M4 falló), así que no se sabe cuánto viene de la tarea
+  auxiliar y cuánto de la memoria.
+
+**Cola:** `scripts/server/phase4_queue.sh`; informe `scripts/analysis/phase4_report.py`. Se lanza con el OK del
+usuario. Costo estimado: ~21 h.
+
+**1. Nivel 4 v3** (mejora 5). Código: `level4.py`, `L4_VERSION=3`; spec greedy_joint 1.10. Dos palancas, separables:
+- **C3, menos azar:** τ ∈ [0,03; 0,15] y ε = 0,02 (v2: [0,1; 0,4] y 0,05).
+- **B3, lecturas** (`L4_V3_READS=1`):
+  - la lectura fuerte se activa con 2 turnos de evidencia y p ≥ 0,25 (v2: 3 y 0,3);
+  - el Protect de turno 1 se cuenta aparte, por usuario y especie: en las partidas 2–3, si ese Pokémon abre y su
+    Protect de turno 1 es probable (≥ 0,5), se lee desde el turno 1.
+
+**Revalidación** (diagnóstico, no confirmatorio): PPO v4 y DDQN v3, s0–s2, 200 partidas por rival sobre `eval`, con
+`--context`, contra cuatro rivales:
+- el nivel 3;
+- el nivel 4 v2;
+- el v3a (solo C3);
+- el v3b (C3 + B3).
+
+**Regla de elección** (fijada aquí): una variante cumple si se dan las tres condiciones.
+- Protect del rival entre 6 y 14 % de sus acciones.
+- Cambios del rival entre 3 y 9 %.
+- PPO v4 gana al menos 3 pts menos contra ella que contra el nivel 3.
+
+Entre las que cumplen se elige la más difícil para PPO v4. Si ninguna cumple, los brazos R / C usan el nivel 4 v2 y
+queda registrado.
+
+**2. Brazo A (PPO): tarea auxiliar sin memoria** (mejora 3).
+- **Entrenamiento:** PPO v3 + 1M pasos en series BO3, con la tarea auxiliar (0,1) y sin memoria de serie. Usa la misma
+  mezcla y el mismo nivel 4 v2 que la fase 3. Es el brazo que falta entre N (ni memoria ni tarea auxiliar) y M
+  (memoria + tarea auxiliar).
+- **Evaluación:** como la de la fase 3, con las mismas semillas de serie. Se compara con los N y M ya evaluados.
+- **Pruebas** (Holm m = 3, α = 0,05, p unilaterales):
+  - **TA:** A > N en series contra el nivel 4;
+  - **TMA:** M > A en series contra el nivel 4 (¿la memoria suma sobre la tarea auxiliar?);
+  - **NA:** A no inferior a N en partidas sueltas (3 heurísticas + nivel 3), margen −1,5 pts.
+- **Decisión:** es de atribución, no de versión.
+  - Si TA y NA se confirman y TMA no, la ganancia de PPO v4 se atribuye a la tarea auxiliar.
+  - Si TMA se confirma, la memoria suma.
+  - PPO v4 sigue siendo M, salvo lo que decida el bloque 3.
+
+**3. Brazos R / C: recompensa con vida propia** (mejora 2). Es el término simétrico pre-registrado en §4.23:
+- **Recompensa:** C2 − 0,05 × fracción de los PS propios perdida, con `--reward-hp-self 1` (`RL_REWARD_HP_SELF`).
+- **Brazo R:** el punto de partida + 1M pasos con el término. PPO conserva la memoria y la tarea auxiliar de M; DDQN
+  queda sin memoria.
+- **Brazo C (control):** igual, sin el término.
+- **Mezcla:** la de la fase 3, con el nivel 4 elegido en el bloque 1, igual en los dos brazos.
+- **Evaluación:** como la de la fase 3, contra el nivel 4 elegido.
+- **Pruebas** (Holm m = 4, α = 0,05, p unilaterales):
+  - **TR (PPO, DDQN):** R > C en series contra el nivel 4;
+  - **NR (PPO, DDQN):** R no inferior a C en partidas sueltas, margen −1,5 pts.
+- **Decisión:** en cada familia donde TR y NR se confirman, R pasa a ser PPO v4 / DDQN v3. En las demás, la versión
+  no cambia. C no reemplaza a la versión: es solo control.
+- **Descriptivo:**
+  - hábitos de R y C (cambios voluntarios, Protect, ataques al Protect);
+  - C frente al punto de partida: efecto de entrenar contra el nivel 4 elegido.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-L4v3 | Alguna variante v3 cumple la regla; la más probable es v3b | v3b: PPO v4 −3 a −6 pts frente al nivel 3 |
+| H-A1 (TA) | La tarea auxiliar sola mejora las series contra el nivel 4 | +2 a +5 pts (~50 %) |
+| H-A2 (TMA) | La memoria suma sobre la tarea auxiliar | Pequeño, +0 a +3 pts; probablemente no se confirma |
+| H-R1 (TR) | Con la vida propia en la recompensa, más series ganadas contra el nivel 4 | +0 a +3 pts (~30 %) |
+| H-R2 (NR) | Sin pérdida en partidas sueltas | ~75 % |
+| H-R3 | Más cambios voluntarios y menos Protect (descriptivo) | Cambios +1 a +3 pts; Protect −2 a −5 pts |
+
+**Potencia:** 240 series pareadas por familia. Con ~25 % de discordantes detecta ~+6 pts con ~70 % de potencia. Un
+efecto de +2 a +3 pts (lo esperado en H-R1 y H-A1) probablemente no se confirme: es un diseño para efectos medianos.
+
+**Limitaciones:**
+- R / C entrenan contra el nivel 4 elegido. Si la versión elegida es v3, el «contra el nivel 4» de R / C no es el
+  mismo que el de las fases 2 y 3.
+- A y M / N se evalúan contra el nivel 4 v2.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2116,3 +2203,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | §4.24: se agrega al informe de la fase 3 una tabla descriptiva de hábitos (M frente a N, contra el nivel 4 por partida de la serie y contra el nivel 3), con la cola ya en marcha; pruebas y decisión sin cambios. El informe se regenera con el script nuevo al terminar la cola. |
 | 2026-11-30 | §4.24: sonda auxiliar descriptiva para H-M1 (`policy_diag --aux`, `aux_probe_report.py`, cola `aux_probe_queue.sh` después de `MEM_DONE`): acierto de la cabeza auxiliar en la partida 1 frente a las 2–3, con la fila clave «traído, oculto, primera decisión». TM / NM sin cambios. |
 | 2026-12-01 | Resultados de la fase 3 (§5.23): TM PPO +6,25 pts (p Holm 0,041) y NM PPO se confirman, **el brazo M es PPO v4**; DDQN no confirma TM (−5,0) ni NM, **DDQN se queda en v3**. Sonda: H-M1 se cumple en ambas familias (fila clave +15,7 / +14,5 pts de la partida 1 a las 2–3); H-M4 no se cumple en PPO (gana también en la partida 1); hábitos sin cambios. |
+| 2026-12-01 | Fase 4 pre-registrada (§4.25, pedida por el usuario antes de publicar PPO v4 / DDQN v3): nivel 4 v3 (menos azar; lecturas más rápidas y de turno 1 en la serie) con revalidación y regla de elección; brazo A (PPO, tarea auxiliar sin memoria) frente a N y M (TA, TMA, NA; Holm m = 3); brazos R / C con el término simétrico de vida (TR, NR por familia; Holm m = 4). |

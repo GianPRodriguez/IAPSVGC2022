@@ -22,6 +22,18 @@ coinciden: buenos leads, pero falta predecir, cambiar y jugar contra arquetipos.
   calcula contra los 4 que el rival trajo antes.
 - **G, equipos del meta:** el backend RL sobremuestrea los equipos de clima y Trick Room del pool para este rival
   (``RL_ARQ4_WEIGHTS``, en ``pokeenv_backend``).
+
+**v3 (``L4_VERSION=3``, protocolo §4.25, 01-12-2026): más difícil para PPO.** El v2 ya tiene los hábitos de las
+personas, pero PPO v3 rindió igual que contra el nivel 3 (+0,8, §5.21) y T4 de PPO no se confirmó (§5.22). Dos
+palancas, separables para la revalidación:
+- **C3, menos azar** (siempre en v3): τ ∈ [0,03; 0,15] y ε = 0,02. En v1 el sorteo le restaba más fuerza de lo que
+  sumaban las demás capacidades, y en v2 todavía se aparta del mejor par en ~20 % de las decisiones.
+- **B3, lecturas más rápidas y de la serie** (``L4_V3_READS=1``, por defecto en v3): la lectura fuerte se activa con 2
+  turnos de evidencia y frecuencia ≥ 0,25 (v2: 3 y 0,3). Además, el Protect del rival en el **turno 1** se cuenta
+  aparte, por usuario y especie: en las partidas 2–3, si ese Pokémon abre y su Protect de turno 1 es probable
+  (≥ 0,5), se lee desde el turno 1. Ataca el hábito medido en PPO: Protect en el 17 % de las acciones y sin
+  adaptación entre partidas.
+El Protect humano (v2), F, D, E, A y G no cambian.
 """
 from __future__ import annotations
 
@@ -45,7 +57,40 @@ P_PROTECT_SCOUT = 0.15     # probabilidad de Protect en el turno 1 (sondear)
 P_PROTECT_STALL = 0.5      # probabilidad de Protect para gastar el Trick Room / Tailwind ajeno por vencer
 READ_MIN_TURNS = 3         # lectura fuerte: al menos 3 turnos observados de ese Pokémon
 READ_MIN_P = 0.3           # y frecuencia de Protect ≥ 0,3: con esa probabilidad, pegarle al compañero
+# v3 (§4.25): menos azar y lecturas más rápidas / de la serie.
+V3_TAU_RANGE = (0.03, 0.15)
+V3_EPS = 0.02
+V3_READ_MIN_TURNS = 2
+V3_READ_MIN_P = 0.25
+V3_LEAD_PRIOR = (0.5, 1.0)  # Protect de turno 1: (aciertos, intentos) a priori; con 1 de 1 → 0,75
+V3_LEAD_MIN_P = 0.5
 TR_TURNS, TAILWIND_TURNS, WEATHER_TURNS = 5, 4, 5
+
+def version() -> int:
+    """Versión del nivel 4 (``L4_VERSION``; 2 por defecto). Se lee en cada llamada: los entornos la heredan."""
+    import os
+    try:
+        return int(os.environ.get('L4_VERSION', '2') or 2)
+    except ValueError:
+        return 2
+
+
+def v3_reads() -> bool:
+    import os
+    return version() >= 3 and os.environ.get('L4_V3_READS', '1').strip() not in ('0', 'false', 'no')
+
+
+def tau_range() -> Tuple[float, float]:
+    return V3_TAU_RANGE if version() >= 3 else TAU_RANGE
+
+
+def eps() -> float:
+    return V3_EPS if version() >= 3 else EPS
+
+
+def read_min() -> Tuple[int, float]:
+    return (V3_READ_MIN_TURNS, V3_READ_MIN_P) if v3_reads() else (READ_MIN_TURNS, READ_MIN_P)
+
 
 # Telemetría opcional (L4_STATS_FILE): cuántas veces actúa cada capacidad. No cambia decisiones.
 from collections import Counter as _Counter
@@ -84,12 +129,13 @@ class Level4State:
         self.brought: Dict[str, Set[str]] = {}                 # batalla -> especies del rival vistas
         self.last_brought: Dict[str, Tuple[str, List[str]]] = {}  # usuario -> (clave de equipo, especies)
         self.rngs: Dict[str, Tuple[random.Random, float]] = {}
+        self.lead_protect: Dict[Tuple[str, str], List[float]] = {}  # v3: (usuario, especie) -> Protect en el turno 1
 
     # ---------------------------------------------------------------- C
     def battle_rng(self, tag: str, me: str) -> Tuple[random.Random, float]:
         if tag not in self.rngs:
             rng = random.Random(zlib.crc32(f'{tag}|{me}'.encode()))
-            self.rngs[tag] = (rng, rng.uniform(*TAU_RANGE) * TEMP_SCALE)
+            self.rngs[tag] = (rng, rng.uniform(*tau_range()) * TEMP_SCALE)
             if len(self.rngs) > 256:
                 self.rngs.pop(next(iter(self.rngs)))
         return self.rngs[tag]
@@ -111,16 +157,34 @@ class Level4State:
             self.counted.add(key)
             st = self.protect.setdefault((user, sp), [0.0, 0.0])
             st[1] += 1.0
-            if int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+            used = int(getattr(mon, 'protect_counter', 0) or 0) > 0
+            if used:
                 st[0] += 1.0
+            if turn == 2:
+                # En la decisión del turno 2, protect_counter dice si ese Pokémon hizo Protect en el turno 1 (v3, B3).
+                lp = self.lead_protect.setdefault((user, sp), [0.0, 0.0])
+                lp[1] += 1.0
+                lp[0] += float(used)
 
     def read_prob(self, user: str, mon) -> float:
         """v2, lectura fuerte: probabilidad de Protect si hay evidencia (≥ READ_MIN_TURNS y ≥ READ_MIN_P), si no 0."""
         a, n = self.protect.get((user, _sp(mon)), [0.0, 0.0])
-        if n < READ_MIN_TURNS or int(getattr(mon, 'protect_counter', 0) or 0) > 0:
+        min_turns, min_p = read_min()
+        if n < min_turns or int(getattr(mon, 'protect_counter', 0) or 0) > 0:
             return 0.0
         p = self.protect_prob(user, mon)
-        return p if p >= READ_MIN_P else 0.0
+        return p if p >= min_p else 0.0
+
+    def lead_read_prob(self, user: str, mon) -> float:
+        """v3 (B3): en el turno 1, probabilidad de que ese Pokémon haga Protect al abrir, desde las partidas
+        anteriores de la serie; 0 sin evidencia o si es < ``V3_LEAD_MIN_P``."""
+        if not v3_reads():
+            return 0.0
+        a, n = self.lead_protect.get((user, _sp(mon)), [0.0, 0.0])
+        if n < 1:
+            return 0.0
+        p = (a + V3_LEAD_PRIOR[0]) / (n + V3_LEAD_PRIOR[1])
+        return float(min(p, PROTECT_CAP)) if p >= V3_LEAD_MIN_P else 0.0
 
     def protect_prob(self, user: str, mon) -> float:
         a, n = self.protect.get((user, _sp(mon)), [0.0, 0.0])
