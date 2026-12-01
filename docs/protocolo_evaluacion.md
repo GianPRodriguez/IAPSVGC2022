@@ -1116,7 +1116,7 @@ Pedida por el usuario antes de publicar PPO v4 y DDQN v3 (mejoras 2, 3 y 5 de la
   auxiliar y cuánto de la memoria.
 
 **Cola:** `scripts/server/phase4_queue.sh`; informe `scripts/analysis/phase4_report.py`. Se lanza con el OK del
-usuario. Costo estimado: ~21 h.
+usuario. Costo estimado: ~21 h. **Lanzada el 01-12-2026 a las 09:10** (código `cab4509`, worktree congelado), con el OK del usuario.
 
 **1. Nivel 4 v3** (mejora 5). Código: `level4.py`, `L4_VERSION=3`; spec greedy_joint 1.10. Dos palancas, separables:
 - **C3, menos azar:** τ ∈ [0,03; 0,15] y ε = 0,02 (v2: [0,1; 0,4] y 0,05).
@@ -2204,3 +2204,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | §4.24: sonda auxiliar descriptiva para H-M1 (`policy_diag --aux`, `aux_probe_report.py`, cola `aux_probe_queue.sh` después de `MEM_DONE`): acierto de la cabeza auxiliar en la partida 1 frente a las 2–3, con la fila clave «traído, oculto, primera decisión». TM / NM sin cambios. |
 | 2026-12-01 | Resultados de la fase 3 (§5.23): TM PPO +6,25 pts (p Holm 0,041) y NM PPO se confirman, **el brazo M es PPO v4**; DDQN no confirma TM (−5,0) ni NM, **DDQN se queda en v3**. Sonda: H-M1 se cumple en ambas familias (fila clave +15,7 / +14,5 pts de la partida 1 a las 2–3); H-M4 no se cumple en PPO (gana también en la partida 1); hábitos sin cambios. |
 | 2026-12-01 | Fase 4 pre-registrada (§4.25, pedida por el usuario antes de publicar PPO v4 / DDQN v3): nivel 4 v3 (menos azar; lecturas más rápidas y de turno 1 en la serie) con revalidación y regla de elección; brazo A (PPO, tarea auxiliar sin memoria) frente a N y M (TA, TMA, NA; Holm m = 3); brazos R / C con el término simétrico de vida (TR, NR por familia; Holm m = 4). |
+| 2026-12-01 | §4.25: fase 4 lanzada a las 09:10 (código `cab4509`), con el OK del usuario. |
