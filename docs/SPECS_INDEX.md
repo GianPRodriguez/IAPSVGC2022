@@ -33,7 +33,7 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 | [`team_preview_nash_spec`](team_preview_nash_spec.md) | Solo preview | Sí (red) + LP | Preview de MCTS / MCTS–Nash |
 | [`team_preview_qd_pga_spec`](team_preview_qd_pga_spec.md) | Solo preview | Sí (archive) | Preview de QD-PPO / QD-PGA / QD-PPGA |
 | [`ddqn_spec`](ddqn_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; DDQN v3 (1.30, entrenado contra el nivel 4) con memoria de serie BO3 |
-| [`ppo_spec`](ppo_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; PPO v3 (1.18) con memoria de serie BO3 |
+| [`ppo_spec`](ppo_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; PPO v4 (1.23: memoria de serie + tarea auxiliar de modelado del rival) |
 | [`mcts_puct_spec`](mcts_puct_spec.md) | Solo turnos | No (búsqueda) | Combate + preview greedy (desde v3.1; `team_preview_nash` sin entrenar) |
 | [`mcts_puct_nash_spec`](mcts_puct_nash_spec.md) | Solo turnos | No (búsqueda) | Combate + preview Nash |
 | [`qd_ppo_spec`](qd_ppo_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA |

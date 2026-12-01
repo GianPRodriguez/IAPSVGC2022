@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Versión** | **1.30** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **DDQN v3 = brazo L4**, protocolo §5.22; v2 = brazo L3, §5.19) |
+| **Versión** | **1.32** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **DDQN v3 = brazo L4**, protocolo §5.22; la memoria con tarea auxiliar no se confirmó, §5.23; v2 = brazo L3, §5.19) |
 | **Estado** | FROZEN; implementado en `showdown/rl/ddqn/` y `battle_bots/ddqn/` |
 | **Training** | **Sí**: off-policy con replay; entrenamiento live requiere Showdown local |
 | **Inferencia** | `ValidatedDDQNPlayer`, acción greedy legal desde un checkpoint |
@@ -336,6 +336,7 @@ Pipeline familiar: **`team_preview_ppo` → DDQN**. Código compartido:
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.32** (fase 3: no confirmado) | 2026-12-01 | Protocolo §5.23: brazo M (DDQN v3 + memoria de serie + tarea auxiliar) frente a N: TM **−5,00 pts** en series contra el nivel 4 (p 0,91) y NM −0,92 (cota −3,0): **no se confirman, DDQN sigue en v3** (L4). La red sí aprende a usar la memoria (sonda H-M1: 62,0 → 76,5 %), pero juega peor (−10 pts en series contra joint y el nivel 3), igual que el brazo V (§5.16). Checkpoints M / N en `~/iapsvgc_runs/mem/` (no se publican). |
 | **1.31** | 2026-11-30 | Herramienta (sin cambio del agente): `policy_diag --aux` registra, por partida, el acierto de la cabeza auxiliar (fase 3, protocolo §4.24, H-M1), por partida de la serie (1 frente a 2–3), momento (primera decisión / todas) y tipo (traído, traído de bloques aún no vistos, abrió); módulo `showdown/rl/aux_probe.py`. Sirve para PPO y DDQN. |
 | **1.30** (confirmado: **DDQN v3**) | 2026-11-30 | Protocolo §5.22: L4 > C4 contra el nivel 4 v2, T4 **+5,67 pts** (56,7 % frente a 51,0 %, p Holm 0,033), y no inferior contra las 3 heurísticas y el nivel 3, N4 **+2,62 pts** (p Holm 0,0014). **El brazo L4 es DDQN v3** (últimas versiones, no finales). Frente a v2 (descriptivo): +6,0 contra el nivel 3, +3,2 contra el nivel 4, −4,2 contra las heurísticas (C4 −6,0). Checkpoints `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`; elección de semilla por `val` pendiente. |
 | **1.29** (pre-registrada, fase 3) | 2026-11-30 | Tarea auxiliar de modelado del rival (`DDQNConfig.aux_coef`; protocolo §4.24): cabeza `aux` sobre el torso; objetivos escritos en el replay (`_aux_t` / `_aux_m`) al terminar la partida de cada entorno; pérdida Huber + aux_coef × BCE con máscara sobre el mismo lote. Brazo M frente a N. Por defecto 0. |

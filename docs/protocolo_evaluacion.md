@@ -1909,6 +1909,86 @@ Referencia de las personas (web, 29–30-11): Protect ~9 %, cambios ~6,5 %.
 - **DDQN:** L4 (DDQN v3), como se pre-registró.
 - **PPO:** el pre-registro deja la elección al usuario. Se propone PPO v3 (`~/iapsvgc_runs/l3`, brazo L3).
 
+### 5.23 Resultados de la fase 3 de PPO v4 / DDQN v3: memoria de serie con tarea auxiliar, M frente a N (01-12-2026, código `7839f0c`)
+
+Confirmatorio, pre-registrado en §4.24. La cola `mem_queue.sh` corrió del 30-11 a las 15:59 al 01-12 a las 07:25: 12
+entrenamientos con rc=0, 0 reinicios y 24 evaluaciones. Puntos de partida: PPO v3 (L3) y DDQN v3 (L4), según la
+decisión del usuario.
+
+Informes:
+- `~/iapsvgc_runs/mem/mem_report.md`, regenerado con la tabla de hábitos; el original está en `mem_report_cola.md`;
+- `aux_probe_report.md`: la sonda H-M1, código `0b58ef8`.
+
+Se revisó la integridad: 80 series por rival y 200 partidas sueltas por rival en todas las corridas, sin ciclos de
+semilla.
+
+| Prueba | Pares | M − N | Cota inf. 95 % | p | p Holm | Resultado |
+|---|---|---|---|---|---|---|
+| TM PPO: M > N en series contra el nivel 4 | 240 | +6,25 pts | +1,60 pts | 0,0135 | 0,041 | **se confirma** |
+| NM PPO: M no inferior a N (3 heurísticas + nivel 3) | 2400 | +0,92 pts | −0,53 pts | 0,0030 | 0,012 | **se confirma** |
+| TM DDQN: M > N en series contra el nivel 4 | 240 | −5,00 pts | −11,11 pts | 0,91 | 0,91 | no se confirma |
+| NM DDQN: M no inferior a N (3 heurísticas + nivel 3) | 2400 | −0,92 pts | −3,02 pts | 0,32 | 0,65 | no se confirma |
+
+**Decisión (regla §4.24):**
+- **PPO:** TM y NM se confirman, así que **el brazo M es PPO v4**. Checkpoints
+  `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; la elección de semilla por `val` está pendiente.
+- **DDQN:** no se confirma ninguna, así que **DDQN se queda en v3** (L4, §5.22).
+
+**Series y partidas, descriptivo** (victorias de M / N):
+
+| Familia | Rival | Series M − N | Partida 1 M / N | Partidas 2–3 M / N |
+|---|---|---|---|---|
+| PPO | joint | +2,50 pts | 88,8 / 85,0 % | 85,4 / 83,0 % |
+| PPO | nivel 3 | −0,42 pts | 76,7 / 74,2 % | 71,6 / 74,6 % |
+| PPO | nivel 4 | **+6,25 pts** | 78,8 / 72,9 % | 81,0 / 77,2 % |
+| DDQN | joint | −10,00 pts | 59,6 / 60,8 % | 53,7 / 63,9 % |
+| DDQN | nivel 3 | −10,83 pts | 48,8 / 56,2 % | 46,1 / 54,9 % |
+| DDQN | nivel 4 | −5,00 pts | 50,8 / 57,9 % | 54,7 / 56,6 % |
+
+**Sonda auxiliar (H-M1)** sobre los checkpoints M, 80 series por rival y 3 semillas. Fila clave: «traído, oculto,
+primera decisión», es decir, los Pokémon rivales aún no vistos en la primera decisión de la partida.
+
+| Familia | Rival | Partida 1 | Partidas 2–3 | Δ |
+|---|---|---|---|---|
+| PPO | todos | 62,1 % (base 51,4 %) | 77,8 % (base 51,4 %) | **+15,7 pts** |
+| PPO | nivel 4 | 54,3 % | 67,1 % | +12,9 pts |
+| DDQN | todos | 62,0 % (base 54,5 %) | 76,5 % (base 54,2 %) | **+14,5 pts** |
+| DDQN | nivel 4 | 53,2 % | 67,3 % | +14,0 pts |
+
+«Traído» en todos los bloques y todas las decisiones: PPO 83,8 → 90,1 %, DDQN 85,8 → 90,5 %.
+
+**Hábitos contra el nivel 4** (series, % de las acciones):
+
+| Familia | Brazo | Protect | Cambio voluntario | Setup | Ataque al Protect |
+|---|---|---|---|---|---|
+| PPO | N | 16,5 % | 4,1 % | 5,0 % | 5,8 % |
+| PPO | M | 17,2 % | 2,5 % | 5,0 % | 5,7 % |
+| DDQN | N | 17,6 % | 7,3 % | 4,1 % | 6,1 % |
+| DDQN | M | 18,4 % | 6,8 % | 4,0 % | 5,7 % |
+
+**Hipótesis de la fase:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-M1 | La red usa la memoria: el acierto auxiliar de «traído» sube en las partidas 2–3 (> 80 %) | **Se cumple en ambas.** «Traído» llega al 90 % en las partidas 2–3, y la fila clave sube +15,7 (PPO) y +14,5 pts (DDQN), cuando en la partida 1 apenas supera la tasa base |
+| H-M2 (TM) | +3 a +6 pts | PPO +6,25 (se confirma); DDQN −5,0 |
+| H-M3 (NM) | Sin pérdida en partidas sueltas | PPO sí; DDQN no se confirma (−0,92, cota −3,0) |
+| H-M4 | La ganancia se concentra en las partidas 2–3 | **No se cumple en PPO.** Contra el nivel 4, M gana +5,9 pts en la partida 1 y +3,8 en las 2–3 |
+
+**Lectura:**
+1. **Por primera vez, la red de RL usa la memoria de serie.** Con la tarea auxiliar, la red anticipa en las partidas
+   2–3 qué traerá el rival, ~15 pts mejor que en la partida 1. El brazo V de §5.16 (memoria sin tarea auxiliar) no
+   lo había logrado.
+2. **En PPO, la ganancia en victorias no viene solo de la memoria.** M también gana más en la partida 1, donde la
+   memoria está vacía. La tarea auxiliar parece mejorar la representación del rival en general (qué tiene atrás, con
+   quién abrió). PPO v4 es mejor, pero no hay que atribuir toda la ganancia a la memoria.
+3. **En DDQN, la memoria y la tarea auxiliar empeoran el juego** (−10 pts en series contra joint y contra el nivel 3).
+   Aun así, la red predice igual de bien. Es el mismo patrón del brazo V (DDQN −2,8 en §5.16): la Q conjunta de 1 600
+   salidas no aprovecha bien las 69 columnas nuevas, y la pérdida auxiliar compite con la de Huber sobre el mismo
+   torso.
+4. **Los hábitos no cambian; PPO M hasta cambia menos** (2,5 % frente a 4,1 %). Saber qué trae el rival no se convierte
+   en cambios voluntarios: la recompensa no los premia. Ese problema sigue abierto para la liga o la recompensa (§4.23).
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -2035,3 +2115,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-11-30 | §4.24: fase 3 lanzada (código `7839f0c`); punto de partida decidido por el usuario: DDQN desde L4 (DDQN v3), PPO desde v3 (L3). |
 | 2026-11-30 | §4.24: se agrega al informe de la fase 3 una tabla descriptiva de hábitos (M frente a N, contra el nivel 4 por partida de la serie y contra el nivel 3), con la cola ya en marcha; pruebas y decisión sin cambios. El informe se regenera con el script nuevo al terminar la cola. |
 | 2026-11-30 | §4.24: sonda auxiliar descriptiva para H-M1 (`policy_diag --aux`, `aux_probe_report.py`, cola `aux_probe_queue.sh` después de `MEM_DONE`): acierto de la cabeza auxiliar en la partida 1 frente a las 2–3, con la fila clave «traído, oculto, primera decisión». TM / NM sin cambios. |
+| 2026-12-01 | Resultados de la fase 3 (§5.23): TM PPO +6,25 pts (p Holm 0,041) y NM PPO se confirman, **el brazo M es PPO v4**; DDQN no confirma TM (−5,0) ni NM, **DDQN se queda en v3**. Sonda: H-M1 se cumple en ambas familias (fila clave +15,7 / +14,5 pts de la partida 1 a las 2–3); H-M4 no se cumple en PPO (gana también en la partida 1); hábitos sin cambios. |
