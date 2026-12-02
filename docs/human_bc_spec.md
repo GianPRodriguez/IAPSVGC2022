@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.1** (en construcción) |
+| **Versión** | **0.1.1** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -23,7 +23,7 @@ de repeticiones públicas de Showdown del formato Reg M-C.
 | Decisión | Valor |
 |---|---|
 | Formatos y rating | BO3 `gen9championsvgc2026regmcbo3` con rating ≥ 1300; BO1 `gen9championsvgc2026regmc` con rating ≥ 1500 (se guarda el rating para comparar después ≥ 1500 con ≥ 1600 sin volver a descargar) |
-| Volumen medido | ~6 900 BO3 + ~15 400 BO1 ≈ 22 300 partidas en el periodo recorrido; el archivo sigue hacia atrás |
+| Volumen medido | ~6 900 **series** BO3 (~16 000 partidas) + ~15 400 BO1 ≈ 31 000 partidas en el periodo recorrido; el archivo sigue hacia atrás |
 | Hoja abierta | Obligatoria: deben venir los dos `\|showteam\|`; si falta uno, la partida se descarta |
 | Stat points | La hoja no trae EVs / IVs. Se usa un **reparto estándar por set** (de nuestro pool o, si no está, el más común), marcado como aproximación |
 | Perspectivas | Las dos, con peso por rating del jugador |
@@ -38,6 +38,16 @@ de repeticiones públicas de Showdown del formato Reg M-C.
    `no_existe`.
 - Es reanudable (`index_state.json`, `done_ids.txt`).
 - Las partidas de una serie BO3 se enlazan por `|uhtml|bestof|` (`/game-bestof3-<formato>-<id de serie>`).
+- **Rating en BO3** (medido el 02-12-2026 con 250 repeticiones recientes, 110 series): el índice de Showdown solo
+  pone rating a la partida que **decide** la serie (partida 1: 1 de 102 con rating; partida 3: 45 de 46). Las líneas
+  `|player|` sí traen el rating de cada jugador en todas las partidas. Por eso en BO3 el recolector indexa todas las
+  filas, con un hash anónimo de la pareja, y por cada partida decisiva con rating ≥ 1300 baja también las partidas
+  anteriores de esa serie: misma pareja, id entre el de la serie y el de la decisiva, y el id de serie se comprueba
+  en el log. Todas llevan `rating_serie`.
+- Consecuencia: las ~6 867 «BO3 ≥ 1300» del recuento son **series**, no partidas. Con ~2,4 partidas por serie
+  serían ~16 000 partidas BO3, unas 2,4 veces lo estimado.
+- La sal es una sola para BO1 y BO3, así que un jugador tiene el mismo id en los dos formatos y la división por
+  jugador vale entre formatos.
 
 ## 3. Conversor (pendiente)
 
@@ -68,4 +78,5 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.1.1** | 2026-12-02 | En BO3 el índice solo trae rating en la partida decisiva: el recolector indexa todo con un hash anónimo de la pareja y baja las partidas previas de cada serie con rating ≥ 1300 (id de serie comprobado). Sal compartida entre BO1 y BO3. Descarga completa lanzada en el servidor |
 | **0.1** | 2026-12-02 | Decisiones del usuario (umbrales, hoja abierta, vista previa imitada, reparto estándar de stat points, equipos pool + humanos, rival de evaluación, las dos perspectivas con peso por rating, nombre BC) y recolector anonimizado reanudable con tests |

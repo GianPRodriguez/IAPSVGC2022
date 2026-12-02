@@ -188,6 +188,8 @@ el archivo):
   recorrido, y el archivo sigue hacia atrás.
 - Subir el BO3 a ≥ 1500 lo dejaría en 342 partidas, que es casi descartar el formato exacto (series BO3, partidas
   2–3). Se queda en ≥ 1300 para BO3.
+- **Corrección (02-12-2026):** en BO3 el índice solo pone rating a la partida que decide la serie, así que las 6 867
+  BO3 ≥ 1300 son series, ~16 000 partidas. El total queda en ~31 000 partidas (spec `human_bc_spec.md` 0.1.1).
 - Todavía falta confirmar en la descarga qué fracción trae `|showteam|` (las muestras sí lo traían).
 - La fuente alimenta **un solo BC general** (muestreo balanceado por arquetipo y etiqueta de arquetipo en la
   entrada), validado por arquetipo; si un arquetipo queda corto, se afina una copia solo con sus partidas.
