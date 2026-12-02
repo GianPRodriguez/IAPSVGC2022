@@ -159,6 +159,40 @@ planes bien ejecutados. La calidad del rival de entrenamiento acota lo que el ag
 A ~1 500 BO3 por día, 1–2 semanas de recolección dan entre 10 000 y 20 000 partidas del formato exacto. Además hay que
 mirar cuánto archivo hay hacia atrás desde que salió el formato.
 
+**Archivo ya guardado** (medido el 02-12-2026; se recorrieron 400 páginas por formato y se llegó al tope sin agotar el
+archivo):
+
+| Formato | Repeticiones recorridas | Con rating ≥ 1300 | Periodo cubierto |
+|---|---|---|---|
+| BO1 `gen9championsvgc2026regmc` | 20 000 | **10 948** | 25-11 a 02-12 (solo 7 días) |
+| BO3 `gen9championsvgc2026regmcbo3` | 20 000 | **1 761** | 16-11 a 02-12 |
+
+Ya hay **más de 12 700 partidas con rating ≥ 1300**, y el archivo sigue hacia atrás. No hay que esperar a que se
+suban partidas nuevas.
+
+**Requisitos fijados por el usuario (02-12-2026):**
+- rating ≥ 1300;
+- Open Team Sheets obligatorio.
+
+Las dos muestras revisadas (BO3 y BO1 con rating 1497) traen `|showteam|` de los dos jugadores. La hoja **no trae los
+stat points**: los campos de EVs e IVs del `showteam` vienen vacíos. Alcanza con la hoja abierta, que es el mismo nivel
+de información con que juegan nuestros agentes.
+
+**Cuántas usar:**
+- Mínimo útil para un rival que imite a las personas: ~3 000 partidas, ~200 000 decisiones. Cada partida aporta
+  ~60–80 decisiones, porque sirven las dos perspectivas.
+- **Objetivo: ~10 000 partidas con rating ≥ 1300** (~700 000 decisiones), estratificadas para que estén bien
+  representados el clima y el Trick Room.
+
+**Tiempo real** (corrige la estimación anterior de 2–5 días, que suponía esperar partidas nuevas):
+
+| Paso | Tiempo |
+|---|---|
+| Descargar ~10 000 repeticiones (con pausas para no saturar la API) | ~1–2 h |
+| **Convertir cada repetición a decisiones** en la observación y las acciones de nuestros agentes, desde cada perspectiva (reconstruir la batalla en poke-env con las dos hojas abiertas; mapear movimiento, objetivo, Mega y cambio a nuestros ids) | ~1–2 días de desarrollo y validación: es el cuello de botella |
+| Entrenar el rival por imitación (BC) en el servidor | ~1–2 h |
+| Validarlo: ¿juega como las personas (hábitos, ejecución de planes)? ¿le gana a PPO v4 con clima / Trick Room más que el nivel 4? | ~2–3 h |
+
 **Usos posibles, de menor a mayor costo:**
 1. **Análisis de planes humanos:** estadísticas por arquetipo para validar el nivel 4 / 5 o el expectimax con planes
    contra la referencia humana real (hoy solo tenemos 25 partidas web).
