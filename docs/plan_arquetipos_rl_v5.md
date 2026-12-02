@@ -212,6 +212,15 @@ repeticiones (rating ≥ 1300, OTS)
   → se agrega a la mezcla de rivales de PPO / DDQN junto a A–D (como hoy el nivel 4)
 ```
 
+- **Tipo de modelo:** una red neuronal profunda entrenada por **aprendizaje supervisado** (imitación conductual,
+  *behavioral cloning*). No es PPO ni DDQN: no hay recompensa, no juega mientras aprende y no estima valores Q.
+  - Entrada: la observación del jugador en ese turno.
+  - Salida: la probabilidad de cada acción.
+  - Pérdida: entropía cruzada contra la acción que eligió la persona, sobre un conjunto fijo de datos.
+  - Por comodidad puede usar la misma arquitectura que la red de política de PPO (torso + cabezas autorregresivas de
+    los dos huecos, sin la cabeza de valor). Por eso existe `load_bc_weights`. Se parece a PPO en la forma, pero no en
+    cómo aprende.
+  - Si después se lo afinara con RL, dejaría de ser una imitación pura.
 - **Qué es:** un baseline nuevo (no es ninguno de los agentes E–K). No aprende durante el entrenamiento de PPO / DDQN:
   queda fijo, como los demás baselines. La diferencia es que sus jugadas salen de personas y no de reglas.
 - **Qué aporta:** la secuencia de los planes que greedy_joint no tiene, como Trick Room en el turno 1 con Fake Out de
