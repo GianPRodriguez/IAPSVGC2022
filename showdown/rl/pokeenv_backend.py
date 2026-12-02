@@ -367,6 +367,8 @@ class PokeEnvBattleBackend(BattleBackend):
         self._team_split = team_split
         self.last_foe_team: Optional[str] = None
         self.last_our_team: Optional[str] = None  # equipo del agente en la última partida (diagnósticos)
+        self.last_foe_meta = None
+        self.last_our_meta = None
         self._fs_base: Optional[Tuple[int, int, int, int]] = None
         if server_configuration is None and self.port is not None:
             server_configuration = server_configuration_for_port(self.port)
@@ -667,6 +669,7 @@ class PokeEnvBattleBackend(BattleBackend):
             if self._series_on:
                 self._series_teams = (our, our_meta, opp, opp_meta)
         self._cached_opp_export = opp
+        self.last_foe_meta, self.last_our_meta = opp_meta, our_meta  # diagnósticos (§4.28: hojas sin |showteam|)
         if opp_meta is not None:
             from showdown.inference_sim.team_split import team_key
             self.last_foe_team = team_key(opp_meta)

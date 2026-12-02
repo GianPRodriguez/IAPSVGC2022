@@ -241,16 +241,35 @@ def _sheet_setters(messages: Iterable[list], side: str) -> Optional[Set[str]]:
     return None
 
 
-def tr_opportunities(messages: Iterable[list], side: str) -> Dict[str, int]:
+def meta_setters(meta) -> Optional[Set[str]]:
+    """Especies (y apodos) con Trick Room en un TeamMeta (``.mons`` con ``species`` / ``moves``); None si no hay."""
+    mons = getattr(meta, 'mons', None)
+    if not mons:
+        return None
+    out: Set[str] = set()
+    for mon in mons:
+        if any(_id(x) == 'trickroom' for x in getattr(mon, 'moves', ()) or ()):
+            out.add(_id(getattr(mon, 'species', '')))
+            if getattr(mon, 'nickname', None):
+                out.add(_id(mon.nickname))
+    return out
+
+
+def tr_opportunities(messages: Iterable[list], side: str, setters: Optional[Iterable[str]] = None) -> Dict[str, int]:
     """Turnos en que ``side`` **pudo** poner Trick Room y si lo intentó (protocolo crudo de Showdown).
 
     Oportunidad = al empezar el turno (``|turn|N``) Trick Room no está activo (de nadie) y el lado tiene en el campo
     al menos un Pokémon con Trick Room en su hoja. Intento = en ese turno uno de esos Pokémon usa Trick Room (no
     cuenta un uso ``[from]``). ``no_pudo`` = oportunidades sin intento en que todos los que lo tienen recibieron
     ``|cant|`` (retroceso, sueño, Taunt, ...). Misma función para las repeticiones humanas y para nuestras partidas.
+    La hoja sale de ``|showteam|``; si el registro no la trae (nuestro servidor local), se usa ``setters`` (ids de
+    especie / apodo, p. ej. de :func:`meta_setters`).
     """
     msgs = [m for m in messages if len(m) > 1]
-    setters = _sheet_setters(msgs, side)
+    sheet = _sheet_setters(msgs, side)
+    if sheet is None and setters is not None:
+        sheet = {_id(s) for s in setters}
+    setters = sheet
     out = Counter()
     if setters is None:
         out['sin_hoja'] = 1

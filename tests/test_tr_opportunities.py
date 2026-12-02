@@ -73,3 +73,17 @@ def test_informe_tr_diag(tmp_path):
     assert rows['nivel 4 (referencia)']['partidas'] == 1 and rows['nivel 4 (referencia)']['por_turno'] == 50.0
     assert rows['BC t0_bc']['intenta_en_partida'] == 0.0
     assert txt.index('nivel 4') < txt.index('BC t0_bc')
+
+
+def test_hoja_desde_meta_si_falta_showteam():
+    from types import SimpleNamespace
+
+    from showdown.rl.context_diag import meta_setters
+    meta = SimpleNamespace(mons=[SimpleNamespace(species='Dusclops', moves=('Trick Room', 'Night Shade')),
+                                 SimpleNamespace(species='Torkoal', moves=('Eruption',))])
+    assert meta_setters(meta) == {'dusclops'} and meta_setters(None) is None
+    log = '''|switch|p2a: Dusclops|Dusclops, L50|100/100
+|turn|1
+|move|p2a: Dusclops|Trick Room|p2a'''
+    r = tr_opportunities(_msgs(log), 'p2', meta_setters(meta))
+    assert r['oportunidades'] == 1 and r['intentos'] == 1 and 'sin_hoja' not in r

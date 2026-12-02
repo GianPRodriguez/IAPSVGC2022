@@ -258,8 +258,11 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     _me = getattr(_b, 'player_role', None) or 'p1'
                     _msgs = list(getattr(_b, '_replay_data', None) or [])
                     rec['tr_oportunidades'] = {  # §4.28: turnos en que cada lado pudo poner Trick Room
-                        'nuestro': CD.tr_opportunities(_msgs, _me),
-                        'rival': CD.tr_opportunities(_msgs, 'p2' if _me == 'p1' else 'p1')}
+                        'nuestro': CD.tr_opportunities(
+                            _msgs, _me, CD.meta_setters(getattr(env.backend, 'last_our_meta', None))),
+                        'rival': CD.tr_opportunities(
+                            _msgs, 'p2' if _me == 'p1' else 'p1',
+                            CD.meta_setters(getattr(env.backend, 'last_foe_meta', None)))}
                 if probe is not None:
                     rec['aux'] = probe.end_game(env.backend._battle, (ser or {}).get('partida', k + 1) if series else 1,
                                                 foe)
