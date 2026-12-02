@@ -1,0 +1,282 @@
+"""Entrenamiento del baseline 5 (BC, imitador humano), docs/human_bc_spec.md §4 y protocolo §4.26.
+
+Red: la **misma** ``ActorCritic`` de PPO (obs de PPO v4: memoria de serie + corrección de habilidades); la cabeza de
+valor no se entrena. El checkpoint se guarda con ``PPOAgent.save``, así el BC entra como rival congelado por el
+mecanismo existente de rivales PPO (``PPO_FOE_CHECKPOINTS``) sin código nuevo.
+
+Pérdida por slot (etiquetas por conjunto, §3): ``−log Σ_{a ∈ Y} softmax(z ⊙ máscara)[a]``; el slot 2 se condiciona en
+la acción del slot 1 (forzado del maestro: la etiqueta si es única, una del conjunto si hay varias, PASS si se
+desconoce). Pesos por muestra (§2.1):
+- **rating:** 1 + (rating − mín) / (máx − mín) ∈ [1, 2];
+- **tope por jugador:** ningún jugador pasa del 3 % del peso total (se reescala);
+- **balance de arquetipos:** inverso de la raíz de la frecuencia de la clase del equipo propio, normalizado.
+
+Selección: menor NLL en validación (jugadores no vistos), con parada temprana. Reporte en prueba (otros jugadores
+no vistos): acierto top-1 / top-3 por slot, por arquetipo y por tipo (turno / cambio forzado), frente a elegir al
+azar entre las legales y, opcionalmente, frente a PPO v4.
+
+    python -m showdown.human_bc.train_bc --data ~/iapsvgc_data/human_bc_dataset --out ~/iapsvgc_runs/human_bc/scratch
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import math
+import os
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+
+CLASSES = ('sin plan', 'clima', 'trick_room', 'tailwind', 'terreno')
+PLAYER_CAP = 0.03
+
+
+# --------------------------------------------------------------------------- datos
+
+
+def load_dataset(data: Path) -> Dict[str, np.ndarray]:
+    parts = defaultdict(list)
+    for f in sorted(glob.glob(str(data / 'turnos_*.npz'))):
+        z = np.load(f, allow_pickle=False)
+        names = z['jugadores']
+        keep = np.ones(len(z['rating']), dtype=bool)
+        parts['obs'].append(z['obs'][keep])
+        for k in ('mask0', 'mask1'):
+            parts[k].append(np.unpackbits(z[k][keep], axis=1)[:, :40])
+        for k in ('y0', 'y1', 'rating', 'split', 'tipo', 'turno', 'clase', 'partida_serie'):
+            parts[k].append(z[k][keep])
+        parts['jugador'].append(names[z['jugador'][keep]])
+    if not parts:
+        raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
+    return {k: np.concatenate(v) for k, v in parts.items()}
+
+
+def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYER_CAP) -> np.ndarray:
+    """Peso por rating × balance de arquetipos, con tope de peso por jugador (solo sobre ``idx``)."""
+    r = d['rating'][idx].astype(np.float64)
+    lo, hi = float(r.min()), float(r.max())
+    w = 1.0 + (r - lo) / max(1.0, hi - lo)
+    cls = d['clase'][idx]
+    freq = {c: max(1, int((cls == c).sum())) for c in np.unique(cls)}
+    cw = np.array([1.0 / math.sqrt(freq[c]) for c in cls])
+    w *= cw / cw.mean()
+    players = d['jugador'][idx]
+    for _ in range(5):  # el reescalado de uno cambia el total: unas pocas pasadas bastan
+        tot = w.sum()
+        share = defaultdict(float)
+        for p, x in zip(players, w):
+            share[p] += x
+        over = {p: s for p, s in share.items() if s > cap * tot}
+        if not over:
+            break
+        for p, s in over.items():
+            w[players == p] *= cap * tot / s
+    return (w / w.mean()).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- pérdida y métricas
+
+
+def set_nll(logits, mask, y, torch):
+    """−log Σ_{a∈Y} p(a) con p = softmax de los logits enmascarados; 0 donde Y es vacío."""
+    from showdown.rl.ppo.network import apply_mask_logits
+    z = apply_mask_logits(logits, mask)
+    logp = torch.log_softmax(z, dim=-1)
+    yb = y > 0
+    has = yb.any(dim=-1)
+    lse = torch.logsumexp(logp.masked_fill(~yb, -1e9), dim=-1)
+    return torch.where(has, -lse, torch.zeros_like(lse)), has
+
+
+def teacher_a1(y0: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    from showdown.rl.constants import PASS_ID
+    out = np.full(len(y0), PASS_ID, dtype=np.int64)
+    for i in range(len(y0)):
+        nz = np.flatnonzero(y0[i])
+        if len(nz):
+            out[i] = nz[0] if len(nz) == 1 else rng.choice(nz)
+    return out
+
+
+def topk_hits(logits, mask, y, k, torch):
+    from showdown.rl.ppo.network import apply_mask_logits
+    z = apply_mask_logits(logits, mask)
+    kk = min(k, z.shape[-1])
+    top = torch.topk(z, kk, dim=-1).indices
+    return (torch.gather(y > 0, 1, top)).any(dim=-1)
+
+
+# --------------------------------------------------------------------------- entrenamiento
+
+
+def build_agent(init: Optional[str], device: str):
+    from showdown.rl.ppo.agent import PPOAgent, PPOConfig
+    cfg = PPOConfig(device=device, series_memory=True, obs_abilities=True, aux_coef=0.0,
+                    mask_protect_streak=False, lr=3e-4)
+    agent = PPOAgent(cfg)
+    info = {'init': 'cero'}
+    if init:
+        agent.load(init)
+        agent.cfg.mask_protect_streak = False  # las personas pueden repetir Protect: sin filtro de racha
+        info = {'init': str(init)}
+    return agent, info
+
+
+def evaluate(net, d, idx, device, torch, batch=2048) -> Dict[str, float]:
+    net.eval()
+    tot = defaultdict(float)
+    per = defaultdict(lambda: defaultdict(float))
+    with torch.no_grad():
+        for s in range(0, len(idx), batch):
+            b = idx[s:s + batch]
+            obs = torch.as_tensor(d['obs'][b].astype(np.float32), device=device)
+            m0 = torch.as_tensor(d['mask0'][b], device=device)
+            m1 = torch.as_tensor(d['mask1'][b], device=device)
+            y0 = torch.as_tensor(d['y0'][b], device=device)
+            y1 = torch.as_tensor(d['y1'][b], device=device)
+            a1 = torch.as_tensor(teacher_a1(d['y0'][b], np.random.default_rng(0)), device=device)
+            z1, z2, _v = net(obs, a1=a1)
+            for slot, (z, m, y) in enumerate(((z1, m0, y0), (z2, m1, y1))):
+                nll, has = set_nll(z, m, y, torch)
+                t1 = topk_hits(z, m, y, 1, torch) & has
+                t3 = topk_hits(z, m, y, 3, torch) & has
+                legal = m.float().sum(-1).clamp(min=1)
+                rnd = ((y > 0) & (m > 0)).float().sum(-1) / legal
+                hasn = has.cpu().numpy()
+                for name, arr in (('n', has.float()), ('nll', nll), ('top1', t1.float()), ('top3', t3.float()),
+                                  ('azar', torch.where(has, rnd, torch.zeros_like(rnd)))):
+                    a = arr.cpu().numpy()
+                    tot[f'{name}_s{slot}'] += float(a.sum())
+                    cls = d['clase'][b]
+                    tipo = d['tipo'][b]
+                    for c in np.unique(cls):
+                        sel = (cls == c) & hasn
+                        per[f'clase={c}'][name] += float(a[sel].sum()) if name != 'n' else float(sel.sum())
+                    for t, tn in ((0, 'turno'), (1, 'forzado')):
+                        sel = (tipo == t) & hasn
+                        per[f'tipo={tn}'][name] += float(a[sel].sum()) if name != 'n' else float(sel.sum())
+    out = {}
+    for slot in (0, 1):
+        n = max(1.0, tot[f'n_s{slot}'])
+        for name in ('nll', 'top1', 'top3', 'azar'):
+            out[f'{name}_s{slot}'] = tot[f'{name}_s{slot}'] / n
+        out[f'n_s{slot}'] = tot[f'n_s{slot}']
+    n_all = max(1.0, tot['n_s0'] + tot['n_s1'])
+    out['nll'] = (tot['nll_s0'] + tot['nll_s1']) / n_all
+    out['top1'] = (tot['top1_s0'] + tot['top1_s1']) / n_all
+    out['top3'] = (tot['top3_s0'] + tot['top3_s1']) / n_all
+    out['azar'] = (tot['azar_s0'] + tot['azar_s1']) / n_all
+    for g, dd in per.items():
+        n = max(1.0, dd['n'])
+        out[g] = {k: dd[k] / n for k in ('nll', 'top1', 'top3', 'azar')} | {'n': dd['n']}
+    net.train()
+    return out
+
+
+def train(args) -> dict:
+    import torch
+    torch.manual_seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+    device = args.device if (args.device != 'cuda' or torch.cuda.is_available()) else 'cpu'
+    d = load_dataset(Path(os.path.expanduser(args.data)))
+    # El umbral de rating filtra solo el entrenamiento: validación y prueba son las mismas para todas las variantes.
+    if args.min_rating_q is not None:
+        args.min_rating = int(np.quantile(d['rating'][d['split'] == 0], args.min_rating_q))
+    tr = np.flatnonzero((d['split'] == 0) & (d['rating'] >= args.min_rating))
+    va = np.flatnonzero(d['split'] == 1)
+    te = np.flatnonzero(d['split'] == 2)
+    w = sample_weights(d, tr)
+    agent, info = build_agent(args.init, device)
+    net = agent.net
+    opt = torch.optim.Adam(net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    out = Path(os.path.expanduser(args.out))
+    out.mkdir(parents=True, exist_ok=True)
+    hist, best, bad = [], (float('inf'), -1), 0
+    obs_all = torch.as_tensor(d['obs'], device=device)  # float16 en la GPU (~1 GB)
+    t0 = time.time()
+    for ep in range(1, args.epochs + 1):
+        perm = rng.choice(tr, size=len(tr), replace=True, p=w / w.sum())  # muestreo ponderado
+        tl, nb = 0.0, 0
+        for s in range(0, len(perm), args.batch):
+            b = perm[s:s + args.batch]
+            bt = torch.as_tensor(b, device=device)
+            obs = obs_all[bt].float()
+            m0 = torch.as_tensor(d['mask0'][b], device=device)
+            m1 = torch.as_tensor(d['mask1'][b], device=device)
+            y0 = torch.as_tensor(d['y0'][b], device=device)
+            y1 = torch.as_tensor(d['y1'][b], device=device)
+            a1 = torch.as_tensor(teacher_a1(d['y0'][b], rng), device=device)
+            z1, z2, _v = net(obs, a1=a1)
+            l0, h0 = set_nll(z1, m0, y0, torch)
+            l1, h1 = set_nll(z2, m1, y1, torch)
+            loss = (l0.sum() + l1.sum()) / max(1.0, float((h0.sum() + h1.sum()).item()))
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+            tl += float(loss.item())
+            nb += 1
+        ev = evaluate(net, d, va, device, torch)
+        rec = {'epoca': ep, 'loss_train': tl / max(1, nb), 'nll_val': ev['nll'], 'top1_val': ev['top1'],
+               'top3_val': ev['top3'], 'seg': round(time.time() - t0, 1)}
+        hist.append(rec)
+        print(f'[bc] {rec}', flush=True)
+        with (out / 'progress.jsonl').open('a', encoding='utf-8') as fh:
+            fh.write(json.dumps(rec) + '\n')
+        if ev['nll'] < best[0] - 1e-4:
+            best, bad = (ev['nll'], ep), 0
+            agent.save(out / 'bc.pt')
+        else:
+            bad += 1
+            if bad >= args.patience:
+                break
+    agent.load(out / 'bc.pt')
+    res = {'variante': args.name, 'mejor_epoca': best[1], 'init': info['init'], 'min_rating': args.min_rating,
+           'n': {'train': int(len(tr)), 'val': int(len(va)), 'test': int(len(te))},
+           'jugadores': {k: int(len(np.unique(d['jugador'][ix]))) for k, ix in
+                         (('train', tr), ('val', va), ('test', te))},
+           'val': evaluate(agent.net, d, va, device, torch), 'test': evaluate(agent.net, d, te, device, torch),
+           'historial': hist, 'device': device}
+    if args.compare:
+        ref, _ = build_agent(args.compare, device)
+        res['test_ppo_v4'] = evaluate(ref.net, d, te, device, torch)
+    (out / 'bc_result.json').write_text(json.dumps(res, indent=1, default=float), encoding='utf-8')
+    meta = {'baseline': 'human_bc', 'spec': 'docs/human_bc_spec.md', 'variante': args.name,
+            'obs': 'PPO v4 (RL_OBS_SERIES_MEMORY=1, RL_OBS_ABILITIES=1)', 'datos': str(args.data),
+            'mejor_epoca': best[1], 'nll_val': best[0]}
+    (out / 'train_meta.json').write_text(json.dumps(meta, indent=1), encoding='utf-8')
+    return res
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--data', required=True)
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--name', default='bc')
+    ap.add_argument('--init', default=None, help='checkpoint PPO para arrancar (p. ej. PPO v4); por defecto desde cero')
+    ap.add_argument('--compare', default=None, help='checkpoint PPO v4 para comparar en prueba')
+    ap.add_argument('--min-rating', type=int, default=0, help='entrenar solo con decisiones de rating >= este')
+    ap.add_argument('--min-rating-q', type=float, default=None,
+                    help='umbral de rating como cuantil del rating de entrenamiento (0.5 = mitad superior)')
+    ap.add_argument('--epochs', type=int, default=40)
+    ap.add_argument('--patience', type=int, default=5)
+    ap.add_argument('--batch', type=int, default=512)
+    ap.add_argument('--lr', type=float, default=3e-4)
+    ap.add_argument('--weight-decay', type=float, default=1e-5)
+    ap.add_argument('--device', default='cuda')
+    ap.add_argument('--seed', type=int, default=0)
+    a = ap.parse_args(argv)
+    res = train(a)
+    sys.stdout.reconfigure(encoding='utf-8')
+    print(json.dumps({k: res[k] for k in ('variante', 'mejor_epoca', 'n')}, ensure_ascii=False), flush=True)
+    print(json.dumps({k: res['test'][k] for k in ('nll', 'top1', 'top3', 'azar')}), flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
