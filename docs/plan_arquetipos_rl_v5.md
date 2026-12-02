@@ -96,7 +96,84 @@ La recompensa queda descartada para esto: el término de vida propia no cambió 
 Mientras tanto se puede elegir la semilla de PPO v4 / DDQN v3 por `val` y publicarlas en la web para juntar datos de
 personas por arquetipo (bloque E).
 
-## 4. Qué NO se propone, y por qué
+## 4. ¿Estamos en el techo entrenando solo contra los baselines (A–D)?
+
+Restricción actual: los agentes RL entrenan solo contra A–D, no contra E–K. Pregunta del usuario: ¿se llegó al techo?
+
+**Hay meseta con la metodología actual:** ajustar el rival por parámetros, tocar la recompensa y sumar pasos contra
+los mismos baselines ya no rinde.
+
+| Fase | Qué se probó | Resultado |
+|---|---|---|
+| 2 (§5.22) | Entrenar contra el nivel 4 | DDQN +5,7; PPO +2,0, no se confirma |
+| 3 (§5.23) | Memoria de serie + tarea auxiliar | PPO +6,3, la única mejora clara; DDQN empeora |
+| 4 (§5.24) | Nivel 4 v3, recompensa con vida propia, tarea auxiliar sola | No se confirma nada |
+
+**No es el techo de la restricción.** Hay dos techos distintos:
+- **Contra los baselines** queda margen (PPO v4 gana ~78–80 % al nivel 4 y a expectimax), pero cada punto cuesta más y
+  no significa jugar mejor.
+- **Contra personas con arquetipos** está el techo real. A–D activan los planes pero no los explotan (§1), así que lo
+  que se aprende contra ellos no se transfiere.
+
+El techo lo pone la calidad del rival de entrenamiento, no la regla. Dentro de la regla todavía se puede:
+- mejorar a D (expectimax consciente de los planes) o a C (nivel 5 que planifique a 2 turnos);
+- usar **partidas de personas** (§5). No son ningún agente E–K, aunque sí una fuente de datos nueva.
+
+Pendiente de definir con el usuario: si el autojuego (copias congeladas del mismo agente) y un G destilado cuentan
+como «entrenar contra E–K». Con la regla actual, el G destilado queda fuera.
+
+**Para la tesis:** con rivales heurísticos de un turno, el RL llega a ~80 % contra ellos, pero no aprende a enfrentar
+planes bien ejecutados. La calidad del rival de entrenamiento acota lo que el agente puede aprender.
+
+## 5. Partidas de personas: fuente, volumen y usos (sondeo del 02-12-2026)
+
+**Fuente:** el archivo público de repeticiones de Pokémon Showdown.
+- `https://replay.pokemonshowdown.com/search.json?format=<formato>` lista 51 por página, del más nuevo al más viejo;
+  se pagina con `&before=<uploadtime>`.
+- `https://replay.pokemonshowdown.com/<id>.json` da el registro completo del protocolo.
+- Solo están las partidas que algún jugador subió. Aun así, el volumen es alto.
+
+**Volumen medido** (12 páginas por formato, 02-12-2026):
+
+| Formato | Repeticiones subidas por día | Con rating > 0 | Con rating ≥ 1300 |
+|---|---|---|---|
+| `gen9championsvgc2026regmcbo3` (**el nuestro**, BO3) | **~1 500** | 38 % | 3 % |
+| `gen9championsvgc2026regmc` (BO1) | **~2 300** | 96 % | 56 % |
+
+**Contenido:** ejemplo `gen9championsvgc2026regmcbo3-2722710249`.
+- El registro trae `|showteam|` de **los dos jugadores** (Open Team Sheets): especie, objeto, habilidad, los 4
+  movimientos, naturaleza y nivel.
+- Trae también cada `|move|` y cada `|switch|` con su objetivo, turno por turno.
+- Con las dos hojas completas, la acción de cada jugador en cada turno se puede reconstruir casi entera. Lo que no se
+  ve es la jugada que no llegó a ejecutarse (`|cant|`, debilitado antes de actuar). Es mucho más fácil que en
+  individuales, donde la información oculta obliga a inferir el equipo.
+
+**Cuántas hacen falta:**
+- Análisis de cómo ejecutan los planes las personas (turno de activación, apoyo al setter, concentración de daño):
+  **cientos** bastan.
+- Rival que imite a las personas (BC): una partida da ~30–40 decisiones por lado, así que 1 000 partidas son ~70 000
+  decisiones. Lo razonable son **varios miles**.
+- Preentrenar PPO / DDQN con datos humanos: decenas de miles. En individuales hay trabajos de RL offline con cientos
+  de miles de repeticiones (por ejemplo, el proyecto Metamon); hay que verificar si existe algo así para dobles.
+
+A ~1 500 BO3 por día, 1–2 semanas de recolección dan entre 10 000 y 20 000 partidas del formato exacto. Además hay que
+mirar cuánto archivo hay hacia atrás desde que salió el formato.
+
+**Usos posibles, de menor a mayor costo:**
+1. **Análisis de planes humanos:** estadísticas por arquetipo para validar el nivel 4 / 5 o el expectimax con planes
+   contra la referencia humana real (hoy solo tenemos 25 partidas web).
+2. **Rival humano destilado:** una red que imite las acciones humanas con cualquier equipo del pool, usada como rival
+   congelado (`PPO_FOE_CHECKPOINTS`). Respeta la regla (no es E–K) y ataca directamente la brecha de §1.
+3. **Preentrenamiento por imitación de PPO / DDQN** antes del RL (`load_bc_weights` ya existe).
+4. **Validación externa:** victorias del agente contra los equipos y las aperturas reales del meta.
+
+**Cuidados:**
+- Las repeticiones traen nombres de usuario: guardar solo un identificador anónimo.
+- Respetar la API: pausas entre pedidos y un User-Agent genérico.
+- Filtrar por rating para no imitar a jugadores novatos: el BO1 tiene más partidas con rating alto.
+- Usar solo el formato exacto, para que coincidan la Mega, los objetos y los Pokémon legales.
+
+## 6. Qué NO se propone, y por qué
 
 - **Más ajustes del nivel 4:** tres versiones rinden igual (§5.24).
 - **Recompensa:** el término de vida propia no cambió los hábitos y empeoró a PPO (§5.24).
