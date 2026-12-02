@@ -201,6 +201,35 @@ de información con que juegan nuestros agentes.
 3. **Preentrenamiento por imitación de PPO / DDQN** antes del RL (`load_bc_weights` ya existe).
 4. **Validación externa:** victorias del agente contra los equipos y las aperturas reales del meta.
 
+**Quién juega contra PPO y DDQN: el rival humano imitado** (aclaración, 02-12-2026). Las repeticiones no juegan:
+son registros. Con ellas se entrena **una vez** un rival nuevo, y después ese rival juega contra los agentes:
+
+```
+repeticiones (rating ≥ 1300, OTS)
+  → conversión: en cada turno, (lo que veía el jugador, lo que eligió), desde cada lado
+  → entrenamiento por imitación (BC): una red aprende «en esta situación, una persona haría esto»
+  → «humano imitado»: red congelada, rápida, juega con cualquier equipo
+  → se agrega a la mezcla de rivales de PPO / DDQN junto a A–D (como hoy el nivel 4)
+```
+
+- **Qué es:** un baseline nuevo (no es ninguno de los agentes E–K). No aprende durante el entrenamiento de PPO / DDQN:
+  queda fijo, como los demás baselines. La diferencia es que sus jugadas salen de personas y no de reglas.
+- **Qué aporta:** la secuencia de los planes que greedy_joint no tiene, como Trick Room en el turno 1 con Fake Out de
+  apoyo, proteger al setter o concentrar el daño durante los turnos del plan. También aporta cambios y Protect con
+  frecuencias humanas.
+- **Infraestructura:** los rivales congelados de tipo red ya existen (`PPO_FOE_CHECKPOINTS`), y la imitación también
+  (`load_bc_weights`).
+- **Team Preview del rival:** también se puede imitar. Las repeticiones muestran los 2 que abren y los que entran; si
+  aparecen menos de 4, faltan algunos traídos. Otra opción es usar el preview que ya tenemos.
+- **Límites:**
+  - Un imitador suele jugar algo peor que las personas a las que imita, porque los errores se acumulan en situaciones
+    que no vio.
+  - No se adapta dentro de la serie, salvo que se le dé memoria.
+  - Por eso hay que validarlo antes de entrenar: ¿ejecuta los planes como las personas? ¿le gana a PPO v4 con clima y
+    Trick Room más que el nivel 4?
+- **Uso alternativo:** preentrenar al propio PPO / DDQN por imitación antes del RL, para que arranquen jugando como
+  personas.
+
 **Cuidados:**
 - Las repeticiones traen nombres de usuario: guardar solo un identificador anónimo.
 - Respetar la API: pausas entre pedidos y un User-Agent genérico.
