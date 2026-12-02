@@ -8,6 +8,14 @@ import pytest
 
 torch = pytest.importorskip('torch')
 
+
+@pytest.fixture(autouse=True)
+def _sin_variables_del_bc(monkeypatch):
+    """Las colas exportan la variante del BC (HUMAN_BC_TEMPERATURE, ...): las pruebas parten de los valores por defecto."""
+    for k in ('HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PREVIEW', 'HUMAN_BC_CLASS_DIR',
+              'HUMAN_BC_HUMAN_TEAMS', 'HUMAN_BC_TEAMS', 'HUMAN_BC_CHECKPOINT'):
+        monkeypatch.delenv(k, raising=False)
+
 SHEET = [
     {'name': 'Salamence', 'species': 'Salamence', 'item': 'Salamencite', 'ability': 'Intimidate',
      'moves': ['Protect', 'Tailwind', 'DracoMeteor', 'HyperVoice'], 'nature': 'Modest', 'gender': 'M'},
