@@ -123,3 +123,12 @@ def test_unidades_y_division():
     assert B.split_of('anon_x') == B.split_of('anon_x') and B.split_of('anon_x') in (0, 1, 2)
     fr = np.bincount([B.split_of(f'anon_{i}') for i in range(5000)], minlength=3) / 5000
     assert 0.75 < fr[0] < 0.85 and 0.07 < fr[1] < 0.13 and 0.07 < fr[2] < 0.13
+
+
+def test_nombre_en_batalla_de_formas():
+    from showdown.human_bc.convert import battle_name
+    assert battle_name({'name': 'Indeedee-F', 'species': 'Indeedee-F'}) == 'Indeedee'
+    assert battle_name({'name': '', 'species': 'Floette-Eternal'}) == 'Floette'
+    assert battle_name({'name': 'Arcanine-Hisui', 'species': 'Arcanine-Hisui'}) == 'Arcanine'
+    assert battle_name({'name': 'Pepito', 'species': 'Basculegion-F'}) == 'Pepito'
+    assert battle_name({'name': 'Salamence', 'species': 'Salamence'}) == 'Salamence'

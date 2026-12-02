@@ -185,6 +185,19 @@ def _nick(ident: str) -> str:
     return (ident or '').split(':', 1)[1].strip() if ':' in (ident or '') else ''
 
 
+def battle_name(s: dict) -> str:
+    """Nombre del Pokémon en el log (``p1a: <nombre>``). Sin apodo en la hoja, Showdown usa la **especie base**:
+    «Indeedee» para Indeedee-F, «Floette» para Floette-Eternal, «Arcanine» para Arcanine-Hisui."""
+    name = (s.get('name') or '').strip()
+    species = (s.get('species') or '').strip()
+    if name and toid(name) != toid(species):
+        return name
+    from showdown.rl.team_preview_obs import species_entry
+    ent = species_entry(species)
+    base = (ent[1].get('baseSpecies') if ent else None) or species
+    return str(base)
+
+
 class OwnTracker:
     """Lo que el jugador sabe de su propio equipo, para el ``|request|`` sintético."""
 
@@ -192,7 +205,7 @@ class OwnTracker:
         self.role = role
         self.mons: Dict[str, OwnMon] = {}
         for s in sets:
-            m = OwnMon(nick=s['name'] or s['species'], species=s['species'], item=toid(s['item']),
+            m = OwnMon(nick=battle_name(s), species=s['species'], item=toid(s['item']),
                        ability=toid(s['ability']), moves=[toid(x) for x in s['moves']], nature=s['nature'],
                        gender=s['gender'])
             self.mons[m.nick] = m
