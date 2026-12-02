@@ -190,6 +190,12 @@ def train(args) -> dict:
     tr = np.flatnonzero((d['split'] == 0) & (d['rating'] >= args.min_rating))
     va = np.flatnonzero(d['split'] == 1)
     te = np.flatnonzero(d['split'] == 2)
+    only = getattr(args, 'only_class', None)
+    if only:  # copia afinada por arquetipo (§4.26, criterio 3): entrenamiento y parada temprana con esa clase
+        tr = tr[d['clase'][tr] == only]
+        va = va[d['clase'][va] == only]
+        if len(tr) == 0 or len(va) == 0:
+            raise ValueError(f'--only-class {only!r}: sin muestras de entrenamiento o validación')
     w = sample_weights(d, tr)
     agent, info = build_agent(args.init, device)
     net = agent.net
@@ -237,6 +243,7 @@ def train(args) -> dict:
                 break
     agent.load(out / 'bc.pt')
     res = {'variante': args.name, 'mejor_epoca': best[1], 'init': info['init'], 'min_rating': args.min_rating,
+           'solo_clase': only,
            'n': {'train': int(len(tr)), 'val': int(len(va)), 'test': int(len(te))},
            'jugadores': {k: int(len(np.unique(d['jugador'][ix]))) for k, ix in
                          (('train', tr), ('val', va), ('test', te))},
@@ -263,6 +270,7 @@ def main(argv=None) -> int:
     ap.add_argument('--min-rating', type=int, default=0, help='entrenar solo con decisiones de rating >= este')
     ap.add_argument('--min-rating-q', type=float, default=None,
                     help='umbral de rating como cuantil del rating de entrenamiento (0.5 = mitad superior)')
+    ap.add_argument('--only-class', default=None, help='afinar solo con decisiones de esta clase de arquetipo')
     ap.add_argument('--epochs', type=int, default=40)
     ap.add_argument('--patience', type=int, default=5)
     ap.add_argument('--batch', type=int, default=512)

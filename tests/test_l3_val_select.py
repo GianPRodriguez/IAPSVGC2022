@@ -27,3 +27,15 @@ def test_picks_best_heuristics_then_level3(tmp_path):
 
 def test_no_data(tmp_path):
     assert 'Elegida ppo: sin datos' in V.build(tmp_path)
+
+
+def test_v4_titulo_y_nivel_4_descriptivo(tmp_path):
+    _w(tmp_path, 'ppo', 0, 170, 150)
+    p = tmp_path / 'ev_ppo_s1.json'
+    _w(tmp_path, 'ppo', 1, 160, 150)
+    d = json.loads(p.read_text(encoding='utf-8'))
+    d['resultados'][V.L4] = {'win': 200, 'loss': 0}          # el nivel 4 no entra en el criterio
+    p.write_text(json.dumps(d), encoding='utf-8')
+    txt = V.build(tmp_path, 'PPO v4 / DDQN v3')
+    assert txt.startswith('# Elección de semilla de PPO v4 / DDQN v3') and 'nivel 4 |' in txt
+    assert 'Elegida ppo: s0' in txt and '100.0 %' in txt

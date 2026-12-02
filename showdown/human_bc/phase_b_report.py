@@ -103,12 +103,15 @@ def habits(paths: List[Path], foe: str) -> Dict[str, float]:
 def guard(paths: List[Path]) -> Dict[str, float]:
     dec = exc = 0
     errs: Counter = Counter()
+    copies: Counter = Counter()
     for p in paths:
         g = ((_load(p) or {}).get('rival_decisiones') or {}).get(BC) or {}
         dec += int(g.get('decisions', 0))
         exc += int(g.get('exceptions', 0))
         errs.update(g.get('by_error') or {})
-    return {'decisiones': dec, 'excepciones': exc, 'tasa': exc / dec if dec else float('nan'), 'errores': dict(errs)}
+        copies.update(g.get('copias') or {})
+    return {'decisiones': dec, 'excepciones': exc, 'tasa': exc / dec if dec else float('nan'), 'errores': dict(errs),
+            'copias': dict(copies)}
 
 
 def mark(ok: bool) -> str:
@@ -131,6 +134,7 @@ def build(runs: Path) -> Tuple[str, dict]:
           f"- Decisiones del BC: {gd['decisiones']}; excepciones: {gd['excepciones']} "
           f"({100 * gd['tasa']:.2f} %) {mark(ok_g)} (tope {100 * MAX_FOE_EXC:.0f} %)"
           + (f"; errores: {gd['errores']}" if gd['errores'] else '') + '.',
+          f"- Partidas del BC por modelo (general o copia por arquetipo, criterio 3): {gd['copias'] or '—'}.",
           f"- Series BO3 contra el BC (memoria de serie del BC en uso): {sr.get('n_series', 0)} series; PPO v4 gana "
           + (f"{100 * sr['wr_series']:.1f} %" if sr.get('n_series') else '—') + '.', '']
     # 4. hábitos

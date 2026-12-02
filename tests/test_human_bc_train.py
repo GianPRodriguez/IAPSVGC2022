@@ -80,3 +80,28 @@ def test_informe_elige_menor_nll_val(tmp_path):
         (tmp_path / name / 'bc.pt').write_bytes(b'x')
     txt = R.build(tmp_path, ['a', 'b'])
     assert '**Elegida: b.**' in txt and (tmp_path / 'elegido' / 'ELEGIDO.txt').read_text().strip() == 'b'
+
+
+def test_criterio_3_y_copia_por_clase(tmp_path, monkeypatch):
+    from showdown.human_bc import class_finetune as C
+    test = {'top1': 0.5, 'clase=clima': {'n': 400, 'top1': 0.30}, 'clase=tailwind': {'n': 900, 'top1': 0.55},
+            'clase=trick_room': {'n': 100, 'top1': 0.10}}
+    assert set(C.failing_classes(test)) == {'clima'}           # trick_room: < 300 slots, no aplica
+    # Flujo completo con un BC elegido de prueba: la clase falla, se afina la copia y se repite el criterio.
+    _fake_shard(tmp_path)
+    runs = tmp_path / 'runs'
+    args = T.argparse.Namespace(data=str(tmp_path), out=str(runs / 'elegido'), name='e', init=None, compare=None,
+                                min_rating=0, min_rating_q=None, epochs=1, patience=5, batch=32, lr=1e-3,
+                                weight_decay=0.0, device='cpu', seed=0)
+    T.train(args)
+    monkeypatch.setattr(C, 'MIN_SLOTS', 1)
+    monkeypatch.setattr(C, 'RATIO', 0.0)
+    res = C.run(T.argparse.Namespace(runs=str(runs), data=str(tmp_path), epochs=1, patience=1, batch=32, lr=1e-4,
+                                     weight_decay=0.0, device='cpu', seed=0))
+    assert res['fallan'] == {} and res['criterio_3']                     # umbral 0: todo cumple
+    monkeypatch.setattr(C, 'RATIO', 10.0)                                # umbral imposible: falla y la copia también
+    res = C.run(T.argparse.Namespace(runs=str(runs), data=str(tmp_path), epochs=1, patience=1, batch=32, lr=1e-4,
+                                     weight_decay=0.0, device='cpu', seed=0))
+    assert set(res['fallan']) == {'tailwind'} and not res['criterio_3']
+    assert (runs / 'clase_tailwind' / 'bc.pt').exists() and not (runs / 'elegido' / 'clases').exists()
+    assert 'no se cumple en: tailwind' in (runs / 'clases_report.md').read_text(encoding='utf-8')

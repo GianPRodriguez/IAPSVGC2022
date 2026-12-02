@@ -4,7 +4,10 @@ Igual que en PPO v2: `policy_diag` sobre `val`, 200 partidas por rival. Criterio
 (greedy_solo, greedy_joint, expectimax). Desempate: el nivel 3 (métrica secundaria fija, §2). Se informan también
 random y el nivel 3. La semilla elegida es la última versión, no la final.
 
-Uso: python scripts/analysis/l3_val_select.py <dir con val/ev_<fam>_s<k>.json>  -> imprime Markdown
+Uso: python scripts/analysis/l3_val_select.py <dir con val/ev_<fam>_s<k>.json> [título]  -> imprime Markdown
+
+También sirve para PPO v4 / DDQN v3 (``v4_val_queue.sh``, mismo criterio): el título cambia y, si hay partidas
+contra el nivel 4, se informa como columna descriptiva (no entra en el criterio).
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ FAMS = ('ppo', 'ddqn')
 SEEDS = (0, 1, 2)
 HEUR = ('greedy_solo', 'greedy_joint', 'expectimax_bayesian')
 L3 = 'greedy_joint_arq3'
+L4 = 'greedy_joint_arq4'
 
 
 def rate(res: dict, foes: Sequence[str]) -> Optional[float]:
@@ -45,10 +49,13 @@ def choose(rows: Dict[int, Dict[str, Optional[float]]]) -> Optional[int]:
     return max(ok, key=lambda k: (ok[k]['heur'], ok[k]['l3'] if ok[k]['l3'] is not None else -1, -k))
 
 
-def build(d: Path) -> str:
-    out = ['# Elección de semilla de PPO v3 / DDQN v2 por `val`', '',
-           'Criterio: media de las 3 heurísticas en `val` (200 partidas por rival); desempate por el nivel 3.', '',
-           '| Familia | Semilla | 3 heurísticas | nivel 3 | random | Elegida |', '|---|---|---|---|---|---|']
+def build(d: Path, title: str = 'PPO v3 / DDQN v2') -> str:
+    has_l4 = any((load(d, fam, k) or {}).get(L4) for fam in FAMS for k in SEEDS)
+    out = [f'# Elección de semilla de {title} por `val`', '',
+           'Criterio: media de las 3 heurísticas en `val` (200 partidas por rival); desempate por el nivel 3.'
+           + (' El nivel 4 es descriptivo.' if has_l4 else ''), '',
+           '| Familia | Semilla | 3 heurísticas | nivel 3 | random | ' + ('nivel 4 | ' if has_l4 else '') + 'Elegida |',
+           '|---|---|---|---|---|' + ('---|' if has_l4 else '') + '---|']
     picks = {}
     for fam in FAMS:
         rows = {}
@@ -56,12 +63,13 @@ def build(d: Path) -> str:
             res = load(d, fam, k)
             rows[k] = {'heur': rate(res, HEUR) if res is not None else None,
                        'l3': rate(res, (L3,)) if res is not None else None,
-                       'rnd': rate(res, ('random',)) if res is not None else None}
+                       'rnd': rate(res, ('random',)) if res is not None else None,
+                       'l4': rate(res, (L4,)) if res is not None and res.get(L4) else None}
         picks[fam] = choose(rows)
         for k, r in rows.items():
             f = lambda v: 'sin datos' if v is None else f'{v:.1f} %'
             out.append(f"| {fam} | s{k} | {f(r['heur'])} | {f(r['l3'])} | {f(r['rnd'])} | "
-                       f"{'**sí**' if picks[fam] == k else ''} |")
+                       + (f"{f(r['l4'])} | " if has_l4 else '') + f"{'**sí**' if picks[fam] == k else ''} |")
     out.append('')
     for fam in FAMS:
         out.append(f'Elegida {fam}: ' + ('sin datos' if picks[fam] is None else f's{picks[fam]}'))
@@ -69,4 +77,4 @@ def build(d: Path) -> str:
 
 
 if __name__ == '__main__':
-    print(build(Path(sys.argv[1])))
+    print(build(Path(sys.argv[1]), *(sys.argv[2:3])))

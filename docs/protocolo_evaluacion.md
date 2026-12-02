@@ -1231,6 +1231,12 @@ para las cuatro: jugadores que no aparecen en el entrenamiento.
 3. **Sin arquetipo roto:** en cada clase con al menos 300 slots en prueba (sin plan, clima, trick room, tailwind,
    terreno), top-1 ≥ 0,8 × el top-1 global. Si una clase falla, se afina una copia del BC con las partidas de esa
    clase (spec §4) y se repite la fase A para esa copia.
+   Implementación (fijada el 02-12-2026, antes de medir; `class_finetune.py`, cola `human_bc_class_queue.sh`):
+   - la copia arranca del BC elegido, con lr 1e-4, hasta 20 épocas y parada temprana por la NLL de validación de la
+     clase;
+   - la fase A repetida para la copia exige top-1 en esa clase (prueba) ≥ 0,8 × el top-1 global del BC elegido;
+   - la copia que cumple la usa el rival `human_bc` cuando su equipo es de esa clase, también en la fase B;
+   - la copia que no cumple no se usa, y la clase queda como fallo del criterio 3.
 
 **Fase B, validación en vivo** (después de integrar el BC como rival `human_bc`, que muestrea con τ = 1 y enmascara
 las acciones ilegales). Se pre-registra aquí y se lanza con el OK del usuario:
@@ -2039,7 +2045,7 @@ partidas por rival y semilla, 6 rivales.
 
 **Decisión (regla §4.23):**
 - **DDQN:** T4 y N4 se confirman, así que **el brazo L4 es DDQN v3**. Checkpoints
-  `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`. La elección de semilla por `val` está pendiente.
+  `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`. La elección de semilla por `val` está pendiente. Cola preparada el 02-12-2026: `v4_val_queue.sh` (mismo criterio que PPO v2 y v3).
 - **PPO:** T4 no se confirma, así que **PPO se queda en v3** (brazo L3, §5.19). No hay PPO v4 en esta fase.
 
 **Tasa de victorias media de las 3 semillas** (descriptivo; `prev` = PPO v3 / DDQN v2, el punto de partida sin
@@ -2111,7 +2117,7 @@ semilla.
 
 **Decisión (regla §4.24):**
 - **PPO:** TM y NM se confirman, así que **el brazo M es PPO v4**. Checkpoints
-  `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; la elección de semilla por `val` está pendiente.
+  `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; la elección de semilla por `val` está pendiente. Cola preparada el 02-12-2026: `v4_val_queue.sh` (mismo criterio que PPO v2 y v3).
 - **DDQN:** no se confirma ninguna, así que **DDQN se queda en v3** (L4, §5.22).
 
 **Series y partidas, descriptivo** (victorias de M / N):
@@ -2383,3 +2389,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Resultados de la fase 4 (§5.24): nivel 4 v3 no más difícil para PPO (v3a −0,7, v3b +1,5 frente al nivel 3), R / C con el v2; brazo A: TA +3,75 y TMA +2,5 no se confirman, NA se confirma; recompensa con vida propia: TR / NR no se confirman (PPO pierde −2,9 en partidas) y no cambia los hábitos. **PPO v4 = M y DDQN v3 = L4 sin cambios.** |
 | 2026-12-02 | Baseline 5 (BC, imitador humano) pre-registrado (§4.26): 4 variantes (desde cero o desde PPO v4, con todas las decisiones o con la mitad superior por rating) y selección por NLL de validación; fase A fuera de línea (azar, PPO v4, por arquetipo) y fase B en vivo (hábitos, planes, H-BC1: PPO v4 contra el BC frente al nivel 4 en clima / trick room). |
 | 2026-12-02 | Diseño concreto de la fase B del BC (§4.26), antes de medir: pares por semilla y equipo por arquetipo (402 por clase, PPO v4 s0–s2), hábitos frente a PPO v4 y DDQN v3 (desvío: DDQN v3 en lugar del nivel 3), integridad < 1 % de excepciones del BC y 20 series BO3 de integración; encolada con autorización del usuario. |
+| 2026-12-02 | Encoladas, antes de medir: copias del BC por arquetipo para el criterio 3 (§4.26: arranque del BC elegido y fase A repetida para la copia; solo se usan las que cumplen, también en la fase B), y elección de semilla de PPO v4 / DDQN v3 por `val` (`v4_val_queue.sh`, mismo criterio que PPO v2 y v3, con el nivel 4 como dato), después de la fase B. |

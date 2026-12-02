@@ -267,6 +267,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
             ds = getattr(getattr(backend, '_foe', None), 'decision_stats', None)
             if ds is not None:  # rivales con red (ppo_v1, human_bc): excepciones en sus decisiones
                 foe_guard[foe] = ds.as_dict()
+                cc = getattr(getattr(backend, '_foe', None), 'class_counts', None)
+                if cc:  # human_bc: partidas con la copia por arquetipo o con el BC general
+                    foe_guard[foe]['copias'] = dict(cc)
             env.close()
         if series:
             series_out[foe] = series_by_foe[foe].flush()

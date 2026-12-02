@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.5** (en construcción) |
+| **Versión** | **0.6** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -162,6 +162,13 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 - **Sin condicionar a la serie:** la fila no guarda qué trajo el rival en partidas previas. Es lo mismo que hace
   PPO por defecto (`PREVIEW_SERIES_CONDITION` apagado).
 
+**Copias por arquetipo** (criterio 3 de §4.26; implementado: `class_finetune.py`, `train_bc.py --only-class`,
+cola `scripts/server/human_bc_class_queue.sh` tras `BC_DONE`):
+- se afina solo para las clases con ≥ 300 slots en prueba que queden bajo 0,8 × el top-1 global;
+- la copia arranca del BC elegido y se entrena solo con esa clase (lr 1e-4, hasta 20 épocas, paciencia 3);
+- la copia que cumple el criterio en su clase va a `elegido/clases/<clase>/bc.pt`;
+- informe en `clases_report.md`.
+
 **Rival vivo `human_bc`** (implementado: `showdown/human_bc/foe.py`, `teams.py`; registrado en
 `pokeenv_backend.LIVE_OPPONENTS` y en las listas de rivales de PPO / DDQN):
 - **Combate:** `HUMAN_BC_CHECKPOINT`, por defecto `~/iapsvgc_runs/human_bc/elegido/bc.pt`, cargado como checkpoint
@@ -176,6 +183,9 @@ públicos. Nunca usa la acción del rival en el mismo turno.
   idéntico, rol y resultado invertidos) y la reinicia al empezar otra serie. La copia de la memoria se toma al
   empezar cada partida.
 - **Recursos:** CPU y un hilo de torch, como el rival PPO congelado.
+- **Copias por arquetipo:** si existe `<HUMAN_BC_CLASS_DIR>/<clase>/bc.pt` (por defecto `clases/` junto al
+  checkpoint), el rival usa esa copia cuando su equipo es de esa clase. El entorno le pasa el equipo con
+  `set_team_meta`. `policy_diag` registra cuántas partidas jugó con cada modelo.
 - **Comprobación sin servidor:** la cola de vista previa construye el rival con el BC elegido, la vista previa y los
   equipos humanos. Las partidas en vivo (fase B) esperan el OK del usuario.
 
@@ -198,6 +208,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.6** | 2026-12-02 | Copias por arquetipo del criterio 3 (`class_finetune.py`, `--only-class`, cola `human_bc_class_queue.sh`); el rival elige la copia según la clase de su equipo; la fase B espera `CLASS_DONE` |
 | **0.5** | 2026-12-02 | Fase B en vivo encolada (`human_bc_phase_b_queue.sh` tras `PREVIEW_DONE`; informe `phase_b_report.py`; `policy_diag --foe-class --paired` para pares por semilla y equipo; registra excepciones del rival). Diseño en el protocolo §4.26 |
 | **0.4** | 2026-12-02 | Vista previa del BC (`preview_bc.py`: red de la vista previa de PPO, etiqueta por conjunto, variantes `cero` / `v21b`, selección por NLL de validación) y rival vivo `human_bc` (`foe.py`: muestreo a τ = 1, equipos humanos legales con probabilidad 0,5 solo en entrenamiento, memoria de serie propia, CPU); cola `human_bc_preview_queue.sh` tras `BC_DONE` |
 | **0.3** | 2026-12-02 | Entrenamiento (`train_bc.py`): actor de PPO, pérdida por conjunto, pesos (rating, tope 3 % por jugador, balance de arquetipos), 4 variantes y selección por NLL de validación (`bc_report.py`); cola `human_bc_train_queue.sh`; pre-registro en el protocolo §4.26. Sin etiqueta de arquetipo en la entrada (ver §4.26, limitaciones) |

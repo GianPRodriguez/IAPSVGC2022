@@ -12,6 +12,9 @@
   (``series_add_record``) y la reinicia al empezar otra serie (``series_reset``). La obs del BC la usa igual que
   la del agente.
 - CPU y un hilo de torch, como el rival PPO congelado.
+- Copias por arquetipo (criterio 3 de §4.26, ``class_finetune.py``): si existe ``<HUMAN_BC_CLASS_DIR>/<clase>/bc.pt``
+  (por defecto ``clases/`` junto al checkpoint), el rival la usa cuando su equipo es de esa clase. El entorno le
+  pasa el equipo con ``set_team_meta``.
 """
 from __future__ import annotations
 
@@ -50,6 +53,22 @@ def pick_foe_team(rng, split: str, pool_team):
     if not teams or float(rng.random()) >= p:
         return pool_team
     return teams[int(rng.integers(0, len(teams)))]
+
+
+def class_dir(checkpoint: str):
+    from pathlib import Path
+    raw = os.environ.get('HUMAN_BC_CLASS_DIR', '').strip()
+    return Path(os.path.expanduser(raw)) if raw else Path(checkpoint).parent / 'clases'
+
+
+def team_class(meta) -> Optional[str]:
+    if meta is None or not getattr(meta, 'mons', None):
+        return None
+    try:
+        from showdown.rl.foe_pool import _plan_class
+        return _plan_class(meta)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def foe_record_from_agent_battle(battle):
@@ -105,6 +124,28 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self.series = SeriesMemory()
             self._mem_tag = None
             self._mem = SeriesMemory()
+            # Copias por arquetipo (clase con espacios -> guion bajo en el directorio).
+            from showdown.rl.ppo.agent import PPOAgent, PPOConfig
+            self._base_agent = self.agent
+            self.class_agents = {}
+            cdir = class_dir(ck)
+            if cdir.is_dir():
+                for sub in sorted(cdir.iterdir()):
+                    f = sub / 'bc.pt'
+                    if f.is_file():
+                        ag = PPOAgent(PPOConfig(device='cpu'))
+                        ag.load(str(f), map_location='cpu')
+                        ag.cfg.mask_protect_streak = False
+                        self.class_agents[sub.name.replace('_', ' ')] = ag
+            self.team_class = None
+            self.class_counts = {}
+
+        def set_team_meta(self, meta) -> None:
+            """Equipo de la próxima partida: elige la copia de su clase si existe."""
+            self.team_class = team_class(meta)
+            self.agent = self.class_agents.get(self.team_class, self._base_agent)
+            key = self.team_class if self.agent is not self._base_agent else 'general'
+            self.class_counts[key] = self.class_counts.get(key, 0) + 1
 
         # --- memoria de serie (la maneja el entorno) ---
         def series_reset(self) -> None:

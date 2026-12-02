@@ -161,3 +161,28 @@ def test_entrenamiento_de_vista_previa_y_carga_congelada(tmp_path):
     assert pol.available and pol.obs_abilities
     txt = P.report(tmp_path, ['run'])
     assert '**Elegida: run.**' in txt and (tmp_path / 'elegido' / 'preview_bc.pt').exists()
+
+
+# ------------------------------------------------------------------ copias por arquetipo (criterio 3)
+
+
+def test_rival_usa_la_copia_de_su_clase(tmp_path, monkeypatch):
+    from poke_env.ps_client import AccountConfiguration
+
+    from showdown.human_bc.foe import build_human_bc_foe, team_class
+    from showdown.human_bc.teams import team_from_sheet
+    team = team_from_sheet(SHEET)
+    cls = team_class(team)
+    ck = _bc_checkpoint(tmp_path)
+    (tmp_path / 'clases' / cls.replace(' ', '_')).mkdir(parents=True)
+    (tmp_path / 'clases' / cls.replace(' ', '_') / 'bc.pt').write_bytes(ck.read_bytes())
+    monkeypatch.delenv('HUMAN_BC_CLASS_DIR', raising=False)
+    foe = build_human_bc_foe(account_configuration=AccountConfiguration('BotBCCls', None),
+                             battle_format='gen9championsvgc2026regmc', team=None, server_configuration=None,
+                             log_level=40, checkpoint=str(ck), start_listening=False)
+    assert set(foe.class_agents) == {cls}
+    foe.set_team_meta(team)
+    assert foe.agent is foe.class_agents[cls]
+    foe.set_team_meta(None)                                 # sin equipo conocido: BC general
+    assert foe.agent is foe._base_agent
+    assert foe.class_counts == {cls: 1, 'general': 1}

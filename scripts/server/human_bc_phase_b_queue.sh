@@ -1,7 +1,8 @@
 #!/bin/bash
 # FASE B DEL BASELINE 5 (BC), validación en vivo (protocolo §4.26, criterios 4–6, H-BC1). Autorizada por el usuario
 # el 02-12-2026 ("¿no hay nada pendiente que quede para desarrollar y encolar?").
-# Espera PREVIEW_DONE (cola human_bc_preview_queue.sh) y, sobre eval, con --context:
+# Espera PREVIEW_DONE (human_bc_preview_queue.sh) y CLASS_DONE (human_bc_class_queue.sh: copias por arquetipo
+# del criterio 3, que el BC usa según la clase de su equipo) y, sobre eval, con --context:
 #   cls_ppo_s{0,1,2}_{clima,trick_room,tailwind}: PPO v4 contra el BC y el nivel 4 (v2), equipos rivales de una sola
 #       clase y semillas pareadas, 134 partidas por rival y semilla (402 pares por arquetipo).
 #   hab_{ppo,ddqn}_s{0,1,2}: PPO v4 / DDQN v3 contra el BC, el nivel 3 y el nivel 4 con el sorteo normal, 100 partidas.
@@ -42,11 +43,11 @@ cache_guard() {
     rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm; log "caché de ${gb} GB borrada"
   fi
 }
-log "fase B en $(git rev-parse --short HEAD); esperando PREVIEW_DONE"
-until [ -f "$RUNS/PREVIEW_DONE" ]; do sleep 120; done
+log "fase B en $(git rev-parse --short HEAD); esperando PREVIEW_DONE y CLASS_DONE"
+until [ -f "$RUNS/PREVIEW_DONE" ] && [ -f "$RUNS/CLASS_DONE" ]; do sleep 120; done
 [ -f "$HUMAN_BC_CHECKPOINT" ] || { log "ERROR: falta $HUMAN_BC_CHECKPOINT"; touch "$RUNS/PHASEB_DONE"; exit 1; }
 [ -f "$HUMAN_BC_PREVIEW" ] || { log "aviso: falta la vista previa del BC; usa la de PPO con sorteo"; unset HUMAN_BC_PREVIEW; }
-OMP_NUM_THREADS=4 python -m pytest -q -p no:cacheprovider tests/test_human_bc_foe.py tests/test_human_bc_phase_b.py \
+OMP_NUM_THREADS=4 python -m pytest -q -p no:cacheprovider tests/test_human_bc_foe.py tests/test_human_bc_phase_b.py tests/test_human_bc_train.py \
   > "$OUT/tests.txt" 2>&1
 rc=$?; log "tests rc=$rc ($(tail -1 "$OUT/tests.txt"))"
 [ $rc = 0 ] || { log "ERROR: tests fallan; se detiene"; touch "$RUNS/PHASEB_DONE"; exit 1; }

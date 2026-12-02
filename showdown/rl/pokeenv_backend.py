@@ -746,6 +746,8 @@ class PokeEnvBattleBackend(BattleBackend):
                 except Exception:
                     break
             self._agent.battle = None
+        if hasattr(self._foe, 'set_team_meta'):  # human_bc: copia afinada según la clase de su equipo
+            self._foe.set_team_meta(opp_meta)
 
     def _update_foe_team(self, opp: str, *, foe_meta=None, agent_meta=None) -> None:
         """Nuevo episodio: el rival validated reinicia su espejo con ambos equipos."""
