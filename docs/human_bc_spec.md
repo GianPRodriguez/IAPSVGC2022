@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.8** (variantes en curso) |
+| **Versión** | **0.9** (variantes medidas; no pasa la fase B) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -228,6 +228,7 @@ confirma con la fase B en `eval` (cola `human_bc_variant_queue.sh`; `human_bc_ph
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.9** | 2026-12-02 | Resultados de las variantes (protocolo §5.27). Elegida `t0_bc` por la regla 3; no pasa la fase B. Clima −4,0, trick room −10,9 y tailwind +11,4 pts frente al nivel 4; activa trick room en el 18 %. Los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 % (dato post hoc) |
 | **0.8** | 2026-12-02 | Variantes (§5 y protocolo §4.27): temperatura 0 = determinista, vista previa `bc` / `bc_greedy` / `arq`, selección en `val` (`variant_select.py`) y fase B en `eval` (cola `human_bc_variant_queue.sh`) |
 | **0.7** | 2026-12-02 | Resultados (protocolo §5.25). Fase A ✅: BC elegido `cero_todo`, top-1 48,8 % frente a 22,6 % por azar, NLL 1,32 frente a 3,07 de PPO v4, todas las clases ≥ 44 %. Vista previa: top-1 5,6 %. Fase B ❌: Protect 14,5 %, cambios 10,7 %, planes por debajo del nivel 4, PPO v4 le gana 87–90 % en clima / trick room (más que al nivel 4). No entra en la mezcla de entrenamiento |
 | **0.6** | 2026-12-02 | Copias por arquetipo del criterio 3 (`class_finetune.py`, `--only-class`, cola `human_bc_class_queue.sh`); el rival elige la copia según la clase de su equipo; la fase B espera `CLASS_DONE` |

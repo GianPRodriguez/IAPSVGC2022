@@ -114,6 +114,15 @@ def guard(paths: List[Path]) -> Dict[str, float]:
             'copias': dict(copies)}
 
 
+def _bc_mode() -> str:
+    """Cómo jugó el BC (variables de la cola; §4.27)."""
+    import os
+    tau = os.environ.get('HUMAN_BC_TEMPERATURE', '').strip() or '1.0'
+    pm = os.environ.get('HUMAN_BC_PREVIEW_MODE', '').strip() or 'bc'
+    combate = 'juega su acción más probable (τ = 0)' if float(tau) == 0 else f'muestrea a τ = {tau}'
+    return f'El BC {combate}; vista previa `{pm}`.'
+
+
 def mark(ok: bool) -> str:
     return '✅' if ok else '❌'
 
@@ -122,8 +131,7 @@ def build(runs: Path, label: str = '') -> Tuple[str, dict]:
     files = sorted(runs.glob('*.json'))
     L = ['# Fase B del baseline 5 (BC): validación en vivo (protocolo §4.26)'
          + (f' — {label}' if label else ''), '',
-         'Partidas sobre `eval`, PPO v4 = M s0–s2, DDQN v3 = L4 s0–s2, nivel 4 v2. El BC muestrea a τ = 1 y usa su '
-         'vista previa con sorteo.', '']
+         'Partidas sobre `eval`, PPO v4 = M s0–s2, DDQN v3 = L4 s0–s2, nivel 4 v2. ' + _bc_mode(), '']
     res: dict = {}
     # 0. integridad
     gd = guard(files)

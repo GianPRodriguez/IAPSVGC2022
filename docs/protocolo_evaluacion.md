@@ -2397,6 +2397,72 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.27 Resultados de las variantes del BC (02-12-2026, código `dcd01e0` / `a69c89f`)
+
+Pre-registro: §4.27. Se usa el mismo BC (`cero_todo`); cambian la temperatura del combate y la vista previa.
+
+**1. Selección en `val`.** PPO v4 s0–s2 jugó 540 partidas contra cada variante, con equipos de clima, trick room y
+tailwind. La columna "PPO v4 gana" es su tasa de victorias en clima + trick room.
+
+| Variante | PPO v4 gana | Protect | Cambios | Plan clima | Plan TR | Plan tailwind |
+|---|---|---|---|---|---|---|
+| t10_bc (§5.25) | 73,3 % | 15,0 % | 11,3 % | 88,3 % | 6,1 % | 29,4 % |
+| t10_arq | 70,6 % | 15,2 % | 10,7 % | 98,9 % | 16,1 % | 49,4 % |
+| t05_bc_greedy | 60,0 % | 15,4 % | 12,8 % | 92,8 % | 0,6 % | 23,9 % |
+| t03_bc_greedy | 57,2 % | 14,3 % | 11,6 % | 91,7 % | 0,6 % | 25,6 % |
+| t03_arq | 60,3 % | 15,7 % | 10,1 % | 97,8 % | 15,0 % | 50,6 % |
+| **t0_bc (elegida)** | 60,3 % | 13,6 % | 10,9 % | 85,6 % | 1,7 % | 30,6 % |
+| t0_bc_greedy | 53,9 % | 15,3 % | 12,5 % | 95,6 % | 0,0 % | 27,8 % |
+| t0_arq | 63,3 % | 17,1 % | 10,9 % | 97,2 % | 3,3 % | 52,8 % |
+| nivel 4 (referencia) | 71,1 % | 10,7 % | 3,3 % | 100 % | 26,1 % | 48,3 % |
+
+La tabla completa de las 12 variantes está en `variantes_val.md`. **Ninguna variante entra en la banda de
+hábitos**: los cambios quedan entre 10 y 13 % con cualquier τ. Por la regla 3 se elige la más cercana a la banda,
+`t0_bc`: τ = 0 y la vista previa del BC con sorteo.
+
+**2. Fase B en `eval` de `t0_bc`** (`fase_b_v2`; 15 919 decisiones del BC, 0 excepciones):
+
+| Criterio | t10_bc (§5.25) | **t0_bc** |
+|---|---|---|
+| 4. Hábitos frente a PPO v4 (Protect / cambios) | 14,5 / 10,7 % ❌ | 14,2 / 9,7 % ❌ |
+| 5. Plan clima / TR / tailwind (nivel 4: 100 / 61 / 40 %) | 71 / 29 / 26 % ❌ | 73 / 18 / 23 % ❌ |
+| 6. PPO v4 gana contra el BC frente al nivel 4, en clima | 87,3 frente a 73,9 % (−13,4 pts) | **76,4 frente a 72,4 % (−4,0 pts)** ❌ |
+| 6. Ídem, en trick room | 90,0 frente a 77,6 % (−12,4 pts) | 86,1 frente a 75,1 % (−10,9 pts) ❌ |
+| Tailwind (descriptivo) | 82,1 frente a 76,9 % | **65,9 frente a 77,4 % (+11,4 pts, p = 0,0002)** |
+| Series BO3: PPO v4 gana | 95 % | 85 % |
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-V1 (alguna τ < 1 entra en la banda) | ~65 % | **No.** Los cambios no dependen de τ |
+| H-V2 (`arq` activa TR como el nivel 4) | ~60 % | **No:** 13–16 % frente a 26 % en `val` |
+| H-V3 (τ < 1 ≥ 5 pts más difícil) | ~60 % | **Sí:** de 73,3 a 53,9–60,3 % en `val` |
+| H-V4 (la elegida pasa la fase B) | ~25 % | **No** |
+
+**Dato descriptivo agregado después de medir, no pre-registrado.** Los humanos de las repeticiones de
+entrenamiento, 19 306 perspectivas con el mismo contador (`context_diag`), usan **Protect en el 15,2 %** de sus
+acciones y **cambian en el 11,9 %**. La banda de §4.26 (6–14 % y 3–9 %) salió de 25 partidas de personas jugando en
+la web contra nuestro bot. Los hábitos del BC (14,2 % y 9,7 %) están cerca de los de la escalera. El criterio 4
+falla por la referencia elegida, no por el BC. Cambiar la banda ahora sería un ajuste post hoc, y lo decide el
+usuario.
+
+**Conclusión:** la variante no pasa. Por la regla pre-registrada no entra en la mezcla de entrenamiento.
+
+**Lectura:**
+1. **Con τ = 0 el BC es un rival mucho más fuerte.** En tailwind es más difícil que el nivel 4 (+11,4 pts,
+   significativo) y en clima casi lo iguala (−4 pts). La mayor parte de la debilidad de §5.25 venía del muestreo.
+2. **Trick room es el hueco que queda.** El BC activa trick room en el 18 % de las partidas, frente al 61 % del nivel
+   4, incluso cuando la regla `arq` abre con quien lo pone. El problema está en el combate, no solo en la vista previa.
+3. **La banda de hábitos venía mal calibrada para esta población.**
+
+Posibles siguientes pasos, a decisión del usuario:
+- diagnosticar trick room: cuando el BC tiene al que lo pone en el campo y puede usarlo, ¿cuánto lo usa frente a los
+  humanos en la misma situación?;
+- una variante híbrida: el BC con τ = 0 y la regla de plan del nivel 4 en los primeros turnos;
+- recalibrar la banda con la escalera (post hoc, declarado);
+- usar `t0_bc` como rival extra en tailwind, con su propio pre-registro.
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -2532,3 +2598,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Encoladas, antes de medir: copias del BC por arquetipo para el criterio 3 (§4.26: arranque del BC elegido y fase A repetida para la copia; solo se usan las que cumplen, también en la fase B), y elección de semilla de PPO v4 / DDQN v3 por `val` (`v4_val_queue.sh`, mismo criterio que PPO v2 y v3, con el nivel 4 como dato), después de la fase B. |
 | 2026-12-02 | Resultados del BC (§5.25): pasa la fase A (top-1 48,8 % frente a 22,6 % por azar; NLL 1,32 frente a 3,07 de PPO v4; todas las clases) y **no pasa la B**: hábitos fuera de banda (Protect 14,5 %, cambios 10,7 %), planes por debajo del nivel 4, y PPO v4 le gana más que al nivel 4 (−13 / −12 pts en clima / trick room). No entra en la mezcla. Semillas por `val` (§5.26): PPO v4 = s1, DDQN v3 = s2. |
 | 2026-12-02 | Variantes del BC pre-registradas (§4.27, pedidas por el usuario): temperatura del combate (1 / 0,5 / 0,3 / 0) × vista previa (`bc` / `bc_greedy` / `arq`). Selección en `val` por banda de hábitos y menor tasa de victorias de PPO v4 en clima + trick room; confirmación con la fase B en `eval`. |
+| 2026-12-02 | Resultados de las variantes del BC (§5.27): ninguna entra en la banda de hábitos (los cambios no dependen de τ); se elige `t0_bc` por la regla 3. En la fase B en `eval` no pasa, pero mejora mucho: clima −4,0 (antes −13,4), trick room −10,9, tailwind +11,4 pts (más difícil que el nivel 4, p = 0,0002). Trick room sigue siendo el hueco: el BC lo activa en el 18 % de las partidas. Dato post hoc: los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 %. |
