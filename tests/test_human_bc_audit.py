@@ -53,3 +53,16 @@ def test_auditoria_extremo_a_extremo(tmp_path):
     txt = A.audit([d], tmp_path / 'out', validate=False)
     assert '| BO3 | 2 |' in txt and 'Series: 1; con la partida 1: 100.0 %' in txt
     assert (tmp_path / 'out' / 'audit.md').exists()
+
+
+def test_auditoria_tolera_archivo_en_escritura(tmp_path):
+    d = tmp_path / 'bo1'
+    d.mkdir()
+    rec = {'turnos': 3, 'fin': 'normal', 'rating': 1600, 'jugadores': {'p1': 'a', 'p2': 'b'}, 'log': LOG}
+    with gzip.open(d / 'replays.jsonl.gz', 'wt', encoding='utf-8') as fh:
+        for _ in range(50):
+            fh.write(json.dumps(rec) + '\n')
+    raw = (d / 'replays.jsonl.gz').read_bytes()
+    (d / 'replays.jsonl.gz').write_bytes(raw[:-10])
+    txt = A.audit([d], tmp_path / 'out', validate=False)
+    assert '| BO1 |' in txt

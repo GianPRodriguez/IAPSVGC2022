@@ -145,3 +145,25 @@ def test_mitad_superior_por_rating(tmp_path, monkeypatch):
     got.clear()
     st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1500, top_frac=0.5)  # reanudar: corte estable
     assert st['corte_rating'] == 1600 and got == []
+
+
+def test_reparar_gzip_truncado(tmp_path):
+    import gzip, json
+    p = tmp_path / 'replays.jsonl.gz'
+    with gzip.open(p, 'wt', encoding='utf-8') as fh:
+        for i in range(3):
+            fh.write(json.dumps({'id': f'r{i}', 'log': 'x' * 2000}) + '\n')
+    raw = p.read_bytes()
+    p.write_bytes(raw[:len(raw) - 30])  # corte a mitad del bloque
+    (tmp_path / 'done_ids.txt').write_text('r0\nr1\nr2\nr3\n', encoding='utf-8')
+    (tmp_path / 'skipped.jsonl').write_text(json.dumps({'id': 'r3', 'motivo': 'sin_ots'}) + '\n', encoding='utf-8')
+    n = C.repair(tmp_path)
+    assert 0 <= n < 3
+    kept = [json.loads(x)['id'] for x in gzip.open(p, 'rt', encoding='utf-8')]
+    assert len(kept) == n
+    assert set(C.done_ids(tmp_path)) == set(kept) | {'r3'}
+    # Ya reparado: agregar y leer funciona, y no hace falta reparar de nuevo.
+    with gzip.open(p, 'at', encoding='utf-8') as fh:
+        fh.write(json.dumps({'id': 'r9'}) + '\n')
+    assert [json.loads(x)['id'] for x in gzip.open(p, 'rt', encoding='utf-8')][-1] == 'r9'
+    assert C.repair(tmp_path) == -1

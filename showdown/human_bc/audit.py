@@ -89,11 +89,14 @@ def iter_records(dirs: Iterable[Path]) -> Iterator[dict]:
         if not p.exists():
             continue
         with gzip.open(p, 'rt', encoding='utf-8') as fh:
-            for ln in fh:
-                try:
-                    yield json.loads(ln)
-                except ValueError:
-                    continue  # última línea cortada si el proceso se detuvo
+            try:
+                for ln in fh:
+                    try:
+                        yield json.loads(ln)
+                    except ValueError:
+                        continue  # última línea cortada si el proceso se detuvo
+            except EOFError:
+                continue  # archivo todavía en escritura (sin marca de fin): se usa lo leído
 
 
 def to_export(mons: List[dict]) -> str:

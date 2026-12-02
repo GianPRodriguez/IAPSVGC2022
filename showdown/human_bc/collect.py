@@ -241,6 +241,47 @@ def done_ids(out: Path) -> set:
     return s
 
 
+def repair(out: Path) -> int:
+    """Antes de reanudar: si ``replays.jsonl.gz`` quedó truncado (proceso cortado), lo reescribe con los registros
+    legibles y rehace ``done_ids.txt`` = ids guardados + descartados. Sin esto, lo agregado detrás de un bloque gzip
+    truncado sería ilegible. Devuelve los registros conservados (-1 si no hizo falta reparar)."""
+    gz_path = out / 'replays.jsonl.gz'
+    if not gz_path.exists():
+        return -1
+    recs: List[str] = []
+    broken = False
+    with gzip.open(gz_path, 'rt', encoding='utf-8') as fh:
+        try:
+            for ln in fh:
+                try:
+                    json.loads(ln)
+                    recs.append(ln if ln.endswith('
+') else ln + '
+')
+                except ValueError:
+                    broken = True
+        except (EOFError, OSError):
+            broken = True
+    if not broken:
+        return -1
+    tmp = out / 'replays.jsonl.gz.tmp'
+    with gzip.open(tmp, 'wt', encoding='utf-8') as fh:
+        fh.writelines(recs)
+    os.replace(tmp, gz_path)
+    ids = [json.loads(x)['id'] for x in recs]
+    sk = out / 'skipped.jsonl'
+    if sk.exists():
+        for ln in sk.read_text(encoding='utf-8').splitlines():
+            try:
+                ids.append(json.loads(ln)['id'])
+            except ValueError:
+                pass
+    (out / 'done_ids.txt').write_text(''.join(i + '
+' for i in dict.fromkeys(ids)), encoding='utf-8')
+    print(f'[reparación] {gz_path}: {len(recs)} registros legibles conservados', flush=True)
+    return len(recs)
+
+
 def fetch_record(rid: str, salt: bytes, extra: Optional[dict] = None) -> Tuple[Optional[dict], Optional[str]]:
     """Baja y anonimiza una repetición: (registro, None) o (None, motivo de descarte)."""
     j = fetch_json(f'{BASE}/{rid}.json')
@@ -272,6 +313,7 @@ def download(out: Path, rows: List[dict], salt: bytes, pause: float, min_rating:
 
     ``top_frac`` < 1 baja solo esa fracción superior por rating de las elegibles (decisión del usuario, 02-12-2026:
     la mitad, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D), en orden de rating descendente."""
+    repair(out)
     done = done_ids(out)
     stats = {'nuevas': 0, 'previas_serie': 0, 'sin_ots': 0, 'residuo': 0, 'no_existe': 0, 'otra_serie': 0,
              'ya_bajadas': len(done)}
