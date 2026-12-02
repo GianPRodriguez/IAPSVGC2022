@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.1.1** (en construcción) |
+| **Versión** | **0.1.2** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -46,6 +46,9 @@ de repeticiones públicas de Showdown del formato Reg M-C.
   en el log. Todas llevan `rating_serie`.
 - Consecuencia: las ~6 867 «BO3 ≥ 1300» del recuento son **series**, no partidas. Con ~2,4 partidas por serie
   serían ~16 000 partidas BO3, unas 2,4 veces lo estimado.
+- **Mitad superior** (decisión del usuario, 02-12-2026): de las elegibles se baja solo la mitad con rating más alto
+  (`--top-frac 0.5`), de mayor a menor; el corte efectivo queda en `collect_summary.json`. Motivo: empezó Reg M-D y
+  no conviene invertir mucho tiempo en Reg M-C.
 - La sal es una sola para BO1 y BO3, así que un jugador tiene el mismo id en los dos formatos y la división por
   jugador vale entre formatos.
 
@@ -78,5 +81,6 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.1.2** | 2026-12-02 | Decisión del usuario: se baja solo la **mitad superior por rating** de las elegibles de cada formato (`--top-frac 0.5`: series BO3 con rating ≥ 1300 y partidas BO1 con rating ≥ 1500), en orden de rating descendente, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D. El corte efectivo se registra en `collect_summary.json` |
 | **0.1.1** | 2026-12-02 | En BO3 el índice solo trae rating en la partida decisiva: el recolector indexa todo con un hash anónimo de la pareja y baja las partidas previas de cada serie con rating ≥ 1300 (id de serie comprobado). Sal compartida entre BO1 y BO3. Descarga completa lanzada en el servidor |
 | **0.1** | 2026-12-02 | Decisiones del usuario (umbrales, hoja abierta, vista previa imitada, reparto estándar de stat points, equipos pool + humanos, rival de evaluación, las dos perspectivas con peso por rating, nombre BC) y recolector anonimizado reanudable con tests |
