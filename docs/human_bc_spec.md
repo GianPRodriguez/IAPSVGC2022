@@ -186,6 +186,12 @@ cola `scripts/server/human_bc_class_queue.sh` tras `BC_DONE`):
 - **Copias por arquetipo:** si existe `<HUMAN_BC_CLASS_DIR>/<clase>/bc.pt` (por defecto `clases/` junto al
   checkpoint), el rival usa esa copia cuando su equipo es de esa clase. El entorno le pasa el equipo con
   `set_team_meta`. `policy_diag` registra cuántas partidas jugó con cada modelo.
+- **Prueba de entrenamiento** (02-12-2026, en el servidor, con un BC sin entrenar y 200 equipos humanos de 100
+  repeticiones): PPO v4 entrenó 40 000 pasos con 8 entornos, 20 000 contra `human_bc` (equipos humanos con
+  probabilidad 0,5) y 20 000 contra el nivel 4.
+  - Resultado: rc 0, 0 reinicios, 0 discrepancias de estado del rival y 0 caídas de la calculadora.
+  - Velocidad: ~77 pasos/s contra el BC y ~79 contra el nivel 4. El BC en CPU no frena el entrenamiento, así que la
+    mezcla está lista para cuando se apruebe.
 - **Comprobación sin servidor:** la cola de vista previa construye el rival con el BC elegido, la vista previa y los
   equipos humanos. Las partidas en vivo (fase B) esperan el OK del usuario.
 
