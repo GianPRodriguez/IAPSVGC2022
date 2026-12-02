@@ -2076,6 +2076,88 @@ primera decisión», es decir, los Pokémon rivales aún no vistos en la primera
 4. **Los hábitos no cambian; PPO M hasta cambia menos** (2,5 % frente a 4,1 %). Saber qué trae el rival no se convierte
    en cambios voluntarios: la recompensa no los premia. Ese problema sigue abierto para la liga o la recompensa (§4.23).
 
+### 5.24 Resultados de la fase 4 de PPO v4 / DDQN v3 (02-12-2026, código `cab4509`)
+
+Pre-registrada en §4.25. La cola `phase4_queue.sh` corrió del 01-12 a las 09:10 al 02-12 a las 04:05: 15
+entrenamientos con rc=0, 0 reinicios, 48 evaluaciones. Informe: `~/iapsvgc_runs/p4/phase4_report.md`.
+
+**1. Revalidación del nivel 4 v3** (600 partidas por fila):
+
+| Rival | PPO v4 gana | DDQN v3 gana | Protect del rival | Cambios del rival |
+|---|---|---|---|---|
+| nivel 3 | 79,0 % | 58,3 % | 0,8 % | 0,7 % |
+| nivel 4 v2 | 78,0 % | 56,2 % | 10,0 % | 4,4 % |
+| nivel 4 v3a (menos azar) | 79,7 % | 53,8 % | 8,9 % | 4,3 % |
+| nivel 4 v3b (menos azar + lecturas) | 77,5 % | 53,8 % | 9,7 % | 4,9 % |
+
+- Las dos variantes cumplen los hábitos humanos.
+- Ninguna es 3 pts más difícil para PPO v4 que el nivel 3: v3a −0,7 y v3b +1,5. **Según la regla, R / C usan el
+  nivel 4 v2.**
+- Para DDQN v3 sí son más difíciles (−4,5 pts frente al nivel 3).
+- H-L4v3 no se cumple. Ni quitar azar ni leer el Protect hace más fuerte al nivel 4 para PPO. El techo parece estar
+  en la decisión del baseline (greedy a un turno) y no en el ruido.
+
+**2. Brazo A (PPO): tarea auxiliar sin memoria**, frente a N y M de la fase 3:
+
+| Prueba | Pares | Diferencia | Cota inf. 95 % | p Holm (m = 3) | Resultado |
+|---|---|---|---|---|---|
+| TA: A > N en series contra el nivel 4 | 240 | +3,75 pts | −1,50 pts | 0,24 | no se confirma |
+| TMA: M > A en series contra el nivel 4 | 240 | +2,50 pts | −2,04 pts | 0,24 | no se confirma |
+| NA: A no inferior a N en partidas | 2400 | +1,62 pts | +0,18 pts | 0,00058 | **se confirma** |
+
+| Brazo | Series vs joint | Series vs nivel 3 | Series vs nivel 4 | Cambios (nivel 4) | Protect (nivel 4) |
+|---|---|---|---|---|---|
+| N (ni memoria ni tarea auxiliar) | 87,1 % | 77,9 % | 80,4 % | 4,1 % | 16,5 % |
+| A (tarea auxiliar) | 86,2 % | 79,6 % | 84,2 % | 4,2 % | 17,7 % |
+| M (memoria + tarea auxiliar = PPO v4) | 89,6 % | 77,5 % | 86,7 % | 2,5 % | 17,2 % |
+
+**Atribución** (descriptiva, porque TA y TMA no se confirman):
+- De los +6,25 pts de M sobre N contra el nivel 4 (§5.23), unos +3,75 pts aparecen con la tarea auxiliar sola y +2,5
+  pts más con la memoria.
+- Las dos partes van en la dirección esperada, pero ninguna sola alcanza la potencia del diseño (~6 pts).
+- La tarea auxiliar sola no empeora las partidas sueltas (NA se confirma, +1,6 pts).
+- Esto es coherente con H-M4 (§5.23): M gana también en la partida 1, donde la memoria está vacía.
+- La versión no cambia: PPO v4 sigue siendo M.
+
+**3. Brazos R / C: recompensa con vida propia** (mezcla con el nivel 4 v2):
+
+| Prueba | Pares | R − C | Cota inf. 95 % | p Holm (m = 4) | Resultado |
+|---|---|---|---|---|---|
+| TR PPO | 240 | −4,17 pts | −8,79 pts | 1 | no se confirma |
+| NR PPO | 2400 | −2,92 pts | −4,33 pts | 1 | no se confirma |
+| TR DDQN | 240 | +2,92 pts | −3,24 pts | 0,87 | no se confirma |
+| NR DDQN | 2400 | −0,92 pts | −2,98 pts | 0,96 | no se confirma |
+
+| Familia | Brazo | Protect (nivel 4) | Cambio voluntario (nivel 4) | Setup (nivel 4) |
+|---|---|---|---|---|
+| PPO | C | 16,1 % | 3,6 % | 4,3 % |
+| PPO | R | 15,5 % | 2,9 % | 6,1 % |
+| DDQN | C | 18,8 % | 6,7 % | 4,1 % |
+| DDQN | R | 18,8 % | 6,6 % | 4,4 % |
+
+**Decisión:** no se confirma en ninguna familia. **PPO v4 sigue siendo M (§5.23) y DDQN v3 sigue siendo L4 (§5.22).**
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-L4v3 | Alguna variante v3 cumple la regla | No (v3a −0,7, v3b +1,5 frente al nivel 3) |
+| H-A1 (TA) | +2 a +5 pts | +3,75, dentro de lo esperado, pero no se confirma (potencia) |
+| H-A2 (TMA) | +0 a +3, probablemente no se confirma | +2,5, no se confirma |
+| H-R1 (TR) | +0 a +3 pts | PPO −4,2; DDQN +2,9; no se confirma |
+| H-R2 (NR) | Sin pérdida | **PPO pierde** (−2,9 pts, cota −4,3); DDQN no se confirma |
+| H-R3 | Más cambios y menos Protect | **No:** cambios PPO 2,9 frente a 3,6 % y DDQN igual; Protect −0,6 / 0 pts. PPO R hace más setup (+1,8 pts) |
+
+**Lectura:**
+1. **La recompensa con vida propia no enseña a cambiar.** Castigar los PS perdidos no vuelve más valioso el cambio:
+   PPO responde con más setup y algo menos de Protect, y pierde en partidas sueltas. Queda cerrada la vía de la
+   recompensa simétrica. Para el cambio voluntario queda la liga, o un rival que castigue explícitamente al que nunca
+   cambia.
+2. **El nivel 4 no se puede endurecer con parámetros.** Tres versiones (v2, v3a, v3b) rinden lo mismo para PPO. Un
+   rival más difícil necesitaría más búsqueda (p. ej. G como rival de entrenamiento), no más lecturas.
+3. **La ganancia de PPO v4 se reparte entre la tarea auxiliar y la memoria.** La tarea auxiliar sola es segura (NA)
+   y aporta más de la mitad del efecto, descriptivamente.
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -2205,3 +2287,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-01 | Resultados de la fase 3 (§5.23): TM PPO +6,25 pts (p Holm 0,041) y NM PPO se confirman, **el brazo M es PPO v4**; DDQN no confirma TM (−5,0) ni NM, **DDQN se queda en v3**. Sonda: H-M1 se cumple en ambas familias (fila clave +15,7 / +14,5 pts de la partida 1 a las 2–3); H-M4 no se cumple en PPO (gana también en la partida 1); hábitos sin cambios. |
 | 2026-12-01 | Fase 4 pre-registrada (§4.25, pedida por el usuario antes de publicar PPO v4 / DDQN v3): nivel 4 v3 (menos azar; lecturas más rápidas y de turno 1 en la serie) con revalidación y regla de elección; brazo A (PPO, tarea auxiliar sin memoria) frente a N y M (TA, TMA, NA; Holm m = 3); brazos R / C con el término simétrico de vida (TR, NR por familia; Holm m = 4). |
 | 2026-12-01 | §4.25: fase 4 lanzada a las 09:10 (código `cab4509`), con el OK del usuario. |
+| 2026-12-02 | Resultados de la fase 4 (§5.24): nivel 4 v3 no más difícil para PPO (v3a −0,7, v3b +1,5 frente al nivel 3), R / C con el v2; brazo A: TA +3,75 y TMA +2,5 no se confirman, NA se confirma; recompensa con vida propia: TR / NR no se confirman (PPO pierde −2,9 en partidas) y no cambia los hábitos. **PPO v4 = M y DDQN v3 = L4 sin cambios.** |
