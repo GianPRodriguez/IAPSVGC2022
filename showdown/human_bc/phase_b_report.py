@@ -1,0 +1,217 @@
+"""Fase B del baseline 5 (BC): validación en vivo (protocolo §4.26, criterios 4–6 e hipótesis H-BC1).
+
+Lee los ``policy_diag --context`` de la cola ``human_bc_phase_b_queue.sh``:
+
+- ``cls_ppo_s{s}_{clase}.json``: PPO v4 contra el BC y contra el nivel 4 con equipos rivales de una sola clase
+  (clima, trick_room, tailwind) y **semillas pareadas** (misma semilla y mismo equipo por partida ``g``);
+- ``hab_{fam}_s{s}.json``: PPO v4 / DDQN v3 contra el BC, el nivel 3 y el nivel 4 con el sorteo normal de equipos;
+- ``serie_ppo_s0.json``: series BO3 contra el BC (prueba de integración de su memoria de serie).
+
+Criterios (fijados en §4.26 antes de medir):
+4. Hábitos del BC: Protect 6–14 % y cambios voluntarios 3–9 % de sus acciones, frente a PPO v4 y frente a DDQN v3
+   (desvío: el arnés no enfrenta el BC al nivel 3, que no es un agente RL; DDQN v3 lo reemplaza).
+5. Activación del plan del BC en clima / trick room / tailwind ≥ la del nivel 4 en las mismas partidas pareadas.
+6. H-BC1: PPO v4 gana menos contra el BC que contra el nivel 4 en clima y en trick room. McNemar exacto unilateral
+   pareado por (semilla, partida), α = 0,05 en cada arquetipo. Expectativa pre-registrada: ≥ 8 pts.
+
+    python -m showdown.human_bc.phase_b_report ~/iapsvgc_runs/human_bc/fase_b
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+BC = 'human_bc'
+L3 = 'greedy_joint_arq3'
+L4 = 'greedy_joint_arq4'
+NAMES = {BC: 'BC', L3: 'nivel 3', L4: 'nivel 4'}
+SEEDS = (0, 1, 2)
+PLAN_CLASSES = ('clima', 'trick_room', 'tailwind')
+TEST_CLASSES = ('clima', 'trick_room')
+PLAN_EVENT = {'clima': 'clima_activado', 'trick_room': 'trick_room_activado', 'tailwind': 'tailwind_activado',
+              'terreno': 'campo_activado'}
+PROTECT_RANGE = (6.0, 14.0)
+SWITCH_RANGE = (3.0, 9.0)
+ALPHA = 0.05
+EXPECT_PTS = 8.0
+MAX_FOE_EXC = 0.01
+
+
+def _load(p: Path) -> Optional[dict]:
+    try:
+        return json.loads(p.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def binom_upper_p(k: int, n: int) -> float:
+    """P(X ≥ k) con X ~ Bin(n, 1/2): McNemar exacto unilateral."""
+    if n <= 0:
+        return 1.0
+    return min(1.0, sum(math.comb(n, i) for i in range(k, n + 1)) / 2.0 ** n)
+
+
+def mcnemar_less(pairs: List[Tuple[int, int]]) -> Dict[str, float]:
+    """pairs = (gana contra el nivel 4, gana contra el BC). H1: gana menos contra el BC."""
+    b = sum(1 for a, c in pairs if a and not c)   # gana a L4, pierde con BC
+    c = sum(1 for a, cc in pairs if cc and not a)
+    n = len(pairs)
+    return {'n': n, 'wr_l4': 100.0 * sum(a for a, _ in pairs) / n if n else float('nan'),
+            'wr_bc': 100.0 * sum(x for _, x in pairs) / n if n else float('nan'),
+            'b': b, 'c': c, 'diff': 100.0 * (b - c) / n if n else float('nan'), 'p': binom_upper_p(b, b + c)}
+
+
+def paired(runs: Path, clase: str) -> List[Tuple[int, int]]:
+    out = []
+    for s in SEEDS:
+        d = _load(runs / f'cls_ppo_s{s}_{clase}.json') or {}
+        by = defaultdict(dict)
+        for g in d.get('partidas') or []:
+            by[g.get('g')][g.get('rival')] = int(g.get('res') == 'win')
+        out += [(v[L4], v[BC]) for _g, v in sorted(by.items(), key=lambda kv: kv[0]) if L4 in v and BC in v]
+    return out
+
+
+def plan_rate(runs: Path, clase: str, foe: str) -> Tuple[float, int]:
+    ev, n = PLAN_EVENT[clase], 0
+    act = 0
+    for s in SEEDS:
+        for g in (_load(runs / f'cls_ppo_s{s}_{clase}.json') or {}).get('partidas') or []:
+            if g.get('rival') == foe:
+                n += 1
+                act += int(((g.get('eventos') or {}).get('rival') or {}).get(ev, 0) > 0)
+    return (100.0 * act / n if n else float('nan')), n
+
+
+def habits(paths: List[Path], foe: str) -> Dict[str, float]:
+    tot: Counter = Counter()
+    n = 0
+    for p in paths:
+        for g in (_load(p) or {}).get('partidas') or []:
+            if g.get('rival') == foe:
+                n += 1
+                tot.update(((g.get('eventos') or {}).get('rival') or {}))
+    a = tot.get('acciones', 0)
+    pct = (lambda k: 100.0 * tot.get(k, 0) / a if a else float('nan'))  # noqa: E731
+    return {'partidas': n, 'acciones': a, 'protect': pct('protect'), 'cambio_voluntario': pct('cambio_voluntario')}
+
+
+def guard(paths: List[Path]) -> Dict[str, float]:
+    dec = exc = 0
+    errs: Counter = Counter()
+    for p in paths:
+        g = ((_load(p) or {}).get('rival_decisiones') or {}).get(BC) or {}
+        dec += int(g.get('decisions', 0))
+        exc += int(g.get('exceptions', 0))
+        errs.update(g.get('by_error') or {})
+    return {'decisiones': dec, 'excepciones': exc, 'tasa': exc / dec if dec else float('nan'), 'errores': dict(errs)}
+
+
+def mark(ok: bool) -> str:
+    return '✅' if ok else '❌'
+
+
+def build(runs: Path) -> Tuple[str, dict]:
+    files = sorted(runs.glob('*.json'))
+    L = ['# Fase B del baseline 5 (BC): validación en vivo (protocolo §4.26)', '',
+         'Partidas sobre `eval`, PPO v4 = M s0–s2, DDQN v3 = L4 s0–s2, nivel 4 v2. El BC muestrea a τ = 1 y usa su '
+         'vista previa con sorteo.', '']
+    res: dict = {}
+    # 0. integridad
+    gd = guard(files)
+    ok_g = gd['decisiones'] > 0 and gd['tasa'] <= MAX_FOE_EXC
+    res['integridad'] = {**gd, 'ok': ok_g}
+    ser = (_load(runs / 'serie_ppo_s0.json') or {}).get('series') or {}
+    sr = (ser.get('por_rival') or {}).get(BC) or {}
+    L += ['## 0. Integridad', '',
+          f"- Decisiones del BC: {gd['decisiones']}; excepciones: {gd['excepciones']} "
+          f"({100 * gd['tasa']:.2f} %) {mark(ok_g)} (tope {100 * MAX_FOE_EXC:.0f} %)"
+          + (f"; errores: {gd['errores']}" if gd['errores'] else '') + '.',
+          f"- Series BO3 contra el BC (memoria de serie del BC en uso): {sr.get('n_series', 0)} series; PPO v4 gana "
+          + (f"{100 * sr['wr_series']:.1f} %" if sr.get('n_series') else '—') + '.', '']
+    # 4. hábitos
+    L += ['## 4. Hábitos del BC (% de sus acciones)', '',
+          '| Frente a | Rival | Partidas | Protect | Cambios voluntarios | Banda |', '|---|---|---|---|---|---|']
+    ok4 = True
+    for fam, name in (('ppo', 'PPO v4'), ('ddqn', 'DDQN v3')):
+        paths = [p for p in files if p.name.startswith((f'hab_{fam}_', f'cls_{fam}_'))]
+        for foe in (BC, L4, L3):
+            h = habits(paths, foe)
+            if not h['partidas']:
+                continue
+            band = (PROTECT_RANGE[0] <= h['protect'] <= PROTECT_RANGE[1]
+                    and SWITCH_RANGE[0] <= h['cambio_voluntario'] <= SWITCH_RANGE[1])
+            if foe == BC:
+                ok4 = ok4 and band
+                res.setdefault('habitos', {})[fam] = {**h, 'banda': band}
+            L.append(f"| {name} | {NAMES[foe]} | {h['partidas']} | {h['protect']:.1f} % | "
+                     f"{h['cambio_voluntario']:.1f} % | {mark(band) if foe == BC else '(referencia)'} |")
+    ok4 = ok4 and bool(res.get('habitos'))
+    L += ['', f'**Criterio 4: {"cumple" if ok4 else "no cumple"}.** Referencia: personas (web) Protect ~9 %, '
+              'cambios ~6,5 %.', '']
+    # 5. planes
+    L += ['## 5. Activación del plan (% de partidas en que el rival activó el de su clase)', '',
+          '| Clase | Partidas | BC | Nivel 4 | BC ≥ nivel 4 |', '|---|---|---|---|---|']
+    ok5 = True
+    for c in PLAN_CLASSES:
+        rb, nb = plan_rate(runs, c, BC)
+        r4, _n4 = plan_rate(runs, c, L4)
+        if not nb:
+            ok5 = False
+            L.append(f'| {c} | 0 | — | — | sin datos |')
+            continue
+        ok = rb >= r4
+        ok5 = ok5 and ok
+        res.setdefault('planes', {})[c] = {'bc': rb, 'l4': r4, 'n': nb, 'ok': ok}
+        L.append(f'| {c} | {nb} | {rb:.1f} % | {r4:.1f} % | {mark(ok)} |')
+    L += ['', f'**Criterio 5: {"cumple" if ok5 else "no cumple"}.**', '']
+    # 6. H-BC1
+    L += ['## 6. H-BC1: PPO v4 contra el BC frente al nivel 4 (pares por semilla y equipo)', '',
+          '| Clase | Pares | Gana a nivel 4 | Gana al BC | Diferencia | b / c | p (unilateral) | Confirma | ≥ 8 pts |',
+          '|---|---|---|---|---|---|---|---|---|']
+    ok6, exp6 = True, True
+    for c in TEST_CLASSES + ('tailwind',):
+        m = mcnemar_less(paired(runs, c))
+        if not m['n']:
+            L.append(f'| {c} | 0 | — | — | — | — | — | sin datos | — |')
+            if c in TEST_CLASSES:
+                ok6 = False
+            continue
+        conf = m['p'] < ALPHA
+        test = c in TEST_CLASSES
+        if test:
+            ok6 = ok6 and conf
+            exp6 = exp6 and m['diff'] >= EXPECT_PTS
+            res.setdefault('h_bc1', {})[c] = {**m, 'confirma': conf}
+        L.append(f"| {c}{'' if test else ' (descriptivo)'} | {m['n']} | {m['wr_l4']:.1f} % | {m['wr_bc']:.1f} % | "
+                 f"{m['diff']:+.1f} pts | {m['b']} / {m['c']} | {m['p']:.4f} | "
+                 f"{mark(conf) if test else '—'} | {mark(m['diff'] >= EXPECT_PTS) if test else '—'} |")
+    L += ['', f'**Criterio 6 (H-BC1, α = 0,05 por arquetipo): {"se confirma" if ok6 else "no se confirma"}.** '
+              f'Expectativa de ≥ 8 pts: {"se cumple" if exp6 else "no se cumple"}.', '']
+    allok = ok_g and ok4 and ok5 and ok6
+    res.update({'criterio_4': ok4, 'criterio_5': ok5, 'criterio_6': ok6, 'expectativa_8': exp6, 'pasa_b': allok})
+    L += ['## Conclusión', '',
+          f"- Fase B: **{'pasa' if allok else 'no pasa'}** (integridad {mark(ok_g)}, hábitos {mark(ok4)}, planes "
+          f"{mark(ok5)}, H-BC1 {mark(ok6)}).",
+          '- Si pasa A y B, el BC entra como baseline 5 en la mezcla de entrenamiento (fase pre-registrada aparte) y '
+          'como rival de la métrica secundaria por arquetipo (§4.26).']
+    return '\n'.join(L) + '\n', res
+
+
+def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    runs = Path(argv[0]).expanduser()
+    txt, res = build(runs)
+    (runs / 'fase_b_report.md').write_text(txt, encoding='utf-8')
+    (runs / 'fase_b_result.json').write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8')
+    print(txt)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

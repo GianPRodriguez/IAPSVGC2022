@@ -40,7 +40,8 @@ import numpy as np
 FOES = ('random', 'greedy_solo', 'greedy_joint', 'expectimax_bayesian')
 # Rivales opcionales (solo con --foes; van al final para no cambiar las semillas de los anteriores):
 # greedy_joint_arq = arquetipo nivel 2; ppo_v1 = PPO v1 congelado en espejo (PPO_FOE_CHECKPOINTS).
-EXTRA_FOES = ('greedy_joint_arq', 'ppo_v1', 'greedy_joint_arq3', 'greedy_joint_arq4')  # al final: no cambia las semillas de los demás
+EXTRA_FOES = ('greedy_joint_arq', 'ppo_v1', 'greedy_joint_arq3', 'greedy_joint_arq4',
+              'human_bc')  # al final: no cambia las semillas de los demás (human_bc = baseline 5, §4.26)
 _PROTECT = {'protect', 'detect', 'spikyshield', 'banefulbunker', 'kingsshield', 'silktrap',
             'obstruct', 'burningbulwark', 'wideguard', 'quickguard', 'maxguard'}
 
@@ -82,7 +83,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         preview_checkpoint: str = '', agent_kind: str = 'ddqn', context: bool = False,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
-        foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False) -> Dict[str, object]:
+        foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
+        foe_class: str = '', paired: bool = False) -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
@@ -131,6 +133,20 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     if sample:  # P1: política estocástica reproducible
         import torch
         torch.manual_seed(int(seed))
+    # Fase B del BC (§4.26): equipo rival fijo por arquetipo (la partida g usa el equipo g mód n de esa clase del
+    # grupo actual) y, con ``paired``, la misma semilla para todos los rivales: pares (semilla, equipo) para McNemar.
+    class_teams = []
+    if foe_class:
+        from showdown.inference_sim.team_factory import active_teams
+        from showdown.inference_sim.team_split import team_key
+        from showdown.rl.foe_pool import _plan_class
+        from showdown.rl.pokeenv_backend import rl_team_split
+        class_teams = sorted((tm for tm in active_teams(rl_team_split()) if _plan_class(tm) == foe_class),
+                             key=team_key)
+        if not class_teams:
+            raise ValueError(f'--foe-class {foe_class!r}: sin equipos de esa clase en {rl_team_split()}')
+        print(f'[diag] rival con equipos de clase {foe_class}: {len(class_teams)}', flush=True)
+    foe_guard: Dict[str, Dict] = {}
     for fi, foe in enumerate(FOES + EXTRA_FOES):
         if foe not in foes:
             continue
@@ -150,8 +166,10 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     continue
                 if series and k == 0 and backend._series.records and not backend._series.decided:
                     backend._series_broken = True  # la serie anterior quedó cortada: se empieza otra
+                if class_teams:
+                    backend._opp_team_arg = class_teams[g % len(class_teams)]
                 # Sin --series, las mismas semillas de siempre (reproducibilidad de evaluaciones anteriores).
-                env.reset(seed=int(seed) + 300_000 + fi * 10_000 + ((g * 3 + k) if series else g))
+                env.reset(seed=int(seed) + 300_000 + (0 if paired else fi * 10_000) + ((g * 3 + k) if series else g))
                 info = {}
                 game_div = False
                 for step_i in range(80):
@@ -225,8 +243,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     div[foe]['partidas'] += 1
                     div[foe]['partidas_con_alguna_distinta'] += int(game_div)
                 fs = env.backend.foe_state_episode() if hasattr(env.backend, 'foe_state_episode') else None
-                rec = {'rival': foe, 'equipo': getattr(env.backend, 'last_foe_team', None), 'res': res,
-                       **({'foe_state': fs} if fs else {})}
+                rec = {'rival': foe, 'equipo': getattr(env.backend, 'last_foe_team', None), 'res': res, 'g': g,
+                       **({'foe_state': fs} if fs else {}), **({'clase': foe_class} if foe_class else {})}
                 if our_team is None:
                     rec['nuestro_equipo'] = getattr(env.backend, 'last_our_team', None)
                 pp = getattr(env.backend, '_preview_policy', None)
@@ -246,6 +264,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         rec['preview_vio'] = list(pp.last_foe_keep)
                 games_log.append(rec)
         finally:
+            ds = getattr(getattr(backend, '_foe', None), 'decision_stats', None)
+            if ds is not None:  # rivales con red (ppo_v1, human_bc): excepciones en sus decisiones
+                foe_guard[foe] = ds.as_dict()
             env.close()
         if series:
             series_out[foe] = series_by_foe[foe].flush()
@@ -271,6 +292,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         'mascara_protect': bool(getattr(agent.cfg, 'mask_protect_streak', False))}
                        if series else None),
             'total': dict(total),
+            'clase_rival': foe_class or None, 'semillas_pareadas': bool(paired),
+            'rival_decisiones': foe_guard,
             **({'aux': probe.summary()} if probe is not None else {}),
             **({'contexto': {c: dict(v) for c, v in ctx_counts.items()}} if context else {})}
 
@@ -330,13 +353,15 @@ def main(argv=None) -> int:
                     help='desglose por plan del rival y usos de movimientos clave (§12)')
     ap.add_argument('--aux', action='store_true',
                     help='fase 3 (§4.24, H-M1): acierto de la cabeza auxiliar por partida de la serie y momento')
+    ap.add_argument('--foe-class', default='', help='equipos rivales de una sola clase de arquetipo (fase B del BC)')
+    ap.add_argument('--paired', action='store_true', help='misma semilla por partida para todos los rivales')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
               agent_team=args.agent_team, preview_checkpoint=args.preview_checkpoint,
               agent_kind=args.agent, context=args.context, sample=args.sample, temperature=args.temperature,
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
-              mask_protect=args.mask_protect, aux=bool(args.aux))
+              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, paired=bool(args.paired))
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
     print(format_table(rep))

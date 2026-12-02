@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.4** (en construcción) |
+| **Versión** | **0.5** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -198,6 +198,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.5** | 2026-12-02 | Fase B en vivo encolada (`human_bc_phase_b_queue.sh` tras `PREVIEW_DONE`; informe `phase_b_report.py`; `policy_diag --foe-class --paired` para pares por semilla y equipo; registra excepciones del rival). Diseño en el protocolo §4.26 |
 | **0.4** | 2026-12-02 | Vista previa del BC (`preview_bc.py`: red de la vista previa de PPO, etiqueta por conjunto, variantes `cero` / `v21b`, selección por NLL de validación) y rival vivo `human_bc` (`foe.py`: muestreo a τ = 1, equipos humanos legales con probabilidad 0,5 solo en entrenamiento, memoria de serie propia, CPU); cola `human_bc_preview_queue.sh` tras `BC_DONE` |
 | **0.3** | 2026-12-02 | Entrenamiento (`train_bc.py`): actor de PPO, pérdida por conjunto, pesos (rating, tope 3 % por jugador, balance de arquetipos), 4 variantes y selección por NLL de validación (`bc_report.py`); cola `human_bc_train_queue.sh`; pre-registro en el protocolo §4.26. Sin etiqueta de arquetipo en la entrada (ver §4.26, limitaciones) |
 | **0.2** | 2026-12-02 | Conversor implementado y validado con datos reales (legalidad de etiquetas 99,9 / 100 %, obs de PPO v4 con calculadora real), etiquetas por conjunto, cola descarga → auditoría → bots → conversión |

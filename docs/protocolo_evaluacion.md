@@ -1242,6 +1242,22 @@ las acciones ilegales). Se pre-registra aquí y se lanza con el OK del usuario:
    trick room. McNemar pareado por semilla de partida y equipo, unilateral, α = 0,05, 400 partidas por arquetipo (clima,
    trick room).
 
+**Diseño concreto de la fase B** (fijado el 02-12-2026, antes de medir; cola `human_bc_phase_b_queue.sh`, informe
+`showdown/human_bc/phase_b_report.py`). El usuario autorizó encolarla ese día.
+- **Grupo y versiones:** `eval`, PPO v4 = M s0–s2, DDQN v3 = L4 s0–s2, nivel 4 v2 (la versión oficial tras §5.24),
+  partidas sueltas con `--context`. El BC usa su vista previa con sorteo y solo equipos del pool (los humanos van
+  solo en entrenamiento).
+- **Criterio 6 (H-BC1):** por arquetipo (clima, trick room) y semilla de PPO v4, 134 partidas contra el BC y 134
+  contra el nivel 4, con la **misma semilla y el mismo equipo rival** en la partida g (`policy_diag --foe-class
+  --paired`). Son 402 pares por arquetipo, porque eval tiene 13 equipos de clima y 10 de trick room. McNemar exacto
+  unilateral, α = 0,05 en cada arquetipo. Tailwind se mide igual, como dato descriptivo.
+- **Criterio 5:** activación del plan del rival en esas mismas partidas pareadas (clima, trick room, tailwind).
+- **Criterio 4:** hábitos del BC sobre todas sus partidas frente a PPO v4, y además 100 partidas con el sorteo
+  normal por semilla. **Desvío:** el arnés solo enfrenta rivales a un agente RL, así que «frente al nivel 3» se
+  reemplaza por «frente a DDQN v3». La banda se exige en los dos.
+- **Integridad:** excepciones en las decisiones del BC < 1 %. También se juegan 20 series BO3 contra el BC, para
+  comprobar que su memoria de serie funciona en vivo (descriptivo).
+
 **Hipótesis:**
 
 | Id | Hipótesis | Expectativa |
@@ -2366,3 +2382,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-01 | §4.25: fase 4 lanzada a las 09:10 (código `cab4509`), con el OK del usuario. |
 | 2026-12-02 | Resultados de la fase 4 (§5.24): nivel 4 v3 no más difícil para PPO (v3a −0,7, v3b +1,5 frente al nivel 3), R / C con el v2; brazo A: TA +3,75 y TMA +2,5 no se confirman, NA se confirma; recompensa con vida propia: TR / NR no se confirman (PPO pierde −2,9 en partidas) y no cambia los hábitos. **PPO v4 = M y DDQN v3 = L4 sin cambios.** |
 | 2026-12-02 | Baseline 5 (BC, imitador humano) pre-registrado (§4.26): 4 variantes (desde cero o desde PPO v4, con todas las decisiones o con la mitad superior por rating) y selección por NLL de validación; fase A fuera de línea (azar, PPO v4, por arquetipo) y fase B en vivo (hábitos, planes, H-BC1: PPO v4 contra el BC frente al nivel 4 en clima / trick room). |
+| 2026-12-02 | Diseño concreto de la fase B del BC (§4.26), antes de medir: pares por semilla y equipo por arquetipo (402 por clase, PPO v4 s0–s2), hábitos frente a PPO v4 y DDQN v3 (desvío: DDQN v3 en lugar del nivel 3), integridad < 1 % de excepciones del BC y 20 series BO3 de integración; encolada con autorización del usuario. |
