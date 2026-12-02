@@ -221,3 +221,89 @@ def summarize(ctx_counts: Dict[str, Dict[str, int]]) -> List[str]:
               if at and ctx == 'rival_redireccion' else '—')
         L.append(f'| {ctx} | {n} | ' + ' | '.join(cells) + f' | {tr} | {rd} |')
     return L
+
+
+# --------------------------------------------------------------------------- oportunidades de Trick Room (§4.28)
+
+
+def _sheet_setters(messages: Iterable[list], side: str) -> Optional[Set[str]]:
+    """Apodos / especies del lado con Trick Room en su hoja (``|showteam|``); None si no hay hoja."""
+    from showdown.human_bc.audit import parse_showteam
+    for m in messages:
+        if len(m) > 2 and m[1] == 'showteam' and m[2] == side:
+            _s, mons = parse_showteam('|'.join(m))
+            out: Set[str] = set()
+            for mon in mons:
+                if any(_id(x) == 'trickroom' for x in mon.get('moves') or []):
+                    out.add(_id(mon.get('name')))
+                    out.add(_id(mon.get('species')))
+            return out
+    return None
+
+
+def tr_opportunities(messages: Iterable[list], side: str) -> Dict[str, int]:
+    """Turnos en que ``side`` **pudo** poner Trick Room y si lo intentó (protocolo crudo de Showdown).
+
+    Oportunidad = al empezar el turno (``|turn|N``) Trick Room no está activo (de nadie) y el lado tiene en el campo
+    al menos un Pokémon con Trick Room en su hoja. Intento = en ese turno uno de esos Pokémon usa Trick Room (no
+    cuenta un uso ``[from]``). ``no_pudo`` = oportunidades sin intento en que todos los que lo tienen recibieron
+    ``|cant|`` (retroceso, sueño, Taunt, ...). Misma función para las repeticiones humanas y para nuestras partidas.
+    """
+    msgs = [m for m in messages if len(m) > 1]
+    setters = _sheet_setters(msgs, side)
+    out = Counter()
+    if setters is None:
+        out['sin_hoja'] = 1
+        return dict(out)
+    active: Dict[str, str] = {}   # 'p2a' → id del apodo / especie
+    tr_on = False
+    turn = 0
+    seg = None  # estado del turno en curso: (setters activos, intentó, cant)
+
+    def close():
+        if seg is None:
+            return
+        ids, tried, cant = seg
+        out['oportunidades'] += 1
+        out['intentos'] += int(tried)
+        if turn == 1:
+            out['oportunidades_t1'] += 1
+            out['intentos_t1'] += int(tried)
+        if not tried and cant >= ids:  # todos los que lo tienen quedaron sin actuar
+            out['no_pudo'] += 1
+
+    def is_setter(pos_id: str) -> bool:
+        return pos_id in setters
+
+    for m in msgs:
+        kind = m[1]
+        if kind == 'turn':
+            close()
+            turn = int(m[2]) if len(m) > 2 and str(m[2]).isdigit() else turn + 1
+            ids = {p for p, v in active.items() if is_setter(v)}
+            seg = [ids, False, set()] if ids and not tr_on else None
+            continue
+        if len(m) < 3:
+            continue
+        pos = str(m[2])[:3]
+        if kind in ('switch', 'drag', 'replace') and pos[:2] == side:
+            nick = str(m[2]).split(':', 1)[1] if ':' in str(m[2]) else ''
+            sp = str(m[3]).split(',')[0] if len(m) > 3 else ''
+            active[pos] = _id(nick) if _id(nick) in setters else _id(sp)
+        elif kind == 'faint' and pos[:2] == side:
+            active.pop(pos, None)
+        elif kind == 'move' and len(m) > 3 and _id(m[3]) == 'trickroom' and pos[:2] == side \
+                and not any(str(p).startswith('[from]') for p in m[4:]):
+            if seg is not None and pos in seg[0]:
+                seg[1] = True
+        elif kind == 'cant' and pos[:2] == side and seg is not None and pos in seg[0]:
+            seg[2].add(pos)
+        elif kind == '-fieldstart' and 'trickroom' in _id(m[2]):
+            tr_on = True
+        elif kind == '-fieldend' and 'trickroom' in _id(m[2]):
+            tr_on = False
+    close()
+    if out['oportunidades']:
+        out['partidas_con_oportunidad'] = 1
+        out['partidas_con_intento'] = int(out['intentos'] > 0)
+    return dict(out)

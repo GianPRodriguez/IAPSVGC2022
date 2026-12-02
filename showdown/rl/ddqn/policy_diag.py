@@ -254,6 +254,12 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     rec['formacion_determinista'] = ''.join(str(x) for x in pp.last_greedy_order)
                 if context:
                     rec['eventos'] = CD.count_events(env.backend._battle)
+                    _b = env.backend._battle
+                    _me = getattr(_b, 'player_role', None) or 'p1'
+                    _msgs = list(getattr(_b, '_replay_data', None) or [])
+                    rec['tr_oportunidades'] = {  # §4.28: turnos en que cada lado pudo poner Trick Room
+                        'nuestro': CD.tr_opportunities(_msgs, _me),
+                        'rival': CD.tr_opportunities(_msgs, 'p2' if _me == 'p1' else 'p1')}
                 if probe is not None:
                     rec['aux'] = probe.end_game(env.backend._battle, (ser or {}).get('partida', k + 1) if series else 1,
                                                 foe)
