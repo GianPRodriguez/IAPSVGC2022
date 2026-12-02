@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.1.2** (en construcción) |
+| **Versión** | **0.1.3** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -23,7 +23,7 @@ de repeticiones públicas de Showdown del formato Reg M-C.
 | Decisión | Valor |
 |---|---|
 | Formatos y rating | BO3 `gen9championsvgc2026regmcbo3` con rating ≥ 1300; BO1 `gen9championsvgc2026regmc` con rating ≥ 1500 (se guarda el rating para comparar después ≥ 1500 con ≥ 1600 sin volver a descargar) |
-| Volumen medido | ~6 900 **series** BO3 (~16 000 partidas) + ~15 400 BO1 ≈ 31 000 partidas en el periodo recorrido; el archivo sigue hacia atrás |
+| Volumen | BO3: 8 167 series con rating ≥ 1300 en todo el archivo (136 323 repeticiones); se baja la mitad superior (≥ 1357, 4 091 series, ~9 900 partidas). BO1: cortado por el usuario (87 % sin hoja abierta), 55 partidas |
 | Hoja abierta | Obligatoria: deben venir los dos `\|showteam\|`; si falta uno, la partida se descarta |
 | Stat points | La hoja no trae EVs / IVs. Se usa un **reparto estándar por set** (de nuestro pool o, si no está, el más común), marcado como aproximación |
 | Perspectivas | Las dos, con peso por rating del jugador |
@@ -51,6 +51,28 @@ de repeticiones públicas de Showdown del formato Reg M-C.
   no conviene invertir mucho tiempo en Reg M-C.
 - La sal es una sola para BO1 y BO3, así que un jugador tiene el mismo id en los dos formatos y la división por
   jugador vale entre formatos.
+
+### 2.1 Auditoría de prueba (02-12-2026, 2 049 partidas BO3 descargadas a esa hora)
+
+| Medida | Valor |
+|---|---|
+| Rating de la serie | mín. 1452 / mediana 1488 / p90 1564 (las primeras bajadas son las de rating más alto) |
+| Turnos | mediana 7, p10 4; 2,2 % con menos de 3 turnos |
+| Fin | 21,7 % por abandono, 0,2 % por tiempo |
+| Series | 850; el 98,1 % tiene la partida 1; partidas por serie: 1 → 20, 2 → 461, 3 → 369 |
+| Jugadores anónimos | 242. El más frecuente está en el 10,8 % de las apariciones y los 6 primeros suman ~35 %. Uno de los 12 primeros se declara bot en el nombre (2,5 %) |
+| Arquetipos (equipo-partida) | tailwind 42,5 %, clima 25,3 %, terreno 12,2 %, trick room 11,2 %, sin plan 8,9 % |
+| Vocabulario | 62,7 % de las partidas tienen los dos equipos dentro del vocabulario de la vista previa. Lo que queda fuera es sobre todo habilidades (Trace, Snow Cloak, Weak Armor, Solar Power…) y algunas especies o Megas (Ceruledge, Dragapult, Talonflame, Scizorite…) |
+| Legalidad Reg M-C | 464 de 465 equipos únicos son legales (99,8 %) |
+
+**Propuestas derivadas** (pendientes del OK del usuario):
+1. **Fuera de vocabulario:** no descartar esas partidas, porque se perdería el 37 %. La observación ya mapea lo
+   desconocido al índice 0 y conserva del dex los tipos, las estadísticas y los movimientos. Solo se descarta si
+   un token no existe en el dex. Esto cambia la decisión técnica «descartar fuera de vocabulario» de §3.
+2. **Bots:** se descarta solo la perspectiva del jugador marcado como bot (`bots.json`); la del humano que jugó
+   contra él se conserva.
+3. **Concentración:** se limita el peso de cada jugador en el entrenamiento (por ejemplo, ningún jugador por encima
+   del 3 % del peso total), para que el BC no imite a unas pocas personas.
 
 ## 3. Conversor (pendiente)
 
@@ -81,6 +103,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.1.3** | 2026-12-02 | BO1: el 87 % de las repeticiones no trae la hoja abierta (217 de 250); el usuario corta la descarga BO1 (quedan 55 partidas). La fuente es BO3: mitad superior, corte de rating 1357, 4 091 series, ~9 900 partidas, 100 % con hoja abierta. Auditoría de prueba (2 049 partidas BO3) y cola `human_bc_queue.sh` (auditoría y marca de bots al terminar la descarga). Hallazgos y propuestas en §2.1 |
 | **0.1.2** | 2026-12-02 | Decisión del usuario: se baja solo la **mitad superior por rating** de las elegibles de cada formato (`--top-frac 0.5`: series BO3 con rating ≥ 1300 y partidas BO1 con rating ≥ 1500), en orden de rating descendente, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D. El corte efectivo se registra en `collect_summary.json` |
 | **0.1.1** | 2026-12-02 | En BO3 el índice solo trae rating en la partida decisiva: el recolector indexa todo con un hash anónimo de la pareja y baja las partidas previas de cada serie con rating ≥ 1300 (id de serie comprobado). Sal compartida entre BO1 y BO3. Descarga completa lanzada en el servidor |
 | **0.1** | 2026-12-02 | Decisiones del usuario (umbrales, hoja abierta, vista previa imitada, reparto estándar de stat points, equipos pool + humanos, rival de evaluación, las dos perspectivas con peso por rating, nombre BC) y recolector anonimizado reanudable con tests |
