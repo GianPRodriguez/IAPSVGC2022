@@ -14,7 +14,8 @@ echo "[$(date '+%F %T')] cola BC en $(git rev-parse --short HEAD); esperando COL
 until [ -f "$D/COLLECT_DONE" ]; do sleep 120; done
 echo "[$(date '+%F %T')] auditoría" >> "$LOG"
 if python -m showdown.human_bc.audit --out "$D/audit" "$D/bo3" "$D/bo1" > "$D/audit.log" 2>&1; then
-  echo "[$(date '+%F %T')] auditoría ok" >> "$LOG"
+  echo "[$(date '+%F %T')] auditoría ok; marca de bots" >> "$LOG"
+  python -m showdown.human_bc.bots --out "$D/audit" "$D/bo3" "$D/bo1" >> "$D/audit.log" 2>&1     || echo "[$(date '+%F %T')] marca de bots FALLÓ (ver audit.log)" >> "$LOG"
   touch "$D/AUDIT_DONE"
 else
   echo "[$(date '+%F %T')] auditoría FALLÓ (ver audit.log)" >> "$LOG"

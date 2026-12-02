@@ -19,6 +19,7 @@ import argparse
 import gzip
 import json
 import os
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -75,7 +76,8 @@ def brought_and_leads(log: str) -> Dict[str, Tuple[List[str], List[str]]]:
         elif started and t in ('switch', 'drag', 'replace'):
             p = ln.split('|')
             side = p[2][:2]
-            sp = toid(p[3].split(',')[0])
+            # Una Mega vuelve a entrar como «Charizard-Mega-Y»: se cuenta como su forma base.
+            sp = toid(re.sub(r'-Mega(-[XYZ])?$', '', p[3].split(',')[0], flags=re.IGNORECASE))
             if sp not in seen[side]:
                 seen[side].append(sp)
             if not turn_seen and sp not in leads[side]:

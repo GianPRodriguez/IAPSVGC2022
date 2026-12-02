@@ -66,3 +66,10 @@ def test_auditoria_tolera_archivo_en_escritura(tmp_path):
     (d / 'replays.jsonl.gz').write_bytes(raw[:-10])
     txt = A.audit([d], tmp_path / 'out', validate=False)
     assert '| BO1 |' in txt
+
+
+def test_mega_cuenta_como_base():
+    log = '\n'.join(['|start', '|switch|p1a: Charizard|Charizard, L50, F|100/100', '|turn|1',
+                     '|switch|p1a: Garchomp|Garchomp, L50|100/100', '|turn|2',
+                     '|switch|p1a: Charizard|Charizard-Mega-Y, L50, F|50/100', '|turn|3'])
+    assert A.brought_and_leads(log)['p1'][0] == ['charizard', 'garchomp']
