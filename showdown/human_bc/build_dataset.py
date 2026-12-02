@@ -66,6 +66,8 @@ def convert_unit(args) -> dict:
     from showdown.human_bc.audit import plan_class, teams_of
     out = {'obs': [], 'm0': [], 'm1': [], 'y0': [], 'y1': [], 'meta': [], 'preview': [], 'stats': Counter()}
     st = out['stats']
+    from showdown.rl.observation import calc_stats
+    calc0 = calc_stats()
     for gi, rec in enumerate(games):
         st['partidas'] += 1
         if (rec.get('turnos') or 0) < 3:
@@ -112,6 +114,8 @@ def convert_unit(args) -> dict:
             if pv:
                 out['preview'].append({**pv, 'jugador': pid, 'rating': rating, 'split': sp, 'clase': cls,
                                        'partida': rec.get('partida') or 0, 'id': rec['id']})
+    for k, v in calc_stats().items():
+        st['calc:' + k] += int(v) - int(calc0.get(k, 0))
     return out
 
 
@@ -152,6 +156,10 @@ def report(stats: Counter, out: Path, n_shards: int, secs: float, obs_dim: int) 
     for k, v in sorted(stats.items()):
         if k.startswith('etiqueta:'):
             L.append(f'| {k[9:]} | {v} |')
+    calc = {k[5:]: v for k, v in stats.items() if k.startswith('calc:')}
+    L += ['', '## Calculadora de daño en la observación', '',
+          '- ' + (', '.join(f'{k}: {v}' for k, v in sorted(calc.items())) or 'sin datos')
+          + ' (con la corrección de habilidades, el daño debe salir de la calculadora real, como en PPO v4).']
     errs = {k: v for k, v in stats.items() if k.startswith(('error', 'evento_error'))}
     L += ['', '## Errores', ''] + ([f'- {k}: {v}' for k, v in sorted(errs.items(), key=lambda kv: -kv[1])[:30]]
                                    or ['- ninguno'])
