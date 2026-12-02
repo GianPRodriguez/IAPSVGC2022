@@ -12,6 +12,12 @@
 set -u
 RUNS="${HUMAN_BC_RUNS:-$HOME/iapsvgc_runs/human_bc}"
 OUT=${OUT:-$RUNS/fase_b}
+# Reutilizable para la variante elegida (§4.27): BC_TAU (0 = determinista), BC_PREVIEW_MODE (bc / bc_greedy / arq),
+# MARK (marca final), WAIT (marcas a esperar), REPORT_COPY (copia del informe) y LABEL (título del informe).
+MARK=${MARK:-$RUNS/PHASEB_DONE}
+WAIT=${WAIT:-"$RUNS/PREVIEW_DONE $RUNS/CLASS_DONE"}
+REPORT_COPY=${REPORT_COPY:-$RUNS/fase_b_report.md}
+LABEL=${LABEL:-}
 JOBS=${JOBS:-6}
 CACHE_GB=${CACHE_GB:-180}
 MEM=${MEM:-$HOME/iapsvgc_runs/mem}
@@ -29,7 +35,8 @@ unset PS_RL_STRICT RL_MASK_ALLY_DAMAGE RL_SYM_AUG RL_HOLDOUT_VAL RL_TRAIN_SUBSET
   PS_JOINT_ARCHETYPE PPO_FOE_CHECKPOINTS PPO_FOE_PREVIEW RL_OBS_ABILITIES RL_OBS_CALC PREVIEW_SAMPLE PREVIEW_TEMPERATURE \
   PS_TEAM_SPLIT RL_OBS_SERIES_MEMORY RL_MASK_PROTECT_STREAK RL_SERIES_BO3 PREVIEW_SERIES_CONDITION PREVIEW_KIND \
   RL_PREVIEW_SEARCH L4_STATS_FILE RL_ARQ4_WEIGHTS RL_AUX_TARGETS RL_REWARD_HP_SELF L4_VERSION L4_V3_READS \
-  HUMAN_BC_TEMPERATURE HUMAN_BC_HUMAN_TEAMS
+  HUMAN_BC_HUMAN_TEAMS
+export HUMAN_BC_TEMPERATURE="${BC_TAU:-1.0}" HUMAN_BC_PREVIEW_MODE="${BC_PREVIEW_MODE:-bc}"
 export HUMAN_BC_CHECKPOINT="$RUNS/elegido/bc.pt" HUMAN_BC_PREVIEW="$RUNS/preview/elegido/preview_bc.pt"
 export DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite"
 log() { echo "$(date '+%F %T') $*" >> "$OUT/queue.log"; }
@@ -43,14 +50,15 @@ cache_guard() {
     rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm; log "caché de ${gb} GB borrada"
   fi
 }
-log "fase B en $(git rev-parse --short HEAD); esperando PREVIEW_DONE y CLASS_DONE"
-until [ -f "$RUNS/PREVIEW_DONE" ] && [ -f "$RUNS/CLASS_DONE" ]; do sleep 120; done
-[ -f "$HUMAN_BC_CHECKPOINT" ] || { log "ERROR: falta $HUMAN_BC_CHECKPOINT"; touch "$RUNS/PHASEB_DONE"; exit 1; }
+log "fase B en $(git rev-parse --short HEAD) (τ=$HUMAN_BC_TEMPERATURE, vista previa $HUMAN_BC_PREVIEW_MODE); esperando $WAIT"
+all_there() { local f; for f in $WAIT; do [ -f "$f" ] || return 1; done; }
+until all_there; do sleep 120; done
+[ -f "$HUMAN_BC_CHECKPOINT" ] || { log "ERROR: falta $HUMAN_BC_CHECKPOINT"; touch "$MARK"; exit 1; }
 [ -f "$HUMAN_BC_PREVIEW" ] || { log "aviso: falta la vista previa del BC; usa la de PPO con sorteo"; unset HUMAN_BC_PREVIEW; }
 OMP_NUM_THREADS=4 python -m pytest -q -p no:cacheprovider tests/test_human_bc_foe.py tests/test_human_bc_phase_b.py tests/test_human_bc_train.py \
   > "$OUT/tests.txt" 2>&1
 rc=$?; log "tests rc=$rc ($(tail -1 "$OUT/tests.txt"))"
-[ $rc = 0 ] || { log "ERROR: tests fallan; se detiene"; touch "$RUNS/PHASEB_DONE"; exit 1; }
+[ $rc = 0 ] || { log "ERROR: tests fallan; se detiene"; touch "$MARK"; exit 1; }
 
 declare -A PORT_PID
 free_port() {
@@ -90,8 +98,8 @@ for s in 0 1 2; do
 done
 wait
 cache_guard
-python -m showdown.human_bc.phase_b_report "$OUT" > "$OUT/report.log" 2>&1 \
+python -m showdown.human_bc.phase_b_report "$OUT" "$LABEL" > "$OUT/report.log" 2>&1 \
   && log "informe ok: $(grep -o 'Fase B: \*\*[^*]*' "$OUT/fase_b_report.md")" || log "informe FALLÓ"
-cp "$OUT/fase_b_report.md" "$RUNS/fase_b_report.md" 2>/dev/null
-touch "$RUNS/PHASEB_DONE"
-log "PHASEB_DONE"
+cp "$OUT/fase_b_report.md" "$REPORT_COPY" 2>/dev/null
+touch "$MARK"
+log "$(basename "$MARK")"

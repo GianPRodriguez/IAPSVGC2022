@@ -1288,6 +1288,56 @@ aparte) y como rival de la métrica secundaria fija por arquetipo.
   variantes, desde cero o desde la vista previa de PPO v4 (`v21b`), y se elige con la misma regla: menor NLL de
   validación. Precisión fijada el 02-12-2026, antes de medir. Es descriptiva y no entra en los criterios 1–3.
 
+### 4.27 Variantes del BC: temperatura y vista previa, fijada el 02-12-2026 antes de medir
+
+Pedido por el usuario tras §5.25: el BC pasó la fase A pero no la B. Es la vía que más podría ayudar a que el agente no
+pierda contra personas que juegan arquetipos.
+
+**Diagnóstico de §5.25:**
+- **Muestreo a τ = 1:** elige jugadas poco probables, cambia de más (10,7 %) y pierde fuerza.
+- **Vista previa débil** (top-1 de formación 5,6 %): no abre con quien pone el plan; activa trick room en el 29 % de
+  las partidas, frente al 56 % del nivel 4.
+
+**Variantes** (mismo BC elegido `cero_todo`, sin reentrenar): 12 combinaciones de la temperatura del combate y la
+vista previa.
+- **Temperatura del combate:** τ ∈ {1,0; 0,5; 0,3; 0}. τ = 0 es determinista: juega la acción más probable.
+- **Vista previa:**
+  - `bc`: la cabeza del BC con sorteo, como en §5.25;
+  - `bc_greedy`: la formación más probable de esa cabeza;
+  - `arq`: la regla de arquetipos del nivel 3, que abre con quien pone el plan y con quien lo aprovecha.
+
+**1. Selección en `val`** (no confirmatoria; cola `human_bc_variant_queue.sh`, script `variant_select.py`):
+- **Partidas:** PPO v4 s0–s2 contra cada variante y contra el nivel 4 como referencia. Equipos rivales de clima,
+  trick room y tailwind de `val` (4, 4 y 15 equipos), con semillas pareadas. Son 60 partidas por clase y semilla:
+  540 por variante.
+- **Regla de elección:**
+  1. Son elegibles las variantes con los hábitos del BC dentro de la banda: Protect 6–14 % y cambios voluntarios
+     3–9 % de sus acciones.
+  2. Entre las elegibles se elige la que deja a PPO v4 con **menor tasa de victorias en clima + trick room**. Si dos
+     quedan a menos de 1 pt, gana la de mayor activación media del plan.
+  3. Si ninguna es elegible, se elige la más cercana a la banda; el desempate es por menor tasa de victorias.
+
+**2. Confirmación en `eval`:** la variante elegida repite la fase B de §4.26, con los criterios 4–6, H-BC1 y la
+integridad, y el mismo diseño: 402 pares por arquetipo, PPO v4 s0–s2 y nivel 4 v2. El resultado se guarda en
+`fase_b_v2`. La fase A no se repite, porque la red es la misma.
+
+**Si pasa:** la variante entra como baseline 5. Su uso en la mezcla de entrenamiento de PPO / DDQN se pre-registra
+aparte. **Si no pasa:** queda registrado. Las vías siguientes son más datos (la otra mitad de Reg M-C, o Reg M-D) o
+usar el BC como prior de política de un rival con búsqueda.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-V1 | Alguna variante con τ < 1 entra en la banda de hábitos | ~65 % |
+| H-V2 | Con la vista previa `arq`, el BC activa trick room en `val` al menos tanto como el nivel 4 | ~60 % |
+| H-V3 | Bajar τ hace al BC más difícil: la mejor variante con τ < 1 deja a PPO v4 ≥ 5 pts por debajo de `t10_bc` en clima + trick room | ~60 % |
+| H-V4 | La variante elegida pasa la fase B en `eval`, incluida H-BC1 | ~25 % (en §5.25 PPO v4 le ganaba 87–90 %) |
+
+**Limitaciones:**
+- `val` tiene pocos equipos de clima y de trick room (4 y 4); por eso la confirmación se hace en `eval`.
+- Con τ = 0 el BC es determinista y pierde la variedad humana. La regla no lo excluye, pero los hábitos lo acotan.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2481,3 +2531,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Diseño concreto de la fase B del BC (§4.26), antes de medir: pares por semilla y equipo por arquetipo (402 por clase, PPO v4 s0–s2), hábitos frente a PPO v4 y DDQN v3 (desvío: DDQN v3 en lugar del nivel 3), integridad < 1 % de excepciones del BC y 20 series BO3 de integración; encolada con autorización del usuario. |
 | 2026-12-02 | Encoladas, antes de medir: copias del BC por arquetipo para el criterio 3 (§4.26: arranque del BC elegido y fase A repetida para la copia; solo se usan las que cumplen, también en la fase B), y elección de semilla de PPO v4 / DDQN v3 por `val` (`v4_val_queue.sh`, mismo criterio que PPO v2 y v3, con el nivel 4 como dato), después de la fase B. |
 | 2026-12-02 | Resultados del BC (§5.25): pasa la fase A (top-1 48,8 % frente a 22,6 % por azar; NLL 1,32 frente a 3,07 de PPO v4; todas las clases) y **no pasa la B**: hábitos fuera de banda (Protect 14,5 %, cambios 10,7 %), planes por debajo del nivel 4, y PPO v4 le gana más que al nivel 4 (−13 / −12 pts en clima / trick room). No entra en la mezcla. Semillas por `val` (§5.26): PPO v4 = s1, DDQN v3 = s2. |
+| 2026-12-02 | Variantes del BC pre-registradas (§4.27, pedidas por el usuario): temperatura del combate (1 / 0,5 / 0,3 / 0) × vista previa (`bc` / `bc_greedy` / `arq`). Selección en `val` por banda de hábitos y menor tasa de victorias de PPO v4 en clima + trick room; confirmación con la fase B en `eval`. |

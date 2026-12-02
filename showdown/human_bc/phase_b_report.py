@@ -118,9 +118,10 @@ def mark(ok: bool) -> str:
     return '✅' if ok else '❌'
 
 
-def build(runs: Path) -> Tuple[str, dict]:
+def build(runs: Path, label: str = '') -> Tuple[str, dict]:
     files = sorted(runs.glob('*.json'))
-    L = ['# Fase B del baseline 5 (BC): validación en vivo (protocolo §4.26)', '',
+    L = ['# Fase B del baseline 5 (BC): validación en vivo (protocolo §4.26)'
+         + (f' — {label}' if label else ''), '',
          'Partidas sobre `eval`, PPO v4 = M s0–s2, DDQN v3 = L4 s0–s2, nivel 4 v2. El BC muestrea a τ = 1 y usa su '
          'vista previa con sorteo.', '']
     res: dict = {}
@@ -209,7 +210,7 @@ def build(runs: Path) -> Tuple[str, dict]:
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     runs = Path(argv[0]).expanduser()
-    txt, res = build(runs)
+    txt, res = build(runs, argv[1] if len(argv) > 1 else '')
     (runs / 'fase_b_report.md').write_text(txt, encoding='utf-8')
     (runs / 'fase_b_result.json').write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding='utf-8')
     sys.stdout.reconfigure(encoding='utf-8')

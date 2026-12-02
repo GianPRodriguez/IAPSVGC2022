@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.7** (validado; no pasa la fase B) |
+| **Versión** | **0.8** (variantes en curso) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -210,10 +210,25 @@ cola `scripts/server/human_bc_class_queue.sh` tras `BC_DONE`):
   - PPO v4 contra el BC y contra el nivel 4, por arquetipo;
   - BO1 ≥ 1500 frente a ≥ 1600.
 
+## 5. Variantes (protocolo §4.27)
+
+Mismo BC (`cero_todo`); solo cambian cómo elige al jugar y la vista previa. Implementado en `foe.py`:
+- `HUMAN_BC_TEMPERATURE`: temperatura del combate. 0 = determinista (la acción más probable).
+- `HUMAN_BC_PREVIEW_MODE`:
+  - `bc`: la cabeza del BC con sorteo;
+  - `bc_greedy`: su formación más probable;
+  - `arq`: la regla de arquetipos del nivel 3 (`greedy_joint.archetypes.preview_order` sobre el orden de daño). Si
+    falla, cuenta el error y cae a la cabeza del BC.
+
+La rejilla tiene 12 variantes (4 temperaturas × 3 vistas previas). Se elige en `val` con `variant_select.py` y se
+confirma con la fase B en `eval` (cola `human_bc_variant_queue.sh`; `human_bc_phase_b_queue.sh` acepta `BC_TAU`,
+`BC_PREVIEW_MODE`, `OUT`, `MARK`, `WAIT`, `REPORT_COPY` y `LABEL`).
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.8** | 2026-12-02 | Variantes (§5 y protocolo §4.27): temperatura 0 = determinista, vista previa `bc` / `bc_greedy` / `arq`, selección en `val` (`variant_select.py`) y fase B en `eval` (cola `human_bc_variant_queue.sh`) |
 | **0.7** | 2026-12-02 | Resultados (protocolo §5.25). Fase A ✅: BC elegido `cero_todo`, top-1 48,8 % frente a 22,6 % por azar, NLL 1,32 frente a 3,07 de PPO v4, todas las clases ≥ 44 %. Vista previa: top-1 5,6 %. Fase B ❌: Protect 14,5 %, cambios 10,7 %, planes por debajo del nivel 4, PPO v4 le gana 87–90 % en clima / trick room (más que al nivel 4). No entra en la mezcla de entrenamiento |
 | **0.6** | 2026-12-02 | Copias por arquetipo del criterio 3 (`class_finetune.py`, `--only-class`, cola `human_bc_class_queue.sh`); el rival elige la copia según la clase de su equipo; la fase B espera `CLASS_DONE` |
 | **0.5** | 2026-12-02 | Fase B en vivo encolada (`human_bc_phase_b_queue.sh` tras `PREVIEW_DONE`; informe `phase_b_report.py`; `policy_diag --foe-class --paired` para pares por semilla y equipo; registra excepciones del rival). Diseño en el protocolo §4.26 |

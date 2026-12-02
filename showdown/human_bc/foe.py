@@ -29,10 +29,54 @@ def checkpoint_path() -> str:
 
 
 def temperature() -> float:
-    t = float(os.environ.get('HUMAN_BC_TEMPERATURE', '1.0') or 1.0)
-    if t <= 0:
-        raise ValueError(f'HUMAN_BC_TEMPERATURE debe ser > 0: {t}')
+    """Temperatura del combate; 0 = determinista (la jugada más probable). Variantes del BC, §4.27."""
+    raw = os.environ.get('HUMAN_BC_TEMPERATURE', '').strip()
+    t = float(raw) if raw else 1.0
+    if t < 0:
+        raise ValueError(f'HUMAN_BC_TEMPERATURE debe ser >= 0: {t}')
     return t
+
+
+PREVIEW_MODES = ('bc', 'bc_greedy', 'arq')
+
+
+def preview_mode() -> str:
+    """Vista previa del BC (§4.27): ``bc`` = cabeza del BC con sorteo (τ = 1); ``bc_greedy`` = su formación más
+    probable; ``arq`` = regla de arquetipos del nivel 3 (abre quien pone el plan y quien lo aprovecha)."""
+    m = os.environ.get('HUMAN_BC_PREVIEW_MODE', '').strip().lower() or 'bc'
+    if m not in PREVIEW_MODES:
+        raise ValueError(f'HUMAN_BC_PREVIEW_MODE inválido: {m!r} ({", ".join(PREVIEW_MODES)})')
+    return m
+
+
+def archetype_preview(battle, foe_keep=None) -> str:
+    """Vista previa por la regla de arquetipos del nivel 3 (``greedy_joint``): orden de daño y luego el plan."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.battle_bots.greedy_joint.pokeenv_player import _foe_infos, _infos_from_mons, _species_name
+    from showdown.battle_bots.greedy_solo.team_preview import (
+        best_team_preview_order,
+        mon_from_species,
+        order_to_team_string,
+    )
+    own_src = list(battle.teampreview_team or list(battle.team.values()))
+    foe_src = list(battle.teampreview_opponent_team or list(battle.opponent_team.values()))
+    if foe_keep:
+        from showdown.rl.series_memory import species_key
+        keep = {species_key(x) for x in foe_keep}
+        sub = [m for m in foe_src if species_key(_species_name(m)) in keep]
+        if len(sub) >= 2:
+            foe_src = sub
+    our = [mon_from_species(i, _species_name(m)) for i, m in enumerate(own_src, start=1)]
+    foes = [mon_from_species(i, _species_name(m)) for i, m in enumerate(foe_src, start=1)]
+    order = best_team_preview_order(our, foes).order
+    order, _fit = A.preview_order(_infos_from_mons(own_src), _foe_infos(foe_src), order)
+    selected = set(order)
+    for i, mon in enumerate(battle.teampreview_team or [], start=1):
+        try:
+            mon._selected_in_teampreview = i in selected  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+    return f'/team {order_to_team_string(order)}'
 
 
 def human_team_prob() -> float:
@@ -109,7 +153,8 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             os.environ['PPO_DEVICE'] = 'cpu'
             try:
                 pv = os.environ.get('HUMAN_BC_PREVIEW', '').strip() or None
-                super().__init__(*a, checkpoint=ck, greedy=False, temperature=tau, preview_checkpoint=pv, **kw)
+                super().__init__(*a, checkpoint=ck, greedy=tau == 0, temperature=tau if tau > 0 else 1.0,
+                                 preview_checkpoint=pv, **kw)
             finally:
                 if prev is None:
                     os.environ.pop('PPO_DEVICE', None)
@@ -117,9 +162,10 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                     os.environ['PPO_DEVICE'] = prev
             if not getattr(self.agent.cfg, 'series_memory', False):
                 raise ValueError(f'human_bc: {ck} no es un checkpoint del BC (falta series_memory)')
+            self.preview_mode = preview_mode()
             fp = self._frozen_preview
             if fp is not None:
-                fp.greedy = False
+                fp.greedy = self.preview_mode == 'bc_greedy'
                 fp.temperature = 1.0
             self.series = SeriesMemory()
             self._mem_tag = None
@@ -167,6 +213,11 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                 from showdown.rl.frozen_preview import preview_series_condition_on
                 if preview_series_condition_on():
                     foe_keep = self.series.foe_brought()
+            if self.preview_mode == 'arq':
+                try:
+                    return archetype_preview(battle, foe_keep=foe_keep)
+                except Exception as exc:  # noqa: BLE001 - se cuenta y cae a la vista previa del BC
+                    self.decision_stats.record_exception(exc)
             return super().teampreview(battle, foe_keep=foe_keep)
 
         def choose_move(self, battle):
