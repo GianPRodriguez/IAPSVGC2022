@@ -223,7 +223,7 @@ class OwnTracker:
         m = self.mon(parts[2])
         if t in ('switch', 'drag', 'replace'):
             pos = _pos(parts[2])[-1:]
-            old = self.at(pos)
+            old = self.slot(pos)  # incluye al debilitado que deja la posición
             if old is not None and old is not m:
                 old.active_pos = ''
                 old.choice_lock, old.taunt, old.encore, old.disabled = '', False, '', ''
@@ -304,18 +304,26 @@ class OwnTracker:
             return True
         return False
 
+    def slot(self, pos_letter: str) -> Optional[OwnMon]:
+        """El Pokémon en esa posición, **aunque esté debilitado** (Showdown lo deja ahí hasta el reemplazo)."""
+        for m in self.mons.values():
+            if m.active_pos == pos_letter:
+                return m
+        return None
+
     def request(self, *, preview: bool = False, force: Tuple[bool, bool] = (False, False)) -> dict:
+        """Como el |request| de Showdown: las posiciones a / b ocupan los índices 0 / 1 del lado (también si el
+        Pokémon está debilitado), así poke-env asigna cada entrada de ``active`` al slot correcto."""
         nicks = list(self.mons) if preview else list(self.order)
         if not preview:
-            act = [self.at('a'), self.at('b')]
-            first = [m.nick for m in act if m is not None]
+            first = [m.nick for m in (self.slot('a'), self.slot('b')) if m is not None]
             nicks = first + [n for n in nicks if n not in first]
         side = []
         for n in nicks:
             m = self.mons[n]
             st = m.stats()
             side.append({'ident': f'{self.role}: {m.nick}', 'details': m.details(), 'condition': m.condition(),
-                         'active': (not preview) and m.active_pos in ('a', 'b') and not m.fainted,
+                         'active': (not preview) and m.active_pos in ('a', 'b'),
                          'stats': {k: st[k] for k in STAT_KEYS[1:]}, 'moves': list(m.moves),
                          'baseAbility': m.ability, 'item': '' if m.item_gone else m.item,
                          'pokeball': 'pokeball', 'ability': m.ability})
@@ -329,9 +337,9 @@ class OwnTracker:
             return req
         active = []
         for letter in ('a', 'b'):
-            m = self.at(letter)
+            m = self.slot(letter)
             if m is None:
-                continue
+                continue  # posición nunca ocupada (no pasa en dobles normales)
             mv = [{'move': (move_entry(x).get('name') or x), 'id': x, 'pp': max(0, max_pp(x) - m.pp_used[x]),
                    'maxpp': max_pp(x), 'target': move_entry(x).get('target') or 'normal',
                    'disabled': self._move_disabled(m, x)} for x in m.moves]
@@ -344,6 +352,20 @@ class OwnTracker:
 
 
 # --------------------------------------------------------------------------- etiquetas
+
+
+def switch_index(battle, role: str, nick: str, slot: int) -> Optional[int]:
+    """Índice del Pokémon ``nick`` en ``available_switches[slot]``, por identidad del objeto de poke-env (el nombre
+    falla con formas como Indeedee-F o Basculegion-F)."""
+    switches = list(battle.available_switches[slot]) if slot < len(battle.available_switches) else []
+    target = (getattr(battle, 'team', None) or {}).get(f'{role}: {nick}')
+    for i, mon in enumerate(switches):
+        if target is not None and mon is target:
+            return i
+    for i, mon in enumerate(switches):
+        if toid(getattr(mon, 'name', '') or '') == toid(nick):
+            return i
+    return None
 
 
 def _first_move_index(lines: List[List[str]]) -> int:
@@ -372,11 +394,7 @@ def label_turn(lines: List[List[str]], role: str, own: OwnTracker, battle) -> Tu
         # Cambio voluntario: antes del primer movimiento del turno.
         sw = next((p for p in lines[:first_move] if len(p) > 2 and p[1] == 'switch' and _pos(p[2]) == pos), None)
         if sw is not None:
-            switches = list(battle.available_switches[slot]) if slot < len(battle.available_switches) else []
-            nick = _nick(sw[2])
-            idx = next((i for i, mon in enumerate(switches)
-                        if toid(getattr(mon, 'name', '') or '') == toid(nick)
-                        or toid(getattr(mon, 'species', '')) == toid(nick)), None)
+            idx = switch_index(battle, role, _nick(sw[2]), slot)
             if idx is None:
                 why[slot] = 'cambio_no_disponible'
             else:
@@ -636,9 +654,7 @@ def convert_perspective(rec: dict, role: str, memory_records=None, drop_last_tur
                             g = next((g for g in group if _pos(g[2]).endswith(letter)), None)
                             if g is None:
                                 continue
-                            switches = list(battle.available_switches[slot])
-                            idx = next((ii for ii, mon in enumerate(switches)
-                                        if toid(getattr(mon, 'name', '') or '') == toid(_nick(g[2]))), None)
+                            idx = switch_index(battle, role, _nick(g[2]), slot)
                             if idx is not None:
                                 from showdown.rl.action_space import encode_slot_action
                                 sets[slot] = [encode_slot_action(kind='switch', switch_index=idx)]
