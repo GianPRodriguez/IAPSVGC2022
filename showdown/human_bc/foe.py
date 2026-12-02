@@ -1,0 +1,137 @@
+"""Rival vivo ``human_bc`` (baseline 5, docs/human_bc_spec.md §4, protocolo §4.26).
+
+- Combate: el checkpoint del BC (``HUMAN_BC_CHECKPOINT``, por defecto ``~/iapsvgc_runs/human_bc/elegido/bc.pt``),
+  que se carga como uno de PPO. **Muestrea** con temperatura ``HUMAN_BC_TEMPERATURE`` (1,0): un imitador
+  determinista perdería la variedad humana. Las acciones ilegales quedan enmascaradas como en PPO.
+- Vista previa: ``HUMAN_BC_PREVIEW`` (la cabeza de vista previa del BC, ``preview_bc.py``) con sorteo a τ = 1; sin
+  ella, la vista previa congelada de PPO por defecto (también con sorteo).
+- Equipos: **no es espejo**. Con probabilidad ``HUMAN_BC_HUMAN_TEAMS`` (0,5) el rival usa un equipo humano legal
+  (``human_teams.json``) y si no el del pool, solo en grupos de entrenamiento: en validación y evaluación usa el
+  pool, para comparar con los demás rivales sobre los mismos equipos.
+- Memoria de serie propia: en modo BO3 el entorno le pasa cada partida terminada vista desde su lado
+  (``series_add_record``) y la reinicia al empezar otra serie (``series_reset``). La obs del BC la usa igual que
+  la del agente.
+- CPU y un hilo de torch, como el rival PPO congelado.
+"""
+from __future__ import annotations
+
+import os
+from typing import Optional
+
+DEFAULT_CHECKPOINT = '~/iapsvgc_runs/human_bc/elegido/bc.pt'
+
+
+def checkpoint_path() -> str:
+    return os.path.expanduser(os.environ.get('HUMAN_BC_CHECKPOINT', '').strip() or DEFAULT_CHECKPOINT)
+
+
+def temperature() -> float:
+    t = float(os.environ.get('HUMAN_BC_TEMPERATURE', '1.0') or 1.0)
+    if t <= 0:
+        raise ValueError(f'HUMAN_BC_TEMPERATURE debe ser > 0: {t}')
+    return t
+
+
+def human_team_prob() -> float:
+    p = float(os.environ.get('HUMAN_BC_HUMAN_TEAMS', '0.5') or 0.0)
+    if not 0.0 <= p <= 1.0:
+        raise ValueError(f'HUMAN_BC_HUMAN_TEAMS debe estar en [0, 1]: {p}')
+    return p
+
+
+def pick_foe_team(rng, split: str, pool_team):
+    """Equipo del rival BC: humano legal con probabilidad ``HUMAN_BC_HUMAN_TEAMS`` (solo en entrenamiento)."""
+    from showdown.rl.foe_pool import TRAINING_SPLITS
+    p = human_team_prob()
+    if p <= 0.0 or split not in TRAINING_SPLITS:
+        return pool_team
+    from showdown.human_bc.teams import human_teams
+    teams = human_teams()
+    if not teams or float(rng.random()) >= p:
+        return pool_team
+    return teams[int(rng.integers(0, len(teams)))]
+
+
+def foe_record_from_agent_battle(battle):
+    """Partida terminada vista desde el rival: mismo protocolo, rol y resultado invertidos."""
+    from showdown.rl.series_memory import GameRecord
+    role = str(getattr(battle, 'player_role', None) or 'p1')
+    foe_role = 'p2' if role == 'p1' else 'p1'
+    won = getattr(battle, 'won', None)          # None = empate
+    foe_won = None if won is None else (not bool(won))
+    return GameRecord.from_messages(list(getattr(battle, '_replay_data', None) or []), our_role=foe_role,
+                                    won=foe_won)
+
+
+def build_human_bc_foe(*, account_configuration, battle_format, team, server_configuration, log_level,
+                       checkpoint: Optional[str] = None, **extra):
+    import multiprocessing
+    from pathlib import Path
+
+    from showdown.rl.ppo.player import PPOPlayer
+    from showdown.rl.series_memory import SeriesMemory
+
+    ck = checkpoint or checkpoint_path()
+    if not Path(ck).is_file():
+        raise FileNotFoundError(f'human_bc: falta el checkpoint del BC ({ck}); HUMAN_BC_CHECKPOINT')
+    try:
+        import torch
+        if multiprocessing.current_process().name != 'MainProcess':
+            torch.set_num_threads(1)
+    except Exception:  # noqa: BLE001
+        pass
+    tau = temperature()
+
+    class HumanBCFoe(PPOPlayer):
+        """BC con muestreo, vista previa con sorteo y memoria de serie propia."""
+
+        def __init__(self, *a, **kw):
+            prev = os.environ.get('PPO_DEVICE')
+            os.environ['PPO_DEVICE'] = 'cpu'
+            try:
+                pv = os.environ.get('HUMAN_BC_PREVIEW', '').strip() or None
+                super().__init__(*a, checkpoint=ck, greedy=False, temperature=tau, preview_checkpoint=pv, **kw)
+            finally:
+                if prev is None:
+                    os.environ.pop('PPO_DEVICE', None)
+                else:
+                    os.environ['PPO_DEVICE'] = prev
+            if not getattr(self.agent.cfg, 'series_memory', False):
+                raise ValueError(f'human_bc: {ck} no es un checkpoint del BC (falta series_memory)')
+            fp = self._frozen_preview
+            if fp is not None:
+                fp.greedy = False
+                fp.temperature = 1.0
+            self.series = SeriesMemory()
+            self._mem_tag = None
+            self._mem = SeriesMemory()
+
+        # --- memoria de serie (la maneja el entorno) ---
+        def series_reset(self) -> None:
+            self.series = SeriesMemory()
+
+        def series_add_record(self, record) -> None:
+            self.series.add(record)
+
+        def _attach_memory(self, battle) -> None:
+            tag = getattr(battle, 'battle_tag', None)
+            if tag != self._mem_tag:  # copia al empezar la partida: la partida en curso no cuenta
+                self._mem_tag = tag
+                self._mem = SeriesMemory(records=list(self.series.records))
+            battle._series_memory = self._mem
+
+        def teampreview(self, battle, foe_keep=None):
+            self._attach_memory(battle)
+            if foe_keep is None and self.series.records:
+                from showdown.rl.frozen_preview import preview_series_condition_on
+                if preview_series_condition_on():
+                    foe_keep = self.series.foe_brought()
+            return super().teampreview(battle, foe_keep=foe_keep)
+
+        def choose_move(self, battle):
+            self._attach_memory(battle)
+            return super().choose_move(battle)
+
+    return HumanBCFoe(account_configuration=account_configuration, battle_format=battle_format, team=team,
+                      server_configuration=server_configuration, accept_open_team_sheet=True,
+                      max_concurrent_battles=1, log_level=log_level, **extra)

@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.3** (en construcción) |
+| **Versión** | **0.4** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -148,7 +148,38 @@ públicos. Nunca usa la acción del rival en el mismo turno.
   rating) y selección por menor NLL de validación. Criterios de aceptación en el protocolo §4.26.
 - **Sin etiqueta de arquetipo en la entrada:** desvío del diseño inicial, explicado en §4.26.
 
-**Diseño de uso** (se implementa en la integración):
+**Vista previa** (implementado: `showdown/human_bc/preview_bc.py`, cola `scripts/server/human_bc_preview_queue.sh`):
+- **Red:** la de la vista previa de PPO (`PreviewActorCritic`, obs v2.1 con habilidades, máscara canónica de 90
+  formaciones). Se guarda con `PreviewPPOAgent.save`, así que carga como cualquier vista previa congelada.
+- **Entrada:** hoja propia completa, con el reparto estándar de stat points, y hoja rival pública, ambas de
+  `preview.jsonl.gz`. El orden de la hoja propia es el del equipo, el que indexa `/team`.
+- **Etiqueta = conjunto:** formaciones cuyo par de abridores es el observado y cuya reserva contiene a los llevados
+  vistos. Si la partida terminó antes de que entraran los 4, la reserva queda abierta. Pérdida −log Σ p(a) y los
+  mismos pesos que en combate.
+- **Variantes:** `cero` y `v21b` (arranque desde la vista previa de PPO v4). Se elige la de menor NLL de validación.
+  Métricas: NLL, top-1, top-1 de abridores, azar y por clase. Referencia: la vista previa de PPO v4 sobre la misma
+  prueba.
+- **Sin condicionar a la serie:** la fila no guarda qué trajo el rival en partidas previas. Es lo mismo que hace
+  PPO por defecto (`PREVIEW_SERIES_CONDITION` apagado).
+
+**Rival vivo `human_bc`** (implementado: `showdown/human_bc/foe.py`, `teams.py`; registrado en
+`pokeenv_backend.LIVE_OPPONENTS` y en las listas de rivales de PPO / DDQN):
+- **Combate:** `HUMAN_BC_CHECKPOINT`, por defecto `~/iapsvgc_runs/human_bc/elegido/bc.pt`, cargado como checkpoint
+  de PPO. **Muestrea** a τ = `HUMAN_BC_TEMPERATURE` (1,0) con la máscara de acciones ilegales.
+- **Vista previa:** `HUMAN_BC_PREVIEW`, con sorteo a τ = 1. Sin ella, la vista previa de PPO por defecto, también
+  con sorteo.
+- **Equipos (no es espejo):** con probabilidad `HUMAN_BC_HUMAN_TEAMS` (0,5) usa un equipo humano legal de
+  `human_teams.json` (`HUMAN_BC_TEAMS`), con nombres del dex y reparto estándar. Si no, usa el del pool. Esto vale
+  solo en los grupos de entrenamiento: en validación y evaluación usa el pool, para comparar con los demás rivales
+  sobre los mismos equipos (fase B, H-BC1).
+- **Memoria de serie propia:** en modo BO3 el entorno le pasa cada partida terminada vista desde su lado (protocolo
+  idéntico, rol y resultado invertidos) y la reinicia al empezar otra serie. La copia de la memoria se toma al
+  empezar cada partida.
+- **Recursos:** CPU y un hilo de torch, como el rival PPO congelado.
+- **Comprobación sin servidor:** la cola de vista previa construye el rival con el BC elegido, la vista previa y los
+  equipos humanos. Las partidas en vivo (fase B) esperan el OK del usuario.
+
+**Diseño de uso** (decidido antes de implementar; lo de arriba lo concreta):
 
 
 - **Un BC general**, con muestreo balanceado por arquetipo y una etiqueta de arquetipo en la entrada. Si un
@@ -167,6 +198,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.4** | 2026-12-02 | Vista previa del BC (`preview_bc.py`: red de la vista previa de PPO, etiqueta por conjunto, variantes `cero` / `v21b`, selección por NLL de validación) y rival vivo `human_bc` (`foe.py`: muestreo a τ = 1, equipos humanos legales con probabilidad 0,5 solo en entrenamiento, memoria de serie propia, CPU); cola `human_bc_preview_queue.sh` tras `BC_DONE` |
 | **0.3** | 2026-12-02 | Entrenamiento (`train_bc.py`): actor de PPO, pérdida por conjunto, pesos (rating, tope 3 % por jugador, balance de arquetipos), 4 variantes y selección por NLL de validación (`bc_report.py`); cola `human_bc_train_queue.sh`; pre-registro en el protocolo §4.26. Sin etiqueta de arquetipo en la entrada (ver §4.26, limitaciones) |
 | **0.2** | 2026-12-02 | Conversor implementado y validado con datos reales (legalidad de etiquetas 99,9 / 100 %, obs de PPO v4 con calculadora real), etiquetas por conjunto, cola descarga → auditoría → bots → conversión |
 | **0.1.4** | 2026-12-02 | El usuario aprueba las decisiones de §2.1: no descartar fuera de vocabulario (índice 0 + dex), descartar solo la perspectiva del bot, peso por jugador ≤ ~3 % |

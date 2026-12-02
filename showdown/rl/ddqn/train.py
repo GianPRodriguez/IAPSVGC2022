@@ -67,6 +67,7 @@ LIVE_OPPONENTS = (
     'greedy_joint_arq3',  # §4.17: nivel 3 (clima, campo y núcleos clásicos de VGC)
     'greedy_joint_arq4',  # §4.23: nivel 4 (rival que castiga hábitos explotables)
     'ppo_v1',            # PPO v2 (P3): PPO v1 congelado, espejo (PPO_FOE_CHECKPOINTS)
+    'human_bc',          # baseline 5 (§4.26): BC imitador humano con muestreo (HUMAN_BC_CHECKPOINT)
 )
 OFFLINE_OPPONENTS = ('mock',)
 ALL_OPPONENTS = OFFLINE_OPPONENTS + LIVE_OPPONENTS + ('curriculum',)

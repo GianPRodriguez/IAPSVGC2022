@@ -151,6 +151,7 @@ LIVE_OPPONENTS = (
     'greedy_joint_arq3',
     'greedy_joint_arq4',
     'ppo_v1',
+    'human_bc',   # baseline 5 (BC, imitador humano; protocolo §4.26): HUMAN_BC_CHECKPOINT
 )
 
 
@@ -201,6 +202,10 @@ def _build_foe_player(
     bases de especie y HP en % (pierde ~2 pts solo por información).
     """
     key = _base_kind(str(kind or 'random'))
+    if key == 'human_bc':
+        from showdown.human_bc.foe import build_human_bc_foe
+        return build_human_bc_foe(account_configuration=account_configuration, battle_format=battle_format,
+                                  team=team, server_configuration=server_configuration, log_level=log_level)
     if key == 'ppo_v1':
         return _build_ppo_v1_foe(account_configuration=account_configuration, battle_format=battle_format,
                                  team=team, server_configuration=server_configuration, log_level=log_level)
@@ -460,6 +465,8 @@ class PokeEnvBattleBackend(BattleBackend):
         self._series_teams = None
         self._series_broken = False
         self.series_count += 1
+        if hasattr(self._foe, 'series_reset'):  # rival con memoria propia (human_bc)
+            self._foe.series_reset()
         if self._pending_opponent is not None:
             key, self._pending_opponent = self._pending_opponent, None
             self.set_opponent(key)
@@ -469,6 +476,9 @@ class PokeEnvBattleBackend(BattleBackend):
         if self._series_on and b is not None and b.finished and not self._series_recorded:
             self._series.add_battle(b)
             self._series_recorded = True
+            if hasattr(self._foe, 'series_add_record'):  # la misma partida vista desde el rival
+                from showdown.human_bc.foe import foe_record_from_agent_battle
+                self._foe.series_add_record(foe_record_from_agent_battle(b))
 
     def reset(self, *, seed: Optional[int] = None) -> BattleSnapshot:
         self._ensure_ps()
@@ -646,6 +656,14 @@ class PokeEnvBattleBackend(BattleBackend):
             if self._opponent in MIRROR_FOES:
                 # Espejo (P3): el PPO v1 congelado juega con el equipo del agente.
                 opp, opp_meta = our, our_meta
+            elif self._opponent == 'human_bc' and self._opp_team_arg is None:
+                # Baseline 5: equipo humano legal con probabilidad HUMAN_BC_HUMAN_TEAMS (solo entrenamiento).
+                from showdown.human_bc.foe import pick_foe_team
+                from showdown.rl.foe_pool import training_split
+                rng_h = np.random.default_rng(None if seed is None else int(seed) + 7919)
+                pick = pick_foe_team(rng_h, self._team_split or training_split(), opp_meta)
+                if pick is not opp_meta:
+                    opp, opp_meta = _team_export(pick), pick
             if self._series_on:
                 self._series_teams = (our, our_meta, opp, opp_meta)
         self._cached_opp_export = opp

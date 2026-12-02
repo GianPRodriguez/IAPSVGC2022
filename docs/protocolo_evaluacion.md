@@ -1262,7 +1262,9 @@ aparte) y como rival de la métrica secundaria fija por arquetipo.
   en la observación (equipo propio, movimientos clave, campo). Agregarla cambiaría la dimensión de la observación y el
   BC no podría usarse como rival por el mecanismo de PPO. Se mantienen el balance de arquetipos y la validación por
   clase (criterio 3).
-- Vista previa: la cabeza de vista previa del BC se entrena después del combate, con `preview.jsonl.gz`.
+- Vista previa: la cabeza de vista previa del BC se entrena después del combate, con `preview.jsonl.gz`. Hay dos
+  variantes, desde cero o desde la vista previa de PPO v4 (`v21b`), y se elige con la misma regla: menor NLL de
+  validación. Precisión fijada el 02-12-2026, antes de medir. Es descriptiva y no entra en los criterios 1–3.
 
 ## 5. Plantilla de reporte
 

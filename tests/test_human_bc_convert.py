@@ -10,7 +10,15 @@ import pytest
 
 from showdown.rl.constants import MEGA_BASE, N_TARGETS, SWITCH_BASE
 
-os.environ.setdefault('RL_OBS_SERIES_MEMORY', '1')
+
+
+@pytest.fixture(scope='module', autouse=True)
+def _obs_memoria():
+    """Obs de PPO v4 (memoria de serie) solo en este módulo: se restaura al salir (no contamina otras pruebas)."""
+    mp = pytest.MonkeyPatch()
+    mp.setenv('RL_OBS_SERIES_MEMORY', os.environ.get('RL_OBS_SERIES_MEMORY', '1'))
+    yield
+    mp.undo()
 
 P1 = ('|showteam|p1|Salamence||Salamencite|Intimidate|Protect,Tailwind,DracoMeteor,HyperVoice|Modest||M|||50|]'
       'Incineroar||SitrusBerry|Intimidate|FakeOut,PartingShot,FlareBlitz,Taunt|Careful||M|||50|]'
