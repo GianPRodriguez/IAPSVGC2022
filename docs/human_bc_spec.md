@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.1.4** (en construcción) |
+| **Versión** | **0.2** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -74,7 +74,54 @@ de repeticiones públicas de Showdown del formato Reg M-C.
 3. **Concentración:** se limita el peso de cada jugador en el entrenamiento (por ejemplo, ningún jugador por encima
    del 3 % del peso total), para que el BC no imite a unas pocas personas.
 
-## 3. Conversor (pendiente)
+## 3. Conversor (implementado: `showdown/human_bc/convert.py`, `build_dataset.py`)
+
+**Reconstrucción.** Por cada partida y cada perspectiva se arma un `DoubleBattle` de poke-env con el mismo flujo del
+entorno en vivo:
+- las líneas del log entran por `parse_message`, y `|showteam|` se aplica como lo hace `Player`;
+- en cada decisión se aplica un `|request|` **sintético** con lo que el jugador sabía de su equipo: hoja abierta,
+  reparto estándar de stat points, PS reales a partir del porcentaje, PP gastados, bloqueos (objeto elección, Mofa,
+  Otra Vez, Anulación, Chaleco Asalto, Gigatón / Luna Sangrienta seguidos) y Mega disponible;
+- las posiciones a / b ocupan los índices 0 / 1 del lado aunque el Pokémon esté debilitado, como en Showdown;
+- sin apodo en la hoja, el nombre en batalla es la especie base (Indeedee-F → «Indeedee»).
+
+La observación sale de `snapshot_from_battle` → `build_observation` y las máscaras de `pe_autoregressive_masks`.
+Es la observación de PPO v4: 6 401 dimensiones, con memoria de serie y corrección de habilidades. El daño sale de la
+calculadora real (en la prueba, 1 414 de 1 414 observaciones, 0 de respaldo).
+
+**Etiquetas**, leídas de los eventos del turno siguiente, **como conjunto de acciones compatibles** (multi-hot dentro
+de la máscara; la pérdida será −log Σ p(a) sobre el conjunto):
+
+| Caso | Etiqueta |
+|---|---|
+| Cambio antes del primer movimiento del turno | Ese cambio (índice por identidad en `available_switches`) |
+| Movimiento sin `[from]` (se excluyen Danza, Instrucción y rebotes) | Movimiento + objetivo; con `\|-mega\|` en el turno, variante Mega |
+| Movimiento con objetivo no visible (p. ej. Sucker Punch que falla) | Ese movimiento con cualquier objetivo legal |
+| `\|cant\|`, cayó o lo sacaron antes de actuar | Desconocida (no entra en la pérdida) |
+| Cambio forzado (tras KO, pivote, Botón Escape) | Decisión aparte con `forceSwitch` |
+
+**Sin fuga de información:** la observación usa solo los eventos anteriores a la decisión.
+
+**Validación con datos reales** (200 series, 481 partidas, 918 perspectivas, 7 697 decisiones):
+- **legalidad de las etiquetas: 99,9 % en el slot 0 y 100 % en el slot 1**;
+- 0,17 s por perspectiva y proceso, así que el conjunto completo tarda unos minutos con 24 procesos;
+- casos residuales «no disponible»: 34 movimientos y 8 cambios (apodos raros, casos sueltos).
+
+**Salida** (`~/iapsvgc_data/human_bc_dataset/`):
+- `turnos_NNN.npz`: obs float16, máscaras empaquetadas, etiquetas, jugador, rating, split, tipo, turno, clase de
+  arquetipo, partida de la serie y fecha;
+- `preview.jsonl.gz`: hojas, abridores y llevados;
+- `convert_report.md`.
+
+**Política de datos:**
+- Se excluyen las partidas de menos de 3 turnos. En un abandono se descarta el último turno.
+- Se excluye la perspectiva de los bots.
+- División 80 / 10 / 10 por jugador anónimo (hash estable).
+
+**Cola:** `scripts/server/human_bc_queue.sh` (descarga → auditoría → bots → conversión).
+
+### 3.1 Diseño previo (referencia)
+
 
 Reconstruye cada turno **solo con lo que veía ese jugador**: su hoja, la hoja abierta del rival y los eventos
 públicos. Nunca usa la acción del rival en el mismo turno.
@@ -105,6 +152,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.2** | 2026-12-02 | Conversor implementado y validado con datos reales (legalidad de etiquetas 99,9 / 100 %, obs de PPO v4 con calculadora real), etiquetas por conjunto, cola descarga → auditoría → bots → conversión |
 | **0.1.4** | 2026-12-02 | El usuario aprueba las decisiones de §2.1: no descartar fuera de vocabulario (índice 0 + dex), descartar solo la perspectiva del bot, peso por jugador ≤ ~3 % |
 | **0.1.3** | 2026-12-02 | BO1: el 87 % de las repeticiones no trae la hoja abierta (217 de 250); el usuario corta la descarga BO1 (quedan 55 partidas). La fuente es BO3: mitad superior, corte de rating 1357, 4 091 series, ~9 900 partidas, 100 % con hoja abierta. Auditoría de prueba (2 049 partidas BO3) y cola `human_bc_queue.sh` (auditoría y marca de bots al terminar la descarga). Hallazgos y propuestas en §2.1 |
 | **0.1.2** | 2026-12-02 | Decisión del usuario: se baja solo la **mitad superior por rating** de las elegibles de cada formato (`--top-frac 0.5`: series BO3 con rating ≥ 1300 y partidas BO1 con rating ≥ 1500), en orden de rating descendente, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D. El corte efectivo se registra en `collect_summary.json` |
