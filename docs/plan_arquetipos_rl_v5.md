@@ -227,6 +227,22 @@ repeticiones (rating ≥ 1300, OTS)
   - No se adapta dentro de la serie, salvo que se le dé memoria.
   - Por eso hay que validarlo antes de entrenar: ¿ejecuta los planes como las personas? ¿le gana a PPO v4 con clima y
     Trick Room más que el nivel 4?
+- **¿Hereda los fallos humanos?** Sí, y en parte es lo que se busca. Detalle:
+  - **Fallos sistemáticos** (Protect previsible en el turno 1, leads repetidos, sobreextenderse): el imitador los
+    conserva, porque aprende las tendencias comunes de miles de jugadores. Aprender a castigarlos sirve contra
+    personas reales.
+  - **Fallos aislados** de un jugador: en parte se diluyen al promediar miles de partidas.
+  - **Fallos propios del imitador:** errores acumulados en situaciones poco vistas, y jugadas «promedio» incoherentes
+    al mezclar dos estrategias. Este es el riesgo real: que PPO aprenda a explotar debilidades que las personas no
+    tienen, una versión más leve del problema actual con greedy_joint.
+  - **Mitigaciones:**
+    - mantenerlo en la mezcla junto a A–D, no solo;
+    - muestrear de su política, no tomar siempre la jugada más probable, para conservar la variedad humana;
+    - filtrar por rating (≥ 1300), o dar más peso al lado ganador o al de rating más alto;
+    - validarlo contra las personas de la web;
+    - si hace falta, varios imitadores por banda de rating o por arquetipo.
+  - **Lo que importa:** no necesita jugar perfecto. La brecha actual es la ejecución de los planes, y hasta un jugador
+    de 1300 pone bien un Trick Room con apoyo, cosa que greedy_joint no hace.
 - **Uso alternativo:** preentrenar al propio PPO / DDQN por imitación antes del RL, para que arranquen jugando como
   personas.
 
