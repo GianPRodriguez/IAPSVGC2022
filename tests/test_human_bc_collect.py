@@ -132,3 +132,16 @@ def test_descarga_bo3_otra_serie_se_descarta(tmp_path, monkeypatch):
     rows = [{'id': fmt + '1150', 'rating': 1400, 'par': par}, {'id': fmt + '1100', 'rating': 0, 'par': par}]
     st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1300)
     assert st['nuevas'] == 1 and st['otra_serie'] == 1
+
+
+def test_mitad_superior_por_rating(tmp_path, monkeypatch):
+    got = []
+    monkeypatch.setattr(C, 'fetch_record', lambda rid, salt, extra=None: (got.append(rid), (None, 'no_existe'))[1])
+    fmt = 'gen9championsvgc2026regmc-'
+    rows = [{'id': fmt + str(i), 'rating': r} for i, r in enumerate([1500, 1650, 1550, 1700, 1600, 1520, 1400])]
+    st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1500, top_frac=0.5)
+    assert st['elegibles'] == 6 and st['corte_rating'] == 1600 and st['a_bajar'] == 3
+    assert got == [fmt + '3', fmt + '1', fmt + '4']  # 1700, 1650, 1600: de mayor a menor
+    got.clear()
+    st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1500, top_frac=0.5)  # reanudar: corte estable
+    assert st['corte_rating'] == 1600 and got == []

@@ -266,9 +266,12 @@ def sibling_rows(by_pair: Dict[str, List[dict]], primary: dict, series_id: Optio
 
 
 def download(out: Path, rows: List[dict], salt: bytes, pause: float, min_rating: int,
-             limit: Optional[int] = None) -> dict:
+             limit: Optional[int] = None, top_frac: float = 1.0) -> dict:
     """BO1: baja las filas con rating >= mínimo. BO3: baja las partidas decisivas con rating >= mínimo y, por cada
-    una, las partidas anteriores de su serie (comprobando el id de serie); todas llevan ``rating_serie``."""
+    una, las partidas anteriores de su serie (comprobando el id de serie); todas llevan ``rating_serie``.
+
+    ``top_frac`` < 1 baja solo esa fracción superior por rating de las elegibles (decisión del usuario, 02-12-2026:
+    la mitad, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D), en orden de rating descendente."""
     done = done_ids(out)
     stats = {'nuevas': 0, 'previas_serie': 0, 'sin_ots': 0, 'residuo': 0, 'no_existe': 0, 'otra_serie': 0,
              'ya_bajadas': len(done)}
@@ -276,7 +279,17 @@ def download(out: Path, rows: List[dict], salt: bytes, pause: float, min_rating:
     for r in rows:
         if r.get('par'):
             by_pair.setdefault(r['par'], []).append(r)
-    primary = [r for r in rows if (r.get('rating') or 0) >= min_rating and r['id'] not in done]
+    eligible = sorted((r for r in rows if (r.get('rating') or 0) >= min_rating),
+                      key=lambda r: (-(r.get('rating') or 0), -id_num(r['id'])))
+    cutoff = min_rating
+    if top_frac < 1.0 and eligible:
+        # Mitad (o fracción) superior por rating, calculada sobre todo el índice para que sea estable al reanudar;
+        # los empates en el corte entran.
+        cutoff = eligible[max(0, int(len(eligible) * top_frac) - 1)].get('rating') or 0
+    stats['corte_rating'] = cutoff
+    stats['elegibles'] = len(eligible)
+    primary = [r for r in eligible if (r.get('rating') or 0) >= cutoff and r['id'] not in done]
+    stats['a_bajar'] = len(primary)
     if limit is not None:
         primary = primary[:limit]
     with gzip.open(out / 'replays.jsonl.gz', 'at', encoding='utf-8') as gz,             (out / 'done_ids.txt').open('a', encoding='utf-8') as dn,             (out / 'skipped.jsonl').open('a', encoding='utf-8') as sk:
@@ -320,6 +333,8 @@ def main(argv=None) -> int:
     ap.add_argument('--pause', type=float, default=0.5, help='segundos entre pedidos (no saturar la API)')
     ap.add_argument('--limit', type=int, default=None, help='máximo de descargas en esta corrida (prueba)')
     ap.add_argument('--index-only', action='store_true')
+    ap.add_argument('--top-frac', type=float, default=1.0,
+                    help='bajar solo esta fracción superior por rating de las elegibles (0.5 = la mitad mejor)')
     ap.add_argument('--salt-dir', default=None,
                     help='carpeta de la sal (por defecto la carpeta padre de --out, compartida entre BO1 y BO3 '
                          'para que un jugador tenga el mismo id en los dos formatos)')
@@ -331,10 +346,10 @@ def main(argv=None) -> int:
     n_ok = sum(1 for r in rows if (r.get('rating') or 0) >= a.min_rating)
     print(f'[índice] {a.format}: {len(rows)} filas, {n_ok} con rating>={a.min_rating}', flush=True)
     if not a.index_only:
-        stats = download(out, rows, salt, a.pause, a.min_rating, a.limit)
+        stats = download(out, rows, salt, a.pause, a.min_rating, a.limit, a.top_frac)
         print(f'[descarga] fin {stats}', flush=True)
         (out / 'collect_summary.json').write_text(json.dumps({'formato': a.format, 'min_rating': a.min_rating,
-                                                              'indice': len(rows), 'indice_ok': n_ok, **stats},
+                                                              'indice': len(rows), 'indice_ok': n_ok, 'top_frac': a.top_frac, **stats},
                                                              indent=1),
                                                   encoding='utf-8')
     return 0
