@@ -1,7 +1,8 @@
 #!/bin/bash
 # Cola del baseline 5 (BC, imitador humano), docs/human_bc_spec.md.
-# Espera a que termine la descarga (COLLECT_DONE) y corre la auditoría de los datos. Los pasos siguientes
-# (conversor, entrenamiento BC, validación) se agregan aquí cuando estén implementados.
+# Espera a que termine la descarga (COLLECT_DONE), corre la auditoría, la marca de bots y la conversión a ejemplos de
+# imitación (obs de PPO v4: memoria de serie + corrección de habilidades). El entrenamiento BC y su validación se
+# agregan aquí cuando estén implementados.
 #   (setsid nohup scripts/server/human_bc_queue.sh </dev/null >/dev/null 2>&1 &)
 set -u
 source ~/miniconda3/etc/profile.d/conda.sh 2>/dev/null || source ~/anaconda3/etc/profile.d/conda.sh
@@ -19,4 +20,14 @@ if python -m showdown.human_bc.audit --out "$D/audit" "$D/bo3" "$D/bo1" > "$D/au
   touch "$D/AUDIT_DONE"
 else
   echo "[$(date '+%F %T')] auditoría FALLÓ (ver audit.log)" >> "$LOG"
+fi
+OUT="${HUMAN_BC_DATASET:-$HOME/iapsvgc_data/human_bc_dataset}"
+BOTS=()
+[ -f "$D/audit/bots.json" ] && BOTS=(--bots "$D/audit/bots.json")
+echo "[$(date '+%F %T')] conversión -> $OUT" >> "$LOG"
+if RL_OBS_SERIES_MEMORY=1 RL_OBS_ABILITIES=1 OMP_NUM_THREADS=1 python -m showdown.human_bc.build_dataset     --out "$OUT" "${BOTS[@]}" --procs "${HUMAN_BC_PROCS:-24}" "$D/bo3" "$D/bo1" > "$D/convert.log" 2>&1; then
+  echo "[$(date '+%F %T')] conversión ok" >> "$LOG"
+  touch "$D/CONVERT_DONE"
+else
+  echo "[$(date '+%F %T')] conversión FALLÓ (ver convert.log)" >> "$LOG"
 fi
