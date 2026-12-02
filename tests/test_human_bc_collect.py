@@ -73,3 +73,62 @@ def test_nombres_de_indice_como_respaldo():
     log = '\n'.join(['|player|p1|', '|win|Misty'])
     lines, ids, _meta = C.anonymize(log, ['Brock', 'Misty'], SALT)
     assert f'|win|{ids["p2"]}' in lines
+
+
+def test_pareja_sin_orden_e_ids():
+    assert C.pair_key(['Ash', 'Misty'], SALT) == C.pair_key(['misty', 'ASH'], SALT)
+    assert C.pair_key(['Ash', 'Misty'], SALT) != C.pair_key(['Ash', 'Brock'], SALT)
+    assert C.id_num('gen9championsvgc2026regmcbo3-2722723803') == 2722723803
+    assert C.is_bestof('gen9championsvgc2026regmcbo3') and not C.is_bestof('gen9championsvgc2026regmc')
+
+
+def test_partidas_previas_de_la_serie():
+    par = C.pair_key(['Ash', 'Misty'], SALT)
+    fmt = 'gen9championsvgc2026regmcbo3-'
+    rows = [{'id': fmt + '1100', 'par': par}, {'id': fmt + '1050', 'par': par},
+            {'id': fmt + '990', 'par': par},           # anterior a la serie
+            {'id': fmt + '1060', 'par': 'otra'},        # otra pareja
+            {'id': fmt + '1200', 'par': par}]           # posterior a la decisiva
+    by_pair = {}
+    for r in rows:
+        by_pair.setdefault(r['par'], []).append(r)
+    prim = {'id': fmt + '1150', 'par': par}
+    assert [r['id'] for r in C.sibling_rows(by_pair, prim, '1000')] == [fmt + '1050', fmt + '1100']
+    assert C.sibling_rows(by_pair, prim, None) == []
+
+
+def _bo3_log(game, sid='1000'):
+    return _log().replace('Game 2', f'Game {game}').replace('2722723266', sid)
+
+
+def test_descarga_bo3_baja_la_serie(tmp_path, monkeypatch):
+    fmt = 'gen9championsvgc2026regmcbo3-'
+    logs = {fmt + '1150': _bo3_log(3), fmt + '1050': _bo3_log(1), fmt + '1100': _bo3_log(2),
+            fmt + '1120': _bo3_log(1, sid='1110')}  # misma pareja, otra serie (no debería pasar el rango)
+    monkeypatch.setattr(C, 'fetch_json', lambda url: (
+        {'log': logs[url.rsplit('/', 1)[1][:-5]], 'players': ['Ash Ketchum', 'Rillaboom'], 'formatid': 'x',
+         'uploadtime': 1, 'rating': 1314} if url.rsplit('/', 1)[1][:-5] in logs else None))
+    par = C.pair_key(['Ash Ketchum', 'Rillaboom'], SALT)
+    rows = [{'id': fmt + '1150', 'rating': 1314, 'par': par}, {'id': fmt + '1100', 'rating': 0, 'par': par},
+            {'id': fmt + '1050', 'rating': 0, 'par': par}, {'id': fmt + '900', 'rating': 0, 'par': par},
+            {'id': fmt + '2000', 'rating': 1200, 'par': 'z'}]
+    st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1300)
+    assert st['nuevas'] == 1 and st['previas_serie'] == 2
+    import gzip, json
+    recs = [json.loads(x) for x in gzip.open(tmp_path / 'replays.jsonl.gz', 'rt', encoding='utf-8')]
+    assert sorted(r['partida'] for r in recs) == [1, 2, 3]
+    assert {r['serie'] for r in recs} == {'1000'} and {r['rating_serie'] for r in recs} == {1314}
+    assert all('Ash' not in r['log'] for r in recs)
+    # Reanudar no repite nada.
+    st2 = C.download(tmp_path, rows, SALT, pause=0, min_rating=1300)
+    assert st2['nuevas'] == 0 and st2['previas_serie'] == 0
+
+
+def test_descarga_bo3_otra_serie_se_descarta(tmp_path, monkeypatch):
+    fmt = 'gen9championsvgc2026regmcbo3-'
+    logs = {fmt + '1150': _bo3_log(2), fmt + '1100': _bo3_log(1, sid='1090')}
+    monkeypatch.setattr(C, 'fetch_json', lambda url: {'log': logs[url.rsplit('/', 1)[1][:-5]], 'players': []})
+    par = 'p'
+    rows = [{'id': fmt + '1150', 'rating': 1400, 'par': par}, {'id': fmt + '1100', 'rating': 0, 'par': par}]
+    st = C.download(tmp_path, rows, SALT, pause=0, min_rating=1300)
+    assert st['nuevas'] == 1 and st['otra_serie'] == 1

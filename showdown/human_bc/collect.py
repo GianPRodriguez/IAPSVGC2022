@@ -8,7 +8,7 @@ Dos fases, reanudables:
    con el motivo.
 
 Anonimización: cada nombre de jugador se cambia por ``anon_<hmac-sha256(sal, toid(nombre))[:12]>`` (la sal es
-local, en ``<out>/.salt``, y nunca se sube). Se eliminan las líneas de chat / entrada / salida / html / raw /
+local, en ``<carpeta padre de out>/.salt``, compartida por BO1 y BO3, y nunca se sube). Se eliminan las líneas de chat / entrada / salida / html / raw /
 inactividad y el avatar; las demás líneas que mencionen al jugador se reescriben. El mismo jugador recibe el mismo
 id en todas sus partidas, para poder dividir por jugador.
 
@@ -164,8 +164,9 @@ def fetch_json(url: str, retries: int = 5, pause: float = 5.0):
     raise RuntimeError(f'sin respuesta: {url}')
 
 
-def load_salt(out: Path) -> bytes:
-    p = out / '.salt'
+def load_salt(folder: Path) -> bytes:
+    folder.mkdir(parents=True, exist_ok=True)
+    p = folder / '.salt'
     if not p.exists():
         p.write_text(secrets.token_hex(32), encoding='utf-8')
         try:
@@ -175,16 +176,39 @@ def load_salt(out: Path) -> bytes:
     return bytes.fromhex(p.read_text(encoding='utf-8').strip())
 
 
-def build_index(out: Path, fmt: str, min_rating: int, max_pages: int, pause: float) -> List[dict]:
-    """Recorre el archivo hacia atrás; reanuda desde ``index_state.json``."""
+def is_bestof(fmt: str) -> bool:
+    return bool(re.search(r'bo\d+$', fmt))
+
+
+def pair_key(players: Iterable[str], salt: bytes) -> str:
+    """Hash anónimo de la pareja de jugadores (sin orden), para enlazar las partidas de una serie."""
+    ids = sorted(toid(p) for p in players)
+    return hmac.new(salt, '|'.join(ids).encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def id_num(rid: str) -> int:
+    m = re.search(r'-(\d+)(?:-[a-z0-9]+)?$', rid)
+    return int(m.group(1)) if m else -1
+
+
+def build_index(out: Path, fmt: str, min_rating: int, max_pages: int, pause: float,
+                salt: bytes = b'') -> List[dict]:
+    """Recorre el archivo hacia atrás; reanuda desde ``index_state.json``.
+
+    En BO3 el índice de Showdown solo pone rating a la partida que **decide** la serie (medido el 02-12-2026: la
+    partida 1 casi nunca lo trae). Por eso en formatos ``boN`` se guardan **todas** las filas, con el hash anónimo
+    de la pareja (``par``), y el filtro de rating se aplica a la serie en ``download``."""
+    keep_all = is_bestof(fmt)
     idx_path, st_path = out / 'index.jsonl', out / 'index_state.json'
     st = json.loads(st_path.read_text(encoding='utf-8')) if st_path.exists() else {'before': None, 'pages': 0,
                                                                                     'done': False, 'seen': 0}
     while not st['done'] and st['pages'] < max_pages:
         url = f'{BASE}/search.json?format={fmt}' + (f'&before={st["before"]}' if st['before'] else '')
         rows = fetch_json(url) or []
-        keep = [{'id': r['id'], 'uploadtime': r['uploadtime'], 'rating': r.get('rating') or 0}
-                for r in rows[:PAGE - 1] if (r.get('rating') or 0) >= min_rating and not r.get('private')]
+        keep = [{'id': r['id'], 'uploadtime': r['uploadtime'], 'rating': r.get('rating') or 0,
+                 **({'par': pair_key(r.get('players') or [], salt)} if keep_all else {})}
+                for r in rows[:PAGE - 1]
+                if not r.get('private') and (keep_all or (r.get('rating') or 0) >= min_rating)]
         with idx_path.open('a', encoding='utf-8') as f:
             for k in keep:
                 f.write(json.dumps(k) + '\n')
@@ -217,44 +241,78 @@ def done_ids(out: Path) -> set:
     return s
 
 
-def download(out: Path, rows: List[dict], salt: bytes, pause: float, limit: Optional[int] = None) -> dict:
+def fetch_record(rid: str, salt: bytes, extra: Optional[dict] = None) -> Tuple[Optional[dict], Optional[str]]:
+    """Baja y anonimiza una repetición: (registro, None) o (None, motivo de descarte)."""
+    j = fetch_json(f'{BASE}/{rid}.json')
+    if not j or not j.get('log'):
+        return None, 'no_existe'
+    lines = j['log'].split('
+')
+    if not has_ots(lines):
+        return None, 'sin_ots'
+    alines, ids, meta = anonymize(j['log'], j.get('players') or [], salt)
+    if residual_names(alines, list(player_names(lines, j.get('players') or []).values())):
+        return None, 'residuo'
+    return {'id': rid, 'formato': j.get('formatid'), 'uploadtime': j.get('uploadtime'), 'rating': j.get('rating'),
+            'jugadores': ids, **meta, **(extra or {}), 'log': '
+'.join(alines)}, None
+
+
+def sibling_rows(by_pair: Dict[str, List[dict]], primary: dict, series_id: Optional[str]) -> List[dict]:
+    """Partidas anteriores de la misma serie: misma pareja e id entre el de la serie y el de la decisiva."""
+    if not series_id or not primary.get('par'):
+        return []
+    lo, hi = int(series_id), id_num(primary['id'])
+    return sorted((r for r in by_pair.get(primary['par'], []) if lo < id_num(r['id']) < hi),
+                  key=lambda r: id_num(r['id']))
+
+
+def download(out: Path, rows: List[dict], salt: bytes, pause: float, min_rating: int,
+             limit: Optional[int] = None) -> dict:
+    """BO1: baja las filas con rating >= mínimo. BO3: baja las partidas decisivas con rating >= mínimo y, por cada
+    una, las partidas anteriores de su serie (comprobando el id de serie); todas llevan ``rating_serie``."""
     done = done_ids(out)
-    stats = {'nuevas': 0, 'sin_ots': 0, 'residuo': 0, 'no_existe': 0, 'previas': len(done)}
-    todo = [r for r in rows if r['id'] not in done]
+    stats = {'nuevas': 0, 'previas_serie': 0, 'sin_ots': 0, 'residuo': 0, 'no_existe': 0, 'otra_serie': 0,
+             'ya_bajadas': len(done)}
+    by_pair: Dict[str, List[dict]] = {}
+    for r in rows:
+        if r.get('par'):
+            by_pair.setdefault(r['par'], []).append(r)
+    primary = [r for r in rows if (r.get('rating') or 0) >= min_rating and r['id'] not in done]
     if limit is not None:
-        todo = todo[:limit]
-    with gzip.open(out / 'replays.jsonl.gz', 'at', encoding='utf-8') as gz, \
-            (out / 'done_ids.txt').open('a', encoding='utf-8') as dn, \
-            (out / 'skipped.jsonl').open('a', encoding='utf-8') as sk:
-        for i, r in enumerate(todo, 1):
-            j = fetch_json(f'{BASE}/{r["id"]}.json')
-            reason = None
-            if not j or not j.get('log'):
-                reason = 'no_existe'
+        primary = primary[:limit]
+    with gzip.open(out / 'replays.jsonl.gz', 'at', encoding='utf-8') as gz,             (out / 'done_ids.txt').open('a', encoding='utf-8') as dn,             (out / 'skipped.jsonl').open('a', encoding='utf-8') as sk:
+
+        def put(rid, rec, why, key='nuevas'):
+            if why:
+                stats[why] += 1
+                sk.write(json.dumps({'id': rid, 'motivo': why}) + '
+')
             else:
-                lines = j['log'].split('\n')
-                if not has_ots(lines):
-                    reason = 'sin_ots'
-                else:
-                    alines, ids, meta = anonymize(j['log'], j.get('players') or [], salt)
-                    names = list(player_names(lines, j.get('players') or []).values())
-                    if residual_names(alines, names):
-                        reason = 'residuo'
-                    else:
-                        rec = {'id': r['id'], 'formato': j.get('formatid'), 'uploadtime': j.get('uploadtime'),
-                               'rating': j.get('rating') or r.get('rating'), 'jugadores': ids, **meta,
-                               'log': '\n'.join(alines)}
-                        gz.write(json.dumps(rec, ensure_ascii=False) + '\n')
-                        stats['nuevas'] += 1
-            if reason:
-                stats[reason] += 1
-                sk.write(json.dumps({'id': r['id'], 'motivo': reason}) + '\n')
-            dn.write(r['id'] + '\n')
+                gz.write(json.dumps(rec, ensure_ascii=False) + '
+')
+                stats[key] += 1
+            dn.write(rid + '
+')
+            done.add(rid)
+
+        for i, r in enumerate(primary, 1):
+            rec, why = fetch_record(r['id'], salt, {'rating_serie': r.get('rating')})
+            time.sleep(pause)
+            sid = rec.get('serie') if rec else None
+            put(r['id'], rec, why)
+            for sr in sibling_rows(by_pair, r, sid):
+                if sr['id'] in done:
+                    continue
+                srec, swhy = fetch_record(sr['id'], salt, {'rating_serie': r.get('rating')})
+                time.sleep(pause)
+                if srec and srec.get('serie') != sid:
+                    srec, swhy = None, 'otra_serie'
+                put(sr['id'], srec, swhy, 'previas_serie')
             if i % 25 == 0:
                 gz.flush(); dn.flush(); sk.flush()
-            if i % 500 == 0:
-                print(f'[descarga] {i}/{len(todo)} {stats}', flush=True)
-            time.sleep(pause)
+            if i % 250 == 0:
+                print(f'[descarga] {i}/{len(primary)} {stats}', flush=True)
     return stats
 
 
@@ -267,17 +325,22 @@ def main(argv=None) -> int:
     ap.add_argument('--pause', type=float, default=0.5, help='segundos entre pedidos (no saturar la API)')
     ap.add_argument('--limit', type=int, default=None, help='máximo de descargas en esta corrida (prueba)')
     ap.add_argument('--index-only', action='store_true')
+    ap.add_argument('--salt-dir', default=None,
+                    help='carpeta de la sal (por defecto la carpeta padre de --out, compartida entre BO1 y BO3 '
+                         'para que un jugador tenga el mismo id en los dos formatos)')
     a = ap.parse_args(argv)
     out = Path(os.path.expanduser(a.out))
     out.mkdir(parents=True, exist_ok=True)
-    salt = load_salt(out)
-    rows = build_index(out, a.format, a.min_rating, a.max_pages, a.pause)
-    print(f'[índice] {a.format} rating>={a.min_rating}: {len(rows)} repeticiones', flush=True)
+    salt = load_salt(Path(os.path.expanduser(a.salt_dir)) if a.salt_dir else out.parent)
+    rows = build_index(out, a.format, a.min_rating, a.max_pages, a.pause, salt)
+    n_ok = sum(1 for r in rows if (r.get('rating') or 0) >= a.min_rating)
+    print(f'[índice] {a.format}: {len(rows)} filas, {n_ok} con rating>={a.min_rating}', flush=True)
     if not a.index_only:
-        stats = download(out, rows, salt, a.pause, a.limit)
+        stats = download(out, rows, salt, a.pause, a.min_rating, a.limit)
         print(f'[descarga] fin {stats}', flush=True)
         (out / 'collect_summary.json').write_text(json.dumps({'formato': a.format, 'min_rating': a.min_rating,
-                                                              'indice': len(rows), **stats}, indent=1),
+                                                              'indice': len(rows), 'indice_ok': n_ok, **stats},
+                                                             indent=1),
                                                   encoding='utf-8')
     return 0
 
