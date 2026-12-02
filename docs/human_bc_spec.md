@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.1.3** (en construcción) |
+| **Versión** | **0.1.4** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -65,7 +65,7 @@ de repeticiones públicas de Showdown del formato Reg M-C.
 | Vocabulario | 62,7 % de las partidas tienen los dos equipos dentro del vocabulario de la vista previa. Lo que queda fuera es sobre todo habilidades (Trace, Snow Cloak, Weak Armor, Solar Power…) y algunas especies o Megas (Ceruledge, Dragapult, Talonflame, Scizorite…) |
 | Legalidad Reg M-C | 464 de 465 equipos únicos son legales (99,8 %) |
 
-**Propuestas derivadas** (pendientes del OK del usuario):
+**Decisiones derivadas** (aprobadas por el usuario el 02-12-2026):
 1. **Fuera de vocabulario:** no descartar esas partidas, porque se perdería el 37 %. La observación ya mapea lo
    desconocido al índice 0 y conserva del dex los tipos, las estadísticas y los movimientos. Solo se descarta si
    un token no existe en el dex. Esto cambia la decisión técnica «descartar fuera de vocabulario» de §3.
@@ -79,8 +79,10 @@ de repeticiones públicas de Showdown del formato Reg M-C.
 Reconstruye cada turno **solo con lo que veía ese jugador**: su hoja, la hoja abierta del rival y los eventos
 públicos. Nunca usa la acción del rival en el mismo turno.
 
-- Se descartan las partidas con Pokémon, movimientos u objetos fuera de nuestro vocabulario, y se reporta la
-  cobertura.
+- Las partidas fuera de vocabulario **no** se descartan: lo desconocido va al índice 0 y conserva las features del dex
+  (decisión 1 de §2.1). Solo se descarta un token que no exista en el dex. Se reporta la cobertura.
+- Se descarta la perspectiva de los jugadores marcados como bot (`bots.json`); la del rival humano se conserva.
+- El peso de cada jugador en el entrenamiento se limita a ~3 % del total.
 - Se excluyen las de menos de 3 turnos. En un abandono se descarta el último turno.
 - Memoria de serie: se enlazan las partidas 1–3 de cada serie BO3.
 - División en entrenamiento, validación y prueba por jugador anonimizado y por fecha.
@@ -103,6 +105,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.1.4** | 2026-12-02 | El usuario aprueba las decisiones de §2.1: no descartar fuera de vocabulario (índice 0 + dex), descartar solo la perspectiva del bot, peso por jugador ≤ ~3 % |
 | **0.1.3** | 2026-12-02 | BO1: el 87 % de las repeticiones no trae la hoja abierta (217 de 250); el usuario corta la descarga BO1 (quedan 55 partidas). La fuente es BO3: mitad superior, corte de rating 1357, 4 091 series, ~9 900 partidas, 100 % con hoja abierta. Auditoría de prueba (2 049 partidas BO3) y cola `human_bc_queue.sh` (auditoría y marca de bots al terminar la descarga). Hallazgos y propuestas en §2.1 |
 | **0.1.2** | 2026-12-02 | Decisión del usuario: se baja solo la **mitad superior por rating** de las elegibles de cada formato (`--top-frac 0.5`: series BO3 con rating ≥ 1300 y partidas BO1 con rating ≥ 1500), en orden de rating descendente, para no invertir mucho tiempo en Reg M-C ahora que empezó Reg M-D. El corte efectivo se registra en `collect_summary.json` |
 | **0.1.1** | 2026-12-02 | En BO3 el índice solo trae rating en la partida decisiva: el recolector indexa todo con un hash anónimo de la pareja y baja las partidas previas de cada serie con rating ≥ 1300 (id de serie comprobado). Sal compartida entre BO1 y BO3. Descarga completa lanzada en el servidor |
