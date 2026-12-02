@@ -1366,6 +1366,45 @@ los humanos en la misma situación?
 
 **Expectativa:** el BC intenta trick room por turno menos de la mitad que los humanos (~65 %).
 
+### 4.29 Híbrido BC + regla de plan, fijado el 02-12-2026 antes de medir
+
+Pedido por el usuario tras el diagnóstico de §5.28. Allí se vio que el BC tiene a quien pone trick room en el campo
+tan a menudo como los humanos o más, pero lo usa mucho menos: 8 % de los turnos posibles frente al 22 % de los
+humanos, y 22 % frente a 49 % en el turno 1.
+
+**Variantes** (mismo BC `cero_todo`, τ = 0; `HUMAN_BC_PLAN` en `foe.py`):
+- **Regla `tr`:** si el plan del equipo (regla de arquetipos del nivel 3, `archetypes.choose_plan` contra el rival)
+  es trick room, trick room no está activo y un activo puede usarlo, ese hueco usa Trick Room. El otro hueco lo elige
+  la red, condicionada a esa acción.
+- **Regla `plan`:** lo mismo con el movimiento que pone cualquier plan: Trick Room, Tailwind (si no está en su
+  lado), o el clima / campo por movimiento si no está activo.
+- Cada regla con la vista previa del BC (`bc`) o la regla de arquetipos (`arq`): 4 variantes.
+- **Referencias:** `h0_bc` (= `t0_bc`, sin regla) y el nivel 4.
+
+**1. Selección en `val`** (cola `human_bc_hybrid_queue.sh`, script `hybrid_select.py`): el mismo diseño que §4.27,
+con 60 partidas por clase y semilla. Se elige la variante híbrida que deja a PPO v4 con **menor tasa de victorias en
+clima + trick room**; si dos quedan a menos de 1 pt, gana la de mayor activación media del plan. **Los hábitos no
+filtran.** La regla de plan no toca Protect ni los cambios, y en §5.27 ninguna variante entró en la banda. Esto se
+declara como desvío de la regla de §4.27. El criterio 4 de la fase B sigue igual.
+
+**2. Confirmación en `eval`:** la elegida repite la fase B de §4.26: criterios 4–6, H-BC1, integridad, mismo diseño.
+El resultado se guarda en `fase_b_v3`. Se repite además el diagnóstico de trick room de §4.28 sobre la rejilla.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-H1 | La elegida activa trick room en `val` al menos tanto como el nivel 4 | ~70 % |
+| H-H2 | La regla deja a PPO v4 ≥ 3 pts por debajo de `h0_bc` en clima + trick room en `val` | ~55 % |
+| H-H3 | En `eval`, la elegida cumple H-BC1 en trick room | ~40 % |
+| H-H4 | La elegida pasa la fase B completa | ~10 % (el criterio 4 falla por la banda, §5.27) |
+
+**Si pasa:** entra como baseline 5, con su uso en la mezcla pre-registrado aparte. **Si falla solo el criterio 4:**
+se reporta así y el usuario decide si la banda se recalibra (post hoc, declarado).
+
+**Limitación:** la regla usa trick room siempre que puede, más que los humanos (que lo intentan en la mitad de los
+turnos 1 posibles). El rival queda más previsible en eso.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2425,6 +2464,36 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.28 Diagnóstico de trick room del BC (02-12-2026, código `5c0d94e`)
+
+Pre-registro: §4.28 (descriptivo). Equipos de la clase trick room. Los humanos son las perspectivas de las
+repeticiones de la escalera (2 586 con equipo trick room). En vivo: `eval`, PPO v4 s0–s2, 402 partidas por rival.
+
+| Quién | Llega al campo | Lo intenta en la partida | Por turno | En el turno 1 | Oportunidades |
+|---|---|---|---|---|---|
+| **Humanos (escalera)** | 59,4 % | 45,5 % | **21,6 %** | **48,9 %** | 3 810 |
+| Nivel 4 | 100 % | 58,7 % | 32,1 % | 40,3 % | 863 |
+| BC `t0_bc` (τ = 0) | 73,1 % | 26,5 % | **8,0 %** | **22,2 %** | 1 083 |
+| BC `t10_bc` (τ = 1) | 71,1 % | 45,5 % | 14,2 % | 23,8 % | 977 |
+| BC `t0_arq` | 100 % | 27,1 % | 8,1 % | 27,1 % | 1 391 |
+
+- **Llega al campo:** partidas en que tuvo a quien lo pone en el campo con trick room sin activar.
+- **Lo intenta en la partida:** de esas partidas, las que tienen al menos un intento.
+- **Por turno:** se descuentan los turnos en que no pudo actuar (`|cant|`).
+
+**Expectativa (BC por turno < mitad de los humanos): se cumple.** 8,0 % frente a 21,6 %.
+
+**Lectura:**
+1. **El hueco está en el combate, no en la vista previa.** El BC tiene a quien pone trick room en el campo más a
+   menudo que los humanos (73 % frente a 59 %), pero lo usa en un tercio de los turnos posibles. Abrir con él (`arq`)
+   lleva la llegada al 100 % sin cambiar la tasa de uso (8 %).
+2. **Con τ = 0 empeora.** Al jugar la acción más probable, trick room casi nunca gana a un ataque: por turno baja de
+   14,2 % (τ = 1) a 8,0 %. El muestreo lo rescataba en parte.
+3. Por eso el siguiente paso es la regla de plan híbrida (§4.29).
+
+La prueba del primer lanzamiento se detuvo porque el protocolo de nuestro servidor local no trae `|showteam|`. Desde
+`5c0d94e` la hoja del rival sale del equipo que conoce el backend. Los humanos sí traen la hoja en el registro.
+
 ### 5.27 Resultados de las variantes del BC (02-12-2026, código `dcd01e0` / `a69c89f`)
 
 Pre-registro: §4.27. Se usa el mismo BC (`cero_todo`); cambian la temperatura del combate y la vista previa.
@@ -2628,3 +2697,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Variantes del BC pre-registradas (§4.27, pedidas por el usuario): temperatura del combate (1 / 0,5 / 0,3 / 0) × vista previa (`bc` / `bc_greedy` / `arq`). Selección en `val` por banda de hábitos y menor tasa de victorias de PPO v4 en clima + trick room; confirmación con la fase B en `eval`. |
 | 2026-12-02 | Resultados de las variantes del BC (§5.27): ninguna entra en la banda de hábitos (los cambios no dependen de τ); se elige `t0_bc` por la regla 3. En la fase B en `eval` no pasa, pero mejora mucho: clima −4,0 (antes −13,4), trick room −10,9, tailwind +11,4 pts (más difícil que el nivel 4, p = 0,0002). Trick room sigue siendo el hueco: el BC lo activa en el 18 % de las partidas. Dato post hoc: los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 %. |
 | 2026-12-02 | Diagnóstico de trick room del BC pre-registrado (§4.28, descriptivo): oportunidades e intentos de trick room con la misma medida en humanos de la escalera y en el BC / nivel 4 en vivo (`context_diag.tr_opportunities`, cola `human_bc_tr_diag_queue.sh`). |
+| 2026-12-02 | Diagnóstico de trick room (§5.28): el BC tiene a quien lo pone en el campo (73 %, humanos 59 %), pero lo usa en el 8 % de los turnos posibles, frente al 22 % de los humanos (turno 1: 22 frente a 49 %). El hueco está en el combate. Híbrido BC + regla de plan pre-registrado (§4.29): reglas `tr` / `plan` × vista previa `bc` / `arq`, elección en `val` por menor tasa de victorias de PPO v4 (los hábitos no filtran, desvío declarado), fase B en `eval`. |

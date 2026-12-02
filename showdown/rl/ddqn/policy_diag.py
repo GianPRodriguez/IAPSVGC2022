@@ -279,6 +279,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 cc = getattr(getattr(backend, '_foe', None), 'class_counts', None)
                 if cc:  # human_bc: partidas con la copia por arquetipo o con el BC general
                     foe_guard[foe]['copias'] = dict(cc)
+                pc = getattr(getattr(backend, '_foe', None), 'plan_counts', None)
+                if pc:  # human_bc híbrido (§4.29): decisiones con el plan forzado
+                    foe_guard[foe]['plan'] = dict(pc)
             env.close()
         if series:
             series_out[foe] = series_by_foe[foe].flush()

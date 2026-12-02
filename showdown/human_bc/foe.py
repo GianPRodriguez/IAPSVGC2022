@@ -49,6 +49,71 @@ def preview_mode() -> str:
     return m
 
 
+PLAN_MODES = ('', 'tr', 'plan')
+
+
+def plan_mode() -> str:
+    """``HUMAN_BC_PLAN`` (protocolo §4.29). '' = BC puro; 'tr' = fuerza Trick Room si es el plan del equipo;
+    'plan' = fuerza el movimiento que pone el plan (Trick Room, Tailwind, clima o campo por movimiento)."""
+    v = os.environ.get('HUMAN_BC_PLAN', '').strip().lower()
+    if v in ('0', 'off', 'no', 'none'):
+        v = ''
+    if v not in PLAN_MODES:
+        raise ValueError(f'HUMAN_BC_PLAN={v!r}: use uno de {PLAN_MODES}')
+    return v
+
+
+def team_plan(battle):
+    """PlanFit del equipo propio contra el rival (regla de arquetipos del nivel 3); None si no tiene plan."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.battle_bots.greedy_joint.pokeenv_player import _foe_infos, _infos_from_mons
+    own = list(battle.team.values())
+    foes = list(battle.teampreview_opponent_team or list(battle.opponent_team.values()))
+    return A.choose_plan(_infos_from_mons(own), _foe_infos(foes))
+
+
+def plan_move_needed(battle, fit, mode: str) -> set:
+    """Ids de los movimientos que ponen el plan y que hoy faltan (vacío si el plan está activo o no aplica)."""
+    if fit is None or not mode:
+        return set()
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.battle_bots.greedy_joint.pokeenv_player import _field_key, _terrain_str, _weather_str
+    plan = fit.plan
+    if mode == 'tr' and plan.name != 'trick_room':
+        return set()
+    if plan.name == 'trick_room':
+        fields = {_field_key(k) for k in (getattr(battle, 'fields', None) or {}).keys()}
+        return set() if 'TRICKROOM' in fields else {'trickroom'}
+    if plan.name == 'tailwind':
+        mine = {_field_key(k) for k in (getattr(battle, 'side_conditions', None) or {}).keys()}
+        return set() if 'TAILWIND' in mine else {'tailwind'}
+    if A.plan_field_active(fit, _weather_str(battle), _terrain_str(battle)):
+        return set()
+    return set(plan.setter_moves)
+
+
+def plan_action(battle, m0, needed: set):
+    """(hueco, id de acción) del primer activo que puede usar un movimiento de ``needed``; None si ninguno.
+
+    Primera acción sin mega de ese movimiento (el objetivo de Trick Room / Tailwind / clima no importa). En el hueco 0
+    se exige que la máscara la permita; en el hueco 1 la legalidad depende de a0 y se comprueba al elegir."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.rl.constants import N_MOVE_SLOTS, N_TARGETS
+    if not needed:
+        return None
+    moves = list(getattr(battle, 'available_moves', None) or [])
+    for slot in (0, 1):
+        mv = list(moves[slot]) if slot < len(moves) else []
+        for mi, move in enumerate(mv[:N_MOVE_SLOTS]):
+            if A._id(getattr(move, 'id', move)) not in needed:
+                continue
+            for ti in range(N_TARGETS):
+                aid = mi * N_TARGETS + ti
+                if slot == 1 or m0[aid] > 0:
+                    return slot, aid
+    return None
+
+
 def archetype_preview(battle, foe_keep=None) -> str:
     """Vista previa por la regla de arquetipos del nivel 3 (``greedy_joint``): orden de daño y luego el plan."""
     from showdown.battle_bots.greedy_joint import archetypes as A
@@ -185,6 +250,9 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                         self.class_agents[sub.name.replace('_', ' ')] = ag
             self.team_class = None
             self.class_counts = {}
+            self.plan_mode = plan_mode()
+            self._plan_tag, self._plan_fit = None, None
+            self.plan_counts = {}
 
         def set_team_meta(self, meta) -> None:
             """Equipo de la próxima partida: elige la copia de su clase si existe."""
@@ -222,7 +290,65 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
 
         def choose_move(self, battle):
             self._attach_memory(battle)
+            if self.plan_mode:
+                try:
+                    order = self._plan_move(battle)
+                    if order is not None:
+                        return order
+                except Exception as exc:  # noqa: BLE001 - se cuenta y juega el BC puro
+                    self.decision_stats.record_exception(exc)
             return super().choose_move(battle)
+
+        def _plan_move(self, battle):
+            """Híbrido (§4.29): un hueco pone el plan; la red elige el otro condicionada a esa acción."""
+            import numpy as np
+
+            from showdown.rl.observation import build_observation_ppo
+            from showdown.rl.pe_adapter import (
+                joint_order_from_spec_actions,
+                pe_autoregressive_masks,
+                player_stat_beliefs,
+                snapshot_from_battle,
+            )
+            tag = getattr(battle, 'battle_tag', None)
+            if tag != self._plan_tag:
+                self._plan_tag, self._plan_fit = tag, team_plan(battle)
+            needed = plan_move_needed(battle, self._plan_fit, self.plan_mode)
+            if not needed or any(getattr(battle, 'force_switch', None) or []):
+                return None
+            m1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
+
+            def m2_fn(a1: int):
+                return pe_autoregressive_masks(battle, slot1_action_id=a1)[1]
+
+            pick = plan_action(battle, m1, needed)
+            if pick is None:
+                return None
+            slot, aid = pick
+            snap = snapshot_from_battle(battle, stat_beliefs=player_stat_beliefs(self))
+            obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
+                                        memory=bool(getattr(self.agent.cfg, 'series_memory', False)))
+            if slot == 0:
+                only = np.zeros(len(m1), dtype=np.float32)
+                only[aid] = 1.0
+                a1, a2, _lp, _v = self.agent.act(obs, only, m2_fn, greedy=self.greedy, temperature=self.temperature)
+            else:
+                def m2_forced(a_first: int):
+                    m2 = np.asarray(m2_fn(a_first), dtype=np.float32)
+                    if m2[aid] <= 0:
+                        return m2  # ilegal tras a0: el BC elige libre
+                    out = np.zeros_like(m2)
+                    out[aid] = 1.0
+                    return out
+                a1, a2, _lp, _v = self.agent.act(obs, m1, m2_forced, greedy=self.greedy,
+                                                  temperature=self.temperature)
+            forced = int(a1) == aid if slot == 0 else int(a2) == aid
+            key = 'forzado' if forced else 'no_legal'
+            self.plan_counts[key] = self.plan_counts.get(key, 0) + 1
+            self.last_actions = (int(a1), int(a2))
+            order, used_fallback = joint_order_from_spec_actions(battle, (a1, a2))
+            self.decision_stats.record_ok(order_fallback=bool(used_fallback))
+            return order
 
     return HumanBCFoe(account_configuration=account_configuration, battle_format=battle_format, team=team,
                       server_configuration=server_configuration, accept_open_team_sheet=True,

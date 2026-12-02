@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.9** (variantes medidas; no pasa la fase B) |
+| **Versión** | **0.10** (híbrido BC + plan en curso) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -224,10 +224,26 @@ La rejilla tiene 12 variantes (4 temperaturas × 3 vistas previas). Se elige en 
 confirma con la fase B en `eval` (cola `human_bc_variant_queue.sh`; `human_bc_phase_b_queue.sh` acepta `BC_TAU`,
 `BC_PREVIEW_MODE`, `OUT`, `MARK`, `WAIT`, `REPORT_COPY` y `LABEL`).
 
+## 6. Híbrido BC + regla de plan (protocolo §4.29)
+
+`HUMAN_BC_PLAN` en `foe.py`:
+- `tr`: si el plan del equipo (`archetypes.choose_plan`) es trick room, no está activo y un activo puede usarlo, ese
+  hueco usa Trick Room;
+- `plan`: lo mismo con el movimiento que pone cualquier plan (Trick Room, Tailwind, clima o campo).
+
+El otro hueco lo elige la red, condicionada a esa acción (máscara reducida a la acción forzada en `agent.act`). Las
+decisiones forzadas se cuentan en `plan_counts` (`policy_diag`: `rival_decisiones.human_bc.plan`). Los errores se
+cuentan y el BC juega sin la regla.
+
+Elección en `val` con `hybrid_select.py` y fase B en `eval` (cola `human_bc_hybrid_queue.sh`; la fase B acepta
+`BC_PLAN`). El diagnóstico de trick room (`tr_diag.py`, `context_diag.tr_opportunities`) mide oportunidades e intentos
+con la misma función en humanos y en vivo.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.10** | 2026-12-02 | Diagnóstico de trick room (protocolo §5.28: el BC lo usa en el 8 % de los turnos posibles, los humanos en el 22 %) e híbrido BC + regla de plan (§6, protocolo §4.29) |
 | **0.9** | 2026-12-02 | Resultados de las variantes (protocolo §5.27). Elegida `t0_bc` por la regla 3; no pasa la fase B. Clima −4,0, trick room −10,9 y tailwind +11,4 pts frente al nivel 4; activa trick room en el 18 %. Los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 % (dato post hoc) |
 | **0.8** | 2026-12-02 | Variantes (§5 y protocolo §4.27): temperatura 0 = determinista, vista previa `bc` / `bc_greedy` / `arq`, selección en `val` (`variant_select.py`) y fase B en `eval` (cola `human_bc_variant_queue.sh`) |
 | **0.7** | 2026-12-02 | Resultados (protocolo §5.25). Fase A ✅: BC elegido `cero_todo`, top-1 48,8 % frente a 22,6 % por azar, NLL 1,32 frente a 3,07 de PPO v4, todas las clases ≥ 44 %. Vista previa: top-1 5,6 %. Fase B ❌: Protect 14,5 %, cambios 10,7 %, planes por debajo del nivel 4, PPO v4 le gana 87–90 % en clima / trick room (más que al nivel 4). No entra en la mezcla de entrenamiento |

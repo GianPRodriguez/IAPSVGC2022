@@ -120,7 +120,9 @@ def _bc_mode() -> str:
     tau = os.environ.get('HUMAN_BC_TEMPERATURE', '').strip() or '1.0'
     pm = os.environ.get('HUMAN_BC_PREVIEW_MODE', '').strip() or 'bc'
     combate = 'juega su acción más probable (τ = 0)' if float(tau) == 0 else f'muestrea a τ = {tau}'
-    return f'El BC {combate}; vista previa `{pm}`.'
+    plan = os.environ.get('HUMAN_BC_PLAN', '').strip()
+    regla = f'; regla de plan `{plan}` (§4.29)' if plan else ''
+    return f'El BC {combate}; vista previa `{pm}`{regla}.'
 
 
 def mark(ok: bool) -> str:

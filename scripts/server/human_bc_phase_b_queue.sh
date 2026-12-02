@@ -36,7 +36,7 @@ unset PS_RL_STRICT RL_MASK_ALLY_DAMAGE RL_SYM_AUG RL_HOLDOUT_VAL RL_TRAIN_SUBSET
   PS_TEAM_SPLIT RL_OBS_SERIES_MEMORY RL_MASK_PROTECT_STREAK RL_SERIES_BO3 PREVIEW_SERIES_CONDITION PREVIEW_KIND \
   RL_PREVIEW_SEARCH L4_STATS_FILE RL_ARQ4_WEIGHTS RL_AUX_TARGETS RL_REWARD_HP_SELF L4_VERSION L4_V3_READS \
   HUMAN_BC_HUMAN_TEAMS
-export HUMAN_BC_TEMPERATURE="${BC_TAU:-1.0}" HUMAN_BC_PREVIEW_MODE="${BC_PREVIEW_MODE:-bc}"
+export HUMAN_BC_TEMPERATURE="${BC_TAU:-1.0}" HUMAN_BC_PREVIEW_MODE="${BC_PREVIEW_MODE:-bc}" HUMAN_BC_PLAN="${BC_PLAN:-}"
 export HUMAN_BC_CHECKPOINT="$RUNS/elegido/bc.pt" HUMAN_BC_PREVIEW="$RUNS/preview/elegido/preview_bc.pt"
 export DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite"
 log() { echo "$(date '+%F %T') $*" >> "$OUT/queue.log"; }
@@ -50,7 +50,7 @@ cache_guard() {
     rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm; log "caché de ${gb} GB borrada"
   fi
 }
-log "fase B en $(git rev-parse --short HEAD) (τ=$HUMAN_BC_TEMPERATURE, vista previa $HUMAN_BC_PREVIEW_MODE); esperando $WAIT"
+log "fase B en $(git rev-parse --short HEAD) (τ=$HUMAN_BC_TEMPERATURE, vista previa $HUMAN_BC_PREVIEW_MODE, plan ${HUMAN_BC_PLAN:-no}); esperando $WAIT"
 all_there() { local f; for f in $WAIT; do [ -f "$f" ] || return 1; done; }
 until all_there; do sleep 120; done
 [ -f "$HUMAN_BC_CHECKPOINT" ] || { log "ERROR: falta $HUMAN_BC_CHECKPOINT"; touch "$MARK"; exit 1; }
