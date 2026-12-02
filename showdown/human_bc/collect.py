@@ -246,16 +246,14 @@ def fetch_record(rid: str, salt: bytes, extra: Optional[dict] = None) -> Tuple[O
     j = fetch_json(f'{BASE}/{rid}.json')
     if not j or not j.get('log'):
         return None, 'no_existe'
-    lines = j['log'].split('
-')
+    lines = j['log'].split('\n')
     if not has_ots(lines):
         return None, 'sin_ots'
     alines, ids, meta = anonymize(j['log'], j.get('players') or [], salt)
     if residual_names(alines, list(player_names(lines, j.get('players') or []).values())):
         return None, 'residuo'
     return {'id': rid, 'formato': j.get('formatid'), 'uploadtime': j.get('uploadtime'), 'rating': j.get('rating'),
-            'jugadores': ids, **meta, **(extra or {}), 'log': '
-'.join(alines)}, None
+            'jugadores': ids, **meta, **(extra or {}), 'log': '\n'.join(alines)}, None
 
 
 def sibling_rows(by_pair: Dict[str, List[dict]], primary: dict, series_id: Optional[str]) -> List[dict]:
@@ -286,14 +284,11 @@ def download(out: Path, rows: List[dict], salt: bytes, pause: float, min_rating:
         def put(rid, rec, why, key='nuevas'):
             if why:
                 stats[why] += 1
-                sk.write(json.dumps({'id': rid, 'motivo': why}) + '
-')
+                sk.write(json.dumps({'id': rid, 'motivo': why}) + '\n')
             else:
-                gz.write(json.dumps(rec, ensure_ascii=False) + '
-')
+                gz.write(json.dumps(rec, ensure_ascii=False) + '\n')
                 stats[key] += 1
-            dn.write(rid + '
-')
+            dn.write(rid + '\n')
             done.add(rid)
 
         for i, r in enumerate(primary, 1):
