@@ -174,6 +174,24 @@ suban partidas nuevas.
 - rating ≥ 1300;
 - Open Team Sheets obligatorio.
 
+**Recuento por umbral de rating** (medido el 02-12-2026, 06:11–06:45; 1 500 páginas por formato, de nuevo sin agotar
+el archivo):
+
+| Formato (periodo recorrido) | Recorridas | ≥ 1300 | ≥ 1400 | ≥ 1500 | ≥ 1600 |
+|---|---|---|---|---|---|
+| BO1 (28-10 a 02-12, 35,5 días) | 75 000 | 33 890 (~956/día) | 24 068 | **15 410** (~435/día) | 7 398 |
+| BO3 (12-10 a 02-12, 50,9 días) | 75 000 | **6 867** (~135/día) | 2 006 | 342 (~7/día) | 42 |
+
+- La escalera BO3 tiene ratings más bajos que la BO1 (es más chica): 1300 en BO3 ya es ~9 % de sus repeticiones,
+  y 1500 en BO1 es ~21 % de las suyas.
+- **Elección del usuario (02-12-2026): BO3 ≥ 1300 y BO1 ≥ 1500 → ~22 300 partidas** (6 867 + 15 410) en el periodo
+  recorrido, y el archivo sigue hacia atrás.
+- Subir el BO3 a ≥ 1500 lo dejaría en 342 partidas, que es casi descartar el formato exacto (series BO3, partidas
+  2–3). Se queda en ≥ 1300 para BO3.
+- Todavía falta confirmar en la descarga qué fracción trae `|showteam|` (las muestras sí lo traían).
+- La fuente alimenta **un solo BC general** (muestreo balanceado por arquetipo y etiqueta de arquetipo en la
+  entrada), validado por arquetipo; si un arquetipo queda corto, se afina una copia solo con sus partidas.
+
 Las dos muestras revisadas (BO3 y BO1 con rating 1497) traen `|showteam|` de los dos jugadores. La hoja **no trae los
 stat points**: los campos de EVs e IVs del `showteam` vienen vacíos. Alcanza con la hoja abierta, que es el mismo nivel
 de información con que juegan nuestros agentes.
