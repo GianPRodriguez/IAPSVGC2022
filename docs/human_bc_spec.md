@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.6** (en construcción) |
+| **Versión** | **0.7** (validado; no pasa la fase B) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -214,6 +214,7 @@ cola `scripts/server/human_bc_class_queue.sh` tras `BC_DONE`):
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.7** | 2026-12-02 | Resultados (protocolo §5.25). Fase A ✅: BC elegido `cero_todo`, top-1 48,8 % frente a 22,6 % por azar, NLL 1,32 frente a 3,07 de PPO v4, todas las clases ≥ 44 %. Vista previa: top-1 5,6 %. Fase B ❌: Protect 14,5 %, cambios 10,7 %, planes por debajo del nivel 4, PPO v4 le gana 87–90 % en clima / trick room (más que al nivel 4). No entra en la mezcla de entrenamiento |
 | **0.6** | 2026-12-02 | Copias por arquetipo del criterio 3 (`class_finetune.py`, `--only-class`, cola `human_bc_class_queue.sh`); el rival elige la copia según la clase de su equipo; la fase B espera `CLASS_DONE` |
 | **0.5** | 2026-12-02 | Fase B en vivo encolada (`human_bc_phase_b_queue.sh` tras `PREVIEW_DONE`; informe `phase_b_report.py`; `policy_diag --foe-class --paired` para pares por semilla y equipo; registra excepciones del rival). Diseño en el protocolo §4.26 |
 | **0.4** | 2026-12-02 | Vista previa del BC (`preview_bc.py`: red de la vista previa de PPO, etiqueta por conjunto, variantes `cero` / `v21b`, selección por NLL de validación) y rival vivo `human_bc` (`foe.py`: muestreo a τ = 1, equipos humanos legales con probabilidad 0,5 solo en entrenamiento, memoria de serie propia, CPU); cola `human_bc_preview_queue.sh` tras `BC_DONE` |

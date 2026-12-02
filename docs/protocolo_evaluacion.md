@@ -2045,7 +2045,7 @@ partidas por rival y semilla, 6 rivales.
 
 **Decisión (regla §4.23):**
 - **DDQN:** T4 y N4 se confirman, así que **el brazo L4 es DDQN v3**. Checkpoints
-  `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`. La elección de semilla por `val` está pendiente. Cola preparada el 02-12-2026: `v4_val_queue.sh` (mismo criterio que PPO v2 y v3).
+  `~/iapsvgc_runs/l4/ddqn_L4_s{0,1,2}/final.pt`. Semilla elegida por `val` el 02-12-2026: **s2** (§5.26).
 - **PPO:** T4 no se confirma, así que **PPO se queda en v3** (brazo L3, §5.19). No hay PPO v4 en esta fase.
 
 **Tasa de victorias media de las 3 semillas** (descriptivo; `prev` = PPO v3 / DDQN v2, el punto de partida sin
@@ -2117,7 +2117,7 @@ semilla.
 
 **Decisión (regla §4.24):**
 - **PPO:** TM y NM se confirman, así que **el brazo M es PPO v4**. Checkpoints
-  `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; la elección de semilla por `val` está pendiente. Cola preparada el 02-12-2026: `v4_val_queue.sh` (mismo criterio que PPO v2 y v3).
+  `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; semilla elegida por `val` el 02-12-2026: **s1** (§5.26).
 - **DDQN:** no se confirma ninguna, así que **DDQN se queda en v3** (L4, §5.22).
 
 **Series y partidas, descriptivo** (victorias de M / N):
@@ -2257,6 +2257,96 @@ entrenamientos con rc=0, 0 reinicios, 48 evaluaciones. Informe: `~/iapsvgc_runs/
 3. **La ganancia de PPO v4 se reparte entre la tarea auxiliar y la memoria.** La tarea auxiliar sola es segura (NA)
    y aporta más de la mitad del efecto, descriptivamente.
 
+### 5.25 Resultados del baseline 5 (BC): fases A y B (02-12-2026, código `c299cf2` / `8b8b4a9`)
+
+Pre-registro: §4.26. Corrida completa en el servidor: descarga → auditoría → conversión → entrenamiento → vista
+previa → copias por arquetipo → fase B.
+
+**Datos (conversión).**
+
+| Dato | Valor |
+|---|---|
+| Partidas BO3 | 9 913 (206 de menos de 3 turnos, excluidas) |
+| Perspectivas | 18 590 |
+| Decisiones | 175 721 (32 516 son cambios forzados) |
+| Jugadores (entrenamiento / validación / prueba) | 700 / 74 / 81 |
+| Legalidad de las etiquetas | 99,9 % en cada slot |
+| Calculadora de daño | Real en el 100 % de las observaciones |
+| Equipos humanos legales | 1 774 (tailwind 588, clima 369, terreno 356, trick room 292, sin plan 169) |
+
+**Fase A, fuera de línea** (prueba = jugadores no vistos):
+
+| Variante | NLL val | NLL prueba | Top-1 | Top-3 |
+|---|---|---|---|---|
+| **cero_todo (elegida)** | **1,352** | 1,322 | 48,8 % | 81,9 % |
+| v4_todo | 1,426 | 1,384 | 47,4 % | 79,9 % |
+| cero_alto | 1,414 | 1,389 | 46,3 % | 79,7 % |
+| v4_alto | 1,509 | 1,465 | 44,2 % | 76,5 % |
+| PPO v4 (referencia) | — | 3,074 | 32,7 % | 61,9 % |
+
+Criterios de aceptación de la fase A:
+1. **Mejor que el azar:** 48,8 % ≥ 2 × 22,6 % = 45,2 %. ✅
+2. **Imita mejor que PPO v4:** NLL 1,322 frente a 3,074. ✅
+3. **Ningún arquetipo roto:** top-1 de 44,2 a 50,8 % en todas las clases, umbral 39,1 %. ✅ No se afinó ninguna copia.
+
+En los cambios forzados acierta el 84 %; en las decisiones de turno, el 43,6 % (azar 15,2 %).
+
+**Vista previa** (descriptivo): la elegida es la entrenada desde cero.
+- Top-1 de formación: 5,6 %, frente a 1,4 % por azar y 1,1 % de la vista previa de PPO v4.
+- Top-1 del par de abridores: 11,3 %, frente a 5,3 % de PPO v4.
+- Es débil, pero imita mejor que la de PPO v4.
+
+**Fase B, en vivo** (`eval`, nivel 4 v2, BC con τ = 1). Integridad: 15 789 decisiones del BC y 0 excepciones.
+
+| Criterio | Resultado |
+|---|---|
+| 4. Hábitos (Protect 6–14 %, cambios 3–9 %) | ❌ Frente a PPO v4: Protect 14,5 %, cambios 10,7 %. Frente a DDQN v3: 12,9 % y 11,2 %. Como referencia, el nivel 4 hace 10,8 % y 4,3 %, y las personas en la web ~9 % y ~6,5 % |
+| 5. Activa su plan al menos como el nivel 4 | ❌ Clima 71,4 % frente a 100 %; trick room 28,6 % frente a 55,7 %; tailwind 26,4 % frente a 44,3 % |
+| 6. H-BC1: PPO v4 gana menos contra el BC | ❌ **Al revés:** PPO v4 gana **más** contra el BC. Clima 87,3 % frente a 73,9 % contra el nivel 4 (−13,4 pts); trick room 90,0 % frente a 77,6 % (−12,4 pts); tailwind 82,1 % frente a 76,9 % (descriptivo). En series BO3 contra el BC gana el 95 % |
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-BC0 (criterios 1–3) | ~80 % | Se cumple |
+| H-BC-arranque (v4 gana a cero) | ~60 % | **No:** arrancar desde PPO v4 empeora la NLL (+0,07 a +0,10) |
+| H-BC-rating (alto no gana a todo) | ~65 % | Se cumple: la mitad de los datos pesa más que la calidad extra |
+| H-BC1 (≥ 8 pts menos contra el BC) | ~50 % | **No**, y con el signo contrario |
+
+**Conclusión: el BC pasa la fase A y no pasa la fase B.** Por la regla de §4.26 **no entra** en la mezcla de
+entrenamiento ni como rival de la métrica secundaria.
+
+**Lectura** (exploratoria):
+1. **Imitar decisiones sueltas no es jugar como una persona.** El BC acierta la jugada humana la mitad de las veces,
+   pero al muestrear a τ = 1 elige con frecuencia jugadas poco probables. Eso le cuesta fuerza, cambios de más
+   (10,7 %) y planes sin ejecutar.
+2. **El plan empieza en la vista previa.** Con un 5,6 % de acierto de formación, el BC a menudo no abre con quien
+   activa el clima o el trick room. Eso explica que active trick room en el 28,6 % de las partidas, frente al 55,7 %
+   del nivel 4.
+3. **La brecha de PPO contra personas no la reproduce un imitador de este tamaño.** Para el problema de arquetipos
+   sigue abierta la vía de un rival con búsqueda (§5.24, lectura 2).
+
+Posibles siguientes pasos, cada uno con su propia decisión y pre-registro: muestrear el BC a menor temperatura
+(τ ≈ 0,3–0,5); una vista previa con más datos o por reglas del plan; o el BC como prior de política de un rival
+con búsqueda.
+
+### 5.26 Elección de semilla de PPO v4 / DDQN v3 por `val` (02-12-2026, código `8b8b4a9`)
+
+Mismo criterio que PPO v2 y v3: media de las 3 heurísticas en `val`, 200 partidas por rival, con desempate por el
+nivel 3. El nivel 4 es descriptivo.
+
+| Familia | Semilla | 3 heurísticas | Nivel 3 | Random | Nivel 4 | Elegida |
+|---|---|---|---|---|---|---|
+| PPO v4 | s0 | 87,3 % | 80,5 % | 99,5 % | 73,0 % | |
+| PPO v4 | s1 | 94,0 % | 80,0 % | 99,0 % | 76,0 % | **sí** |
+| PPO v4 | s2 | 84,7 % | 81,0 % | 100,0 % | 77,5 % | |
+| DDQN v3 | s0 | 64,5 % | 54,5 % | 97,0 % | 54,5 % | |
+| DDQN v3 | s1 | 60,0 % | 55,5 % | 96,0 % | 55,0 % | |
+| DDQN v3 | s2 | 68,3 % | 56,5 % | 98,5 % | 54,5 % | **sí** |
+
+**PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
+queda a decisión del usuario.
+
 ### 5.20b Exploración: G y H pilotando equipos según su arquetipo (29-11-2026)
 
 Exploratorio, sin pre-registro: genera hipótesis. Detalle y tablas en
@@ -2390,3 +2480,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Baseline 5 (BC, imitador humano) pre-registrado (§4.26): 4 variantes (desde cero o desde PPO v4, con todas las decisiones o con la mitad superior por rating) y selección por NLL de validación; fase A fuera de línea (azar, PPO v4, por arquetipo) y fase B en vivo (hábitos, planes, H-BC1: PPO v4 contra el BC frente al nivel 4 en clima / trick room). |
 | 2026-12-02 | Diseño concreto de la fase B del BC (§4.26), antes de medir: pares por semilla y equipo por arquetipo (402 por clase, PPO v4 s0–s2), hábitos frente a PPO v4 y DDQN v3 (desvío: DDQN v3 en lugar del nivel 3), integridad < 1 % de excepciones del BC y 20 series BO3 de integración; encolada con autorización del usuario. |
 | 2026-12-02 | Encoladas, antes de medir: copias del BC por arquetipo para el criterio 3 (§4.26: arranque del BC elegido y fase A repetida para la copia; solo se usan las que cumplen, también en la fase B), y elección de semilla de PPO v4 / DDQN v3 por `val` (`v4_val_queue.sh`, mismo criterio que PPO v2 y v3, con el nivel 4 como dato), después de la fase B. |
+| 2026-12-02 | Resultados del BC (§5.25): pasa la fase A (top-1 48,8 % frente a 22,6 % por azar; NLL 1,32 frente a 3,07 de PPO v4; todas las clases) y **no pasa la B**: hábitos fuera de banda (Protect 14,5 %, cambios 10,7 %), planes por debajo del nivel 4, y PPO v4 le gana más que al nivel 4 (−13 / −12 pts en clima / trick room). No entra en la mezcla. Semillas por `val` (§5.26): PPO v4 = s1, DDQN v3 = s2. |
