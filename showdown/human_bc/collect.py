@@ -255,9 +255,7 @@ def repair(out: Path) -> int:
             for ln in fh:
                 try:
                     json.loads(ln)
-                    recs.append(ln if ln.endswith('
-') else ln + '
-')
+                    recs.append(ln if ln.endswith('\n') else ln + '\n')
                 except ValueError:
                     broken = True
         except (EOFError, OSError):
@@ -276,8 +274,7 @@ def repair(out: Path) -> int:
                 ids.append(json.loads(ln)['id'])
             except ValueError:
                 pass
-    (out / 'done_ids.txt').write_text(''.join(i + '
-' for i in dict.fromkeys(ids)), encoding='utf-8')
+    (out / 'done_ids.txt').write_text(''.join(i + '\n' for i in dict.fromkeys(ids)), encoding='utf-8')
     print(f'[reparación] {gz_path}: {len(recs)} registros legibles conservados', flush=True)
     return len(recs)
 
