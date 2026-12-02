@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.2** (en construcción) |
+| **Versión** | **0.3** (en construcción) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -134,7 +134,22 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 - Memoria de serie: se enlazan las partidas 1–3 de cada serie BO3.
 - División en entrenamiento, validación y prueba por jugador anonimizado y por fecha.
 
-## 4. Modelo y uso (pendiente)
+## 4. Modelo y uso
+
+**Entrenamiento** (implementado: `showdown/human_bc/train_bc.py`, `bc_report.py`, cola
+`scripts/server/human_bc_train_queue.sh`):
+- **Red:** la `ActorCritic` de PPO con la observación de PPO v4. Se guarda con `PPOAgent.save`, así que el checkpoint
+  se carga como uno de PPO.
+- **Pérdida:** −log Σ p(a) sobre el conjunto etiquetado. El slot 2 se condiciona en la acción del slot 1 (forzado del
+  maestro).
+- **Pesos por muestra:** rating en [1, 2], tope del 3 % por jugador, balance de arquetipos (inverso de la raíz de la
+  frecuencia). Se aplican con muestreo ponderado.
+- **Variantes y selección:** 4 variantes (desde cero o desde PPO v4; todas las decisiones o la mitad superior por
+  rating) y selección por menor NLL de validación. Criterios de aceptación en el protocolo §4.26.
+- **Sin etiqueta de arquetipo en la entrada:** desvío del diseño inicial, explicado en §4.26.
+
+**Diseño de uso** (se implementa en la integración):
+
 
 - **Un BC general**, con muestreo balanceado por arquetipo y una etiqueta de arquetipo en la entrada. Si un
   arquetipo queda corto en la validación, se afina una copia solo con sus partidas.
@@ -152,6 +167,7 @@ públicos. Nunca usa la acción del rival en el mismo turno.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.3** | 2026-12-02 | Entrenamiento (`train_bc.py`): actor de PPO, pérdida por conjunto, pesos (rating, tope 3 % por jugador, balance de arquetipos), 4 variantes y selección por NLL de validación (`bc_report.py`); cola `human_bc_train_queue.sh`; pre-registro en el protocolo §4.26. Sin etiqueta de arquetipo en la entrada (ver §4.26, limitaciones) |
 | **0.2** | 2026-12-02 | Conversor implementado y validado con datos reales (legalidad de etiquetas 99,9 / 100 %, obs de PPO v4 con calculadora real), etiquetas por conjunto, cola descarga → auditoría → bots → conversión |
 | **0.1.4** | 2026-12-02 | El usuario aprueba las decisiones de §2.1: no descartar fuera de vocabulario (índice 0 + dex), descartar solo la perspectiva del bot, peso por jugador ≤ ~3 % |
 | **0.1.3** | 2026-12-02 | BO1: el 87 % de las repeticiones no trae la hoja abierta (217 de 250); el usuario corta la descarga BO1 (quedan 55 partidas). La fuente es BO3: mitad superior, corte de rating 1357, 4 091 series, ~9 900 partidas, 100 % con hoja abierta. Auditoría de prueba (2 049 partidas BO3) y cola `human_bc_queue.sh` (auditoría y marca de bots al terminar la descarga). Hallazgos y propuestas en §2.1 |

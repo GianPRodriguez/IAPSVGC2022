@@ -1189,6 +1189,81 @@ efecto de +2 a +3 pts (lo esperado en H-R1 y H-A1) probablemente no se confirme:
   mismo que el de las fases 2 y 3.
 - A y M / N se evalúan contra el nivel 4 v2.
 
+### 4.26 Baseline 5 (BC, imitador humano): entrenamiento y validación, fijada el 02-12-2026 antes de medir
+
+Pedido por el usuario: un quinto baseline que imite a jugadores humanos, entrenado con repeticiones públicas de
+Showdown. Spec: `human_bc_spec.md`. Plan: `plan_arquetipos_rl_v5.md` §5.
+
+**Datos** (spec §2–3):
+- BO3 Reg M-C, mitad superior por rating (series con rating ≥ 1357, 4 091 series, ~9 900 partidas), todas con hoja
+  abierta;
+- 55 partidas BO1 (la descarga BO1 se cortó porque el 87 % no trae hoja abierta).
+
+Política de datos:
+- perspectiva de los bots excluida;
+- partidas de menos de 3 turnos excluidas;
+- peso por rating, tope del 3 % por jugador y balance de arquetipos;
+- división 80 / 10 / 10 **por jugador**.
+
+Observación: la de PPO v4. Legalidad de las etiquetas en la prueba del conversor: 99,9 / 100 %.
+
+**Modelo:** red del actor de PPO (`ActorCritic`, sin entrenar la cabeza de valor). Pérdida: −log Σ p(a) sobre el
+conjunto de acciones compatibles con lo observado. Parada temprana por NLL de validación (paciencia 5, hasta 40
+épocas).
+
+**Variantes** (cola `human_bc_train_queue.sh`):
+
+| Variante | Arranque | Entrenamiento |
+|---|---|---|
+| cero_todo | Desde cero | Todas las decisiones |
+| v4_todo | PPO v4 (`ppo_M_s0/final.pt`) | Todas las decisiones |
+| cero_alto | Desde cero | Mitad superior por rating |
+| v4_alto | PPO v4 | Mitad superior por rating |
+
+**Regla de selección** (fijada aquí): la variante con **menor NLL en validación**. Validación y prueba son las mismas
+para las cuatro: jugadores que no aparecen en el entrenamiento.
+
+**Fase A, validación fuera de línea** (prueba = jugadores no vistos). Criterios de aceptación del BC elegido:
+1. **Imita mejor que el azar:** top-1 en prueba al menos el doble de la probabilidad de acertar eligiendo al azar entre
+   las acciones legales.
+2. **Imita mejor que PPO v4:** NLL en prueba menor que la de PPO v4 sobre el mismo conjunto (descriptivo: top-1 y top-3
+   de los dos).
+3. **Sin arquetipo roto:** en cada clase con al menos 300 slots en prueba (sin plan, clima, trick room, tailwind,
+   terreno), top-1 ≥ 0,8 × el top-1 global. Si una clase falla, se afina una copia del BC con las partidas de esa
+   clase (spec §4) y se repite la fase A para esa copia.
+
+**Fase B, validación en vivo** (después de integrar el BC como rival `human_bc`, que muestrea con τ = 1 y enmascara
+las acciones ilegales). Se pre-registra aquí y se lanza con el OK del usuario:
+4. **Hábitos humanos:** Protect entre 6 y 14 % de sus acciones y cambios voluntarios entre 3 y 9 %, la misma banda
+   que la regla del nivel 4 (§4.25), contra PPO v4 y el nivel 3.
+5. **Ejecuta los planes:** en partidas con equipos de clima / trick room / tailwind, activa su plan al menos tanto como
+   el nivel 4 (`archetype_gap.py`).
+6. **Prueba clave (hipótesis H-BC1):** PPO v4 gana **menos** contra el BC que contra el nivel 4 en equipos de clima y
+   trick room. McNemar pareado por semilla de partida y equipo, unilateral, α = 0,05, 400 partidas por arquetipo (clima,
+   trick room).
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-BC0 | El BC elegido cumple 1–3 | ~80 % |
+| H-BC-arranque | v4_* gana a cero_* en NLL de validación (con pocas decenas de miles de decisiones, arrancar de PPO ayuda) | ~60 % |
+| H-BC-rating | *_alto no gana a *_todo (la mitad de los datos pesa más que la calidad extra) | ~65 % |
+| H-BC1 | PPO v4 gana ≥ 8 pts menos contra el BC que contra el nivel 4 en clima / trick room | ~50 % |
+
+**Si el BC pasa A y B:** entra como baseline 5 en la mezcla de entrenamiento de PPO / DDQN (fase pre-registrada
+aparte) y como rival de la métrica secundaria fija por arquetipo.
+
+**Limitaciones:**
+- Los stat points son un reparto estándar, porque la hoja abierta no los trae.
+- Las acciones humanas reconstruidas tienen ruido residual: redirecciones y objetivos re-elegidos por Showdown.
+- La población es la de la escalera BO3 con rating ≥ 1357: pocos jugadores aportan mucho, de ahí el tope por jugador.
+- **Desvío del diseño de §2 de la spec:** no se agrega una «etiqueta de arquetipo» a la entrada. El arquetipo ya está
+  en la observación (equipo propio, movimientos clave, campo). Agregarla cambiaría la dimensión de la observación y el
+  BC no podría usarse como rival por el mecanismo de PPO. Se mantienen el balance de arquetipos y la validación por
+  clase (criterio 3).
+- Vista previa: la cabeza de vista previa del BC se entrena después del combate, con `preview.jsonl.gz`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2288,3 +2363,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-01 | Fase 4 pre-registrada (§4.25, pedida por el usuario antes de publicar PPO v4 / DDQN v3): nivel 4 v3 (menos azar; lecturas más rápidas y de turno 1 en la serie) con revalidación y regla de elección; brazo A (PPO, tarea auxiliar sin memoria) frente a N y M (TA, TMA, NA; Holm m = 3); brazos R / C con el término simétrico de vida (TR, NR por familia; Holm m = 4). |
 | 2026-12-01 | §4.25: fase 4 lanzada a las 09:10 (código `cab4509`), con el OK del usuario. |
 | 2026-12-02 | Resultados de la fase 4 (§5.24): nivel 4 v3 no más difícil para PPO (v3a −0,7, v3b +1,5 frente al nivel 3), R / C con el v2; brazo A: TA +3,75 y TMA +2,5 no se confirman, NA se confirma; recompensa con vida propia: TR / NR no se confirman (PPO pierde −2,9 en partidas) y no cambia los hábitos. **PPO v4 = M y DDQN v3 = L4 sin cambios.** |
+| 2026-12-02 | Baseline 5 (BC, imitador humano) pre-registrado (§4.26): 4 variantes (desde cero o desde PPO v4, con todas las decisiones o con la mitad superior por rating) y selección por NLL de validación; fase A fuera de línea (azar, PPO v4, por arquetipo) y fase B en vivo (hábitos, planes, H-BC1: PPO v4 contra el BC frente al nivel 4 en clima / trick room). |
