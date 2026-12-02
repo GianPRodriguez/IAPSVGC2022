@@ -1,0 +1,71 @@
+# Baseline 5: BC (imitador humano)
+
+| **Versión** | **0.1** (en construcción) |
+|---|---|
+| Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
+| Rival interno | `human_bc` |
+| Plan | [`plan_arquetipos_rl_v5.md`](plan_arquetipos_rl_v5.md) §5 |
+
+## 1. Qué es
+
+Una red neuronal profunda entrenada por **aprendizaje supervisado** (*behavioral cloning*) con decisiones humanas
+de repeticiones públicas de Showdown del formato Reg M-C.
+
+- **Entrada:** la observación del jugador, la misma que usan nuestros agentes, incluida la memoria de serie BO3.
+- **Salida:** la probabilidad de cada acción para los dos activos, más una cabeza de vista previa (qué 4 lleva y
+  con cuáles abre).
+- **Pérdida:** entropía cruzada contra la acción humana.
+- No usa recompensa, no juega mientras aprende y no es PPO ni DDQN. Puede reutilizar la arquitectura del actor de
+  PPO sin la cabeza de valor (`load_bc_weights`).
+
+## 2. Datos (decisiones del usuario, 02-12-2026)
+
+| Decisión | Valor |
+|---|---|
+| Formatos y rating | BO3 `gen9championsvgc2026regmcbo3` con rating ≥ 1300; BO1 `gen9championsvgc2026regmc` con rating ≥ 1500 (se guarda el rating para comparar después ≥ 1500 con ≥ 1600 sin volver a descargar) |
+| Volumen medido | ~6 900 BO3 + ~15 400 BO1 ≈ 22 300 partidas en el periodo recorrido; el archivo sigue hacia atrás |
+| Hoja abierta | Obligatoria: deben venir los dos `\|showteam\|`; si falta uno, la partida se descarta |
+| Stat points | La hoja no trae EVs / IVs. Se usa un **reparto estándar por set** (de nuestro pool o, si no está, el más común), marcado como aproximación |
+| Perspectivas | Las dos, con peso por rating del jugador |
+| Privacidad | Solo ids anónimos `anon_<hmac-sha256(sal, toid(nombre))[:12]>`. La sal queda local en el servidor y nunca se sube. Se borran chat, entradas y salidas, html, raw, inactividad, avatar y mensajes de abandono (que antes se registran como `fin`). User-Agent genérico y pausas entre pedidos. Los datos viven en el servidor (`~/iapsvgc_data/human_replays/`), no en el repo |
+
+**Recolector** (`showdown/human_bc/collect.py`):
+1. **Índice:** recorre `search.json?format=…&before=<uploadtime>` hasta agotar el archivo y guarda id, fecha y
+   rating de las que pasan el umbral.
+2. **Descarga:** baja `/<id>.json`, exige la hoja abierta, anonimiza y guarda en `replays.jsonl.gz` con los
+   metadatos: serie, número de partida, largo de la serie, ratings, ganador, turnos y `fin` (normal, abandono o
+   tiempo). Las descartadas van a `skipped.jsonl` con su motivo: `sin_ots`, `residuo` (quedó un nombre) o
+   `no_existe`.
+- Es reanudable (`index_state.json`, `done_ids.txt`).
+- Las partidas de una serie BO3 se enlazan por `|uhtml|bestof|` (`/game-bestof3-<formato>-<id de serie>`).
+
+## 3. Conversor (pendiente)
+
+Reconstruye cada turno **solo con lo que veía ese jugador**: su hoja, la hoja abierta del rival y los eventos
+públicos. Nunca usa la acción del rival en el mismo turno.
+
+- Se descartan las partidas con Pokémon, movimientos u objetos fuera de nuestro vocabulario, y se reporta la
+  cobertura.
+- Se excluyen las de menos de 3 turnos. En un abandono se descarta el último turno.
+- Memoria de serie: se enlazan las partidas 1–3 de cada serie BO3.
+- División en entrenamiento, validación y prueba por jugador anonimizado y por fecha.
+
+## 4. Modelo y uso (pendiente)
+
+- **Un BC general**, con muestreo balanceado por arquetipo y una etiqueta de arquetipo en la entrada. Si un
+  arquetipo queda corto en la validación, se afina una copia solo con sus partidas.
+- **Cómo elige al jugar:** muestrea su distribución (τ = 1) con máscara de acciones ilegales.
+- **Equipos como rival:** nuestro pool (separación 200 / 100) y equipos humanos de las repeticiones que superen la
+  validación de legalidad.
+- **Validación antes de usarlo** (se pre-registra en el protocolo):
+  - acierto top-1 / top-3 en el conjunto de prueba, general y por arquetipo;
+  - hábitos dentro del rango humano;
+  - frecuencia de activación del plan frente a las personas;
+  - PPO v4 contra el BC y contra el nivel 4, por arquetipo;
+  - BO1 ≥ 1500 frente a ≥ 1600.
+
+## Historial
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| **0.1** | 2026-12-02 | Decisiones del usuario (umbrales, hoja abierta, vista previa imitada, reparto estándar de stat points, equipos pool + humanos, rival de evaluación, las dos perspectivas con peso por rating, nombre BC) y recolector anonimizado reanudable con tests |
