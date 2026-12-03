@@ -2464,6 +2464,68 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.29 Resultados del híbrido BC + regla de plan (02-12-2026, código `df8fe11`)
+
+Pre-registro: §4.29. La prueba de 4 partidas aplicó la regla (4 decisiones forzadas, 0 excepciones).
+
+**1. Selección en `val`** (540 partidas por variante; "PPO v4 gana" = su tasa de victorias en clima + trick room):
+
+| Variante | Regla | Vista previa | PPO v4 gana | Protect | Cambios | Plan clima | Plan TR | Plan tailwind |
+|---|---|---|---|---|---|---|---|---|
+| h0_bc (= t0_bc, referencia) | — | bc | 61,7 % | 15,3 % | 11,3 % | 86,1 % | 0,0 % | 26,7 % |
+| htr_bc | tr | bc | 59,2 % | 13,4 % | 10,6 % | 83,9 % | 12,8 % | 31,7 % |
+| **htr_arq (elegida)** | tr | arq | **56,4 %** | 14,6 % | 9,9 % | 98,3 % | 67,8 % | 46,7 % |
+| hplan_bc | plan | bc | 65,0 % | 13,6 % | 10,6 % | 85,6 % | 11,7 % | 36,7 % |
+| hplan_arq | plan | arq | 59,4 % | 12,5 % | 9,3 % | 99,4 % | 68,9 % | 95,6 % |
+| nivel 4 (referencia) | — | — | 71,7 % | 10,7 % | 3,2 % | 100 % | 25,0 % | 45,6 % |
+
+Trick room en `val` con la medida de §4.28: con `arq`, el híbrido lo intenta en el 56 % de los turnos posibles (humanos
+22 %, nivel 4 13 %). Con la vista previa `bc` casi no llega a tener a quien lo pone en el campo, y la regla apenas
+actúa (10 %).
+
+**2. Fase B en `eval` de `htr_arq`** (`fase_b_v3`; 17 065 decisiones del BC, 0 excepciones):
+
+| Criterio | t0_bc (§5.27) | **htr_arq** | Cumple |
+|---|---|---|---|
+| 4. Hábitos frente a PPO v4 (Protect / cambios; banda 6–14 / 3–9 %) | 14,2 / 9,7 % | 11,7 / **9,5 %** | ❌ (por 0,5 pts) |
+| 4. Ídem frente a DDQN v3 | 12,2 / 9,2 % | 10,6 / 8,9 % | ✅ |
+| 5. Plan clima (nivel 4: 100 %) | 72,9 % | 100 % | ✅ |
+| 5. Plan trick room (nivel 4: 56,0 %) | 17,7 % | **90,3 %** | ✅ |
+| 5. Plan tailwind (nivel 4: 43,5 %) | 22,6 % | 37,1 % | ❌ |
+| 6. H-BC1 clima: PPO v4 gana al nivel 4 / al BC | 72,4 / 76,4 % | 76,1 / **69,4 %** (+6,7 pts, p = 0,012) | ✅ |
+| 6. H-BC1 trick room | 75,1 / 86,1 % | 79,6 / **54,0 %** (+25,6 pts, p < 0,0001) | ✅ |
+| Tailwind (descriptivo) | 77,4 / 65,9 % | 77,6 / 61,7 % (+15,9 pts) | — |
+| Series BO3: PPO v4 gana | 85 % | **60 %** | — |
+
+**Conclusión: no pasa la fase B.** Por la regla pre-registrada no entra en la mezcla. Falla el criterio 4 (cambios
+frente a PPO v4, 9,5 % con tope 9 %) y el criterio 5 en tailwind (37 % frente a 44 %). **H-BC1 se confirma por
+primera vez:** el híbrido es más difícil que el nivel 4 en clima y, sobre todo, en trick room.
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-H1 (activa TR en `val` ≥ nivel 4) | ~70 % | **Sí:** 67,8 frente a 25,0 % |
+| H-H2 (≥ 3 pts más difícil que h0_bc en `val`) | ~55 % | **Sí:** 56,4 frente a 61,7 % (−5,3 pts) |
+| H-H3 (cumple H-BC1 en TR en `eval`) | ~40 % | **Sí:** +25,6 pts, p < 0,0001 |
+| H-H4 (pasa la fase B completa) | ~10 % | **No** (criterios 4 y 5) |
+
+**Lectura:**
+1. **El hueco de trick room se cierra con la regla y la vista previa juntas.** La regla sola no basta si el BC no abre
+   con quien lo pone; la vista previa sola tampoco basta si el BC no lo usa.
+2. **El híbrido es el rival más difícil para PPO v4 en arquetipos:** PPO v4 le gana 54 % en trick room, frente al
+   80 % contra el nivel 4.
+3. **Los dos fallos están cerca del umbral.** Los cambios (9,5 %) quedan por debajo de los humanos de la escalera
+   (11,9 %, §5.27). Tailwind no lo cubre la regla `tr`. `hplan_arq` lo activaba en el 96 % en `val`, pero fue 3 pts
+   más fácil y la regla eligió `htr_arq`.
+
+**Decisiones del usuario:**
+- Ninguna variante puede entrar en la mezcla sin una de estas decisiones:
+  - recalibrar la banda de hábitos (post hoc);
+  - medir `hplan_arq` en `eval` (elección post hoc, declarada como tal);
+  - aceptar `htr_arq` por H-BC1 pese a los criterios 4 y 5.
+- Lo que se decida se registra como desvío.
+
 ### 5.28 Diagnóstico de trick room del BC (02-12-2026, código `5c0d94e`)
 
 Pre-registro: §4.28 (descriptivo). Equipos de la clase trick room. Los humanos son las perspectivas de las
@@ -2698,3 +2760,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Resultados de las variantes del BC (§5.27): ninguna entra en la banda de hábitos (los cambios no dependen de τ); se elige `t0_bc` por la regla 3. En la fase B en `eval` no pasa, pero mejora mucho: clima −4,0 (antes −13,4), trick room −10,9, tailwind +11,4 pts (más difícil que el nivel 4, p = 0,0002). Trick room sigue siendo el hueco: el BC lo activa en el 18 % de las partidas. Dato post hoc: los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 %. |
 | 2026-12-02 | Diagnóstico de trick room del BC pre-registrado (§4.28, descriptivo): oportunidades e intentos de trick room con la misma medida en humanos de la escalera y en el BC / nivel 4 en vivo (`context_diag.tr_opportunities`, cola `human_bc_tr_diag_queue.sh`). |
 | 2026-12-02 | Diagnóstico de trick room (§5.28): el BC tiene a quien lo pone en el campo (73 %, humanos 59 %), pero lo usa en el 8 % de los turnos posibles, frente al 22 % de los humanos (turno 1: 22 frente a 49 %). El hueco está en el combate. Híbrido BC + regla de plan pre-registrado (§4.29): reglas `tr` / `plan` × vista previa `bc` / `arq`, elección en `val` por menor tasa de victorias de PPO v4 (los hábitos no filtran, desvío declarado), fase B en `eval`. |
+| 2026-12-02 | Resultados del híbrido BC + plan (§5.29): elegida `htr_arq` (regla `tr` + vista previa `arq`). No pasa la fase B: cambios 9,5 % frente a PPO v4 (tope 9 %) y tailwind 37 frente a 44 %. H-BC1 se confirma por primera vez: clima +6,7 pts (p = 0,012) y trick room +25,6 pts (PPO v4 le gana 54 % frente a 80 % al nivel 4). Activa trick room en el 90 % de las partidas (nivel 4: 56 %). |
