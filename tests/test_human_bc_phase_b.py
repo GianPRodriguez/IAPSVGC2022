@@ -1,7 +1,16 @@
 """Informe de la fase B del BC (protocolo §4.26, criterios 4–6, H-BC1)."""
 import json
 
+import pytest
+
 from showdown.human_bc import phase_b_report as R
+
+
+@pytest.fixture(autouse=True)
+def _banda_por_defecto(monkeypatch):
+    """Las colas pueden exportar HUMAN_BC_HABIT_BAND (§4.30): estas pruebas usan la banda de §4.26."""
+    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN'):
+        monkeypatch.delenv(k, raising=False)
 
 
 def _g(rival, res, g, clase=None, act=0, protect=0, cambios=0, acciones=20):

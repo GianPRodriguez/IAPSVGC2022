@@ -1405,6 +1405,41 @@ se reporta así y el usuario decide si la banda se recalibra (post hoc, declarad
 **Limitación:** la regla usa trick room siempre que puede, más que los humanos (que lo intentan en la mitad de los
 turnos 1 posibles). El rival queda más previsible en eso.
 
+### 4.30 Banda de hábitos de la escalera, fijada el 02-12-2026 antes de calcularla
+
+**Decisión del usuario tras §5.29, declarada como desvío post hoc.** La banda del criterio 4 (§4.26: Protect 6–14 %,
+cambios 3–9 %) salió de 25 partidas de personas jugando en la web contra nuestro bot. Para el BC, que imita a los
+jugadores de la escalera, la referencia correcta es la escalera. En §5.27 los humanos de la escalera tenían Protect
+15,2 % y cambios 11,9 % con el mismo contador, ambos fuera de la banda original. El cambio se decide **después** de ver
+los resultados de §5.27 y §5.29. Por eso todo lo que dependa de esta banda se reporta como post hoc.
+
+**Regla de la banda nueva** (`habit_band.py`, fijada antes de calcularla):
+- **Fuente:** las repeticiones de la escalera, todas las perspectivas humanas (sin bots), con el mismo contador
+  (`context_diag.count_events`).
+- **Banda:** rango intercuartílico (P25–P75) de las tasas de Protect y de cambios voluntarios **por jugador**, contando
+  solo jugadores con al menos 100 acciones. Es decir, el BC debe jugar como un humano típico de la escalera.
+- Se guarda en `banda_escalera.json` y se activa con `HUMAN_BC_HABIT_BAND`. Sin esa variable rige la banda de §4.26.
+
+**Qué se mide** (cola `human_bc_band2_queue.sh`):
+1. La fase B de `htr_arq` (§5.29), puntuada otra vez con la banda nueva y sin partidas nuevas.
+2. La fase B completa en `eval` de `hplan_arq` (regla `plan` + vista previa `arq`, τ = 0), con la banda nueva. Es una
+   elección post hoc: en `val` fue 3 pts más fácil que `htr_arq` (§5.29), pero es la única variante que activaba
+   tailwind (96 % en `val`).
+- Criterios 5 y 6, H-BC1 e integridad sin cambios.
+
+**Regla de entrada:** si una de las dos pasa la fase B con la banda nueva, entra como baseline 5, marcada como post
+hoc. Si pasan las dos, entra la que deja a PPO v4 con menor tasa de victorias en clima + trick room en `eval`. Su uso
+en la mezcla de entrenamiento de PPO / DDQN se pre-registra aparte.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-B1 | Con la banda nueva, `htr_arq` cumple el criterio 4 (seguirá fallando el 5 por tailwind) | ~70 % |
+| H-B2 | `hplan_arq` activa tailwind en `eval` al menos tanto como el nivel 4 | ~80 % |
+| H-B3 | `hplan_arq` cumple H-BC1 en clima y en trick room | ~55 % |
+| H-B4 | `hplan_arq` pasa la fase B completa con la banda nueva | ~45 % |
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2761,3 +2796,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Diagnóstico de trick room del BC pre-registrado (§4.28, descriptivo): oportunidades e intentos de trick room con la misma medida en humanos de la escalera y en el BC / nivel 4 en vivo (`context_diag.tr_opportunities`, cola `human_bc_tr_diag_queue.sh`). |
 | 2026-12-02 | Diagnóstico de trick room (§5.28): el BC tiene a quien lo pone en el campo (73 %, humanos 59 %), pero lo usa en el 8 % de los turnos posibles, frente al 22 % de los humanos (turno 1: 22 frente a 49 %). El hueco está en el combate. Híbrido BC + regla de plan pre-registrado (§4.29): reglas `tr` / `plan` × vista previa `bc` / `arq`, elección en `val` por menor tasa de victorias de PPO v4 (los hábitos no filtran, desvío declarado), fase B en `eval`. |
 | 2026-12-02 | Resultados del híbrido BC + plan (§5.29): elegida `htr_arq` (regla `tr` + vista previa `arq`). No pasa la fase B: cambios 9,5 % frente a PPO v4 (tope 9 %) y tailwind 37 frente a 44 %. H-BC1 se confirma por primera vez: clima +6,7 pts (p = 0,012) y trick room +25,6 pts (PPO v4 le gana 54 % frente a 80 % al nivel 4). Activa trick room en el 90 % de las partidas (nivel 4: 56 %). |
+| 2026-12-02 | Banda de hábitos de la escalera pre-registrada (§4.30, decisión del usuario, post hoc declarado): P25–P75 por jugador (≥ 100 acciones) en las repeticiones de la escalera. Se vuelve a puntuar `htr_arq` y se corre la fase B en `eval` de `hplan_arq`. |

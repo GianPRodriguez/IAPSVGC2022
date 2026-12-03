@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.11** (híbrido medido: H-BC1 se confirma, no pasa la fase B) |
+| **Versión** | **0.12** (banda de la escalera en curso) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -239,10 +239,17 @@ Elección en `val` con `hybrid_select.py` y fase B en `eval` (cola `human_bc_hyb
 `BC_PLAN`). El diagnóstico de trick room (`tr_diag.py`, `context_diag.tr_opportunities`) mide oportunidades e intentos
 con la misma función en humanos y en vivo.
 
+## 7. Banda de hábitos (protocolo §4.30)
+
+`habit_band.py`. Por defecto rige la banda de §4.26 (personas en la web). Con `HUMAN_BC_HABIT_BAND=<json>` rige la de
+la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo contador. La usan `phase_b_report.py`
+(criterio 4) y `variant_select.band_distance`. Cola: `human_bc_band2_queue.sh`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.12** | 2026-12-02 | Banda de hábitos configurable (§7, protocolo §4.30): la de la escalera, P25–P75 por jugador, por decisión del usuario |
 | **0.11** | 2026-12-02 | Resultados del híbrido (protocolo §5.29). `htr_arq` cumple H-BC1 (trick room +25,6 pts) pero falla el criterio 4 (cambios 9,5 %) y el criterio 5 en tailwind; no entra sin decisión del usuario |
 | **0.10** | 2026-12-02 | Diagnóstico de trick room (protocolo §5.28: el BC lo usa en el 8 % de los turnos posibles, los humanos en el 22 %) e híbrido BC + regla de plan (§6, protocolo §4.29) |
 | **0.9** | 2026-12-02 | Resultados de las variantes (protocolo §5.27). Elegida `t0_bc` por la regla 3; no pasa la fase B. Clima −4,0, trick room −10,9 y tailwind +11,4 pts frente al nivel 4; activa trick room en el 18 %. Los humanos de la escalera usan Protect en el 15,2 % y cambian en el 11,9 % (dato post hoc) |

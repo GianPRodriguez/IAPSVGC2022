@@ -29,8 +29,6 @@ SEEDS = (0, 1, 2)
 CLASSES = ('clima', 'trick_room', 'tailwind')
 KEY = ('clima', 'trick_room')
 PLAN_EVENT = {'clima': 'clima_activado', 'trick_room': 'trick_room_activado', 'tailwind': 'tailwind_activado'}
-PROTECT_RANGE = (6.0, 14.0)
-SWITCH_RANGE = (3.0, 9.0)
 TIE_PTS = 1.0
 TAUS = ('1.0', '0.5', '0.3', '0')
 PREVIEWS = ('bc', 'bc_greedy', 'arq')
@@ -75,8 +73,11 @@ def stats(d: Path, foe: str) -> Dict[str, float]:
 
 
 def band_distance(r: Dict[str, float]) -> float:
+    """Distancia fuera de la banda de hábitos vigente (``habit_band.band``; por defecto la de §4.26)."""
+    from showdown.human_bc.habit_band import band
+    hb = band()
     d = 0.0
-    for v, (lo, hi) in ((r['protect'], PROTECT_RANGE), (r['cambios'], SWITCH_RANGE)):
+    for v, (lo, hi) in ((r['protect'], hb['protect']), (r['cambios'], hb['cambios'])):
         d += max(0.0, lo - v) + max(0.0, v - hi)
     return d
 

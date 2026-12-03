@@ -6,6 +6,13 @@ import pytest
 from showdown.human_bc import variant_select as V
 
 
+@pytest.fixture(autouse=True)
+def _banda_por_defecto(monkeypatch):
+    """Las colas pueden exportar HUMAN_BC_HABIT_BAND (§4.30): estas pruebas usan la banda de §4.26."""
+    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN'):
+        monkeypatch.delenv(k, raising=False)
+
+
 def test_rejilla_de_12_variantes():
     vs = V.variants()
     assert len(vs) == 12 and len({n for n, _t, _p in vs}) == 12

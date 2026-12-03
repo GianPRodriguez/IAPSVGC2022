@@ -34,8 +34,6 @@ PLAN_CLASSES = ('clima', 'trick_room', 'tailwind')
 TEST_CLASSES = ('clima', 'trick_room')
 PLAN_EVENT = {'clima': 'clima_activado', 'trick_room': 'trick_room_activado', 'tailwind': 'tailwind_activado',
               'terreno': 'campo_activado'}
-PROTECT_RANGE = (6.0, 14.0)
-SWITCH_RANGE = (3.0, 9.0)
 ALPHA = 0.05
 EXPECT_PTS = 8.0
 MAX_FOE_EXC = 0.01
@@ -152,22 +150,24 @@ def build(runs: Path, label: str = '') -> Tuple[str, dict]:
     L += ['## 4. Hábitos del BC (% de sus acciones)', '',
           '| Frente a | Rival | Partidas | Protect | Cambios voluntarios | Banda |', '|---|---|---|---|---|---|']
     ok4 = True
+    from showdown.human_bc.habit_band import band as habit_band, in_band
+    hb = habit_band()
+    res['banda_habitos'] = {'protect': list(hb['protect']), 'cambios': list(hb['cambios']), 'fuente': hb['fuente']}
     for fam, name in (('ppo', 'PPO v4'), ('ddqn', 'DDQN v3')):
         paths = [p for p in files if p.name.startswith((f'hab_{fam}_', f'cls_{fam}_'))]
         for foe in (BC, L4, L3):
             h = habits(paths, foe)
             if not h['partidas']:
                 continue
-            band = (PROTECT_RANGE[0] <= h['protect'] <= PROTECT_RANGE[1]
-                    and SWITCH_RANGE[0] <= h['cambio_voluntario'] <= SWITCH_RANGE[1])
+            band = in_band(h['protect'], h['cambio_voluntario'], hb)
             if foe == BC:
                 ok4 = ok4 and band
                 res.setdefault('habitos', {})[fam] = {**h, 'banda': band}
             L.append(f"| {name} | {NAMES[foe]} | {h['partidas']} | {h['protect']:.1f} % | "
                      f"{h['cambio_voluntario']:.1f} % | {mark(band) if foe == BC else '(referencia)'} |")
     ok4 = ok4 and bool(res.get('habitos'))
-    L += ['', f'**Criterio 4: {"cumple" if ok4 else "no cumple"}.** Referencia: personas (web) Protect ~9 %, '
-              'cambios ~6,5 %.', '']
+    L += ['', f'**Criterio 4: {"cumple" if ok4 else "no cumple"}.** Banda: Protect {hb["protect"][0]:g}–'
+              f'{hb["protect"][1]:g} %, cambios {hb["cambios"][0]:g}–{hb["cambios"][1]:g} % ({hb["fuente"]}).', '']
     # 5. planes
     L += ['## 5. Activación del plan (% de partidas en que el rival activó el de su clase)', '',
           '| Clase | Partidas | BC | Nivel 4 | BC ≥ nivel 4 |', '|---|---|---|---|---|']
