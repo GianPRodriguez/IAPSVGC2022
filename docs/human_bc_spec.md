@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.13** (ninguna variante pasa la fase B, con ninguna de las dos bandas) |
+| **Versión** | **0.14** (mejora sin reglas en curso; tablero de cierre) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -245,10 +245,19 @@ con la misma función en humanos y en vivo.
 la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo contador. La usan `phase_b_report.py`
 (criterio 4) y `variant_select.band_distance`. Cola: `human_bc_band2_queue.sh`.
 
+## 8. Calibración, forma de elegir y tablero de cierre (protocolo §4.31)
+
+- `tr_calib.py`: reconstruye las situaciones humanas con el gancho `convert_perspective(on_turn=...)`. Calcula por
+  forma de elegir (τ, top-p) la probabilidad de Trick Room en las situaciones en que se podía poner, Protect y cambios
+  esperados, y la cobertura de las jugadas humanas.
+- `closure_report.py`: tablero de cierre con los indicadores de la fase A, la imitación conservada y la fase B. Si todos
+  cumplen, lo dice; si no, lista lo que falta.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.14** | 2026-12-04 | Calibración y formas de elegir (§8, protocolo §4.31) y tablero de cierre con todos los indicadores |
 | **0.13** | 2026-12-04 | Resultados con la banda de la escalera (protocolo §5.30): Protect 11,3–16,7 %, cambios 10,2–16,5 %. `htr_arq` y `hplan_arq` quedan por debajo en hábitos; `hplan_arq` falla H-BC1 en clima |
 | **0.12** | 2026-12-02 | Banda de hábitos configurable (§7, protocolo §4.30): la de la escalera, P25–P75 por jugador, por decisión del usuario |
 | **0.11** | 2026-12-02 | Resultados del híbrido (protocolo §5.29). `htr_arq` cumple H-BC1 (trick room +25,6 pts) pero falla el criterio 4 (cambios 9,5 %) y el criterio 5 en tailwind; no entra sin decisión del usuario |

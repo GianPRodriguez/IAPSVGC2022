@@ -1440,6 +1440,60 @@ en la mezcla de entrenamiento de PPO / DDQN se pre-registra aparte.
 | H-B3 | `hplan_arq` cumple H-BC1 en clima y en trick room | ~55 % |
 | H-B4 | `hplan_arq` pasa la fase B completa con la banda nueva | ~45 % |
 
+### 4.31 Mejorar el BC sin dejar de imitar, y tablero de cierre (fijado el 04-12-2026 antes de medir)
+
+Pedido por el usuario tras §5.30. Ninguna variante fue a la vez humana en hábitos y difícil, porque las que lo hacían
+difícil usaban reglas escritas a mano. En esta línea **todo cambio de juego sale de datos humanos**: nada de reglas
+de plan ni de vista previa por reglas. La banda de hábitos es la de la escalera (§4.30).
+
+**Paso 1, diagnóstico de calibración** (offline y descriptivo; `tr_calib.py`, cola `human_bc_calib_queue.sh`):
+- **Situaciones:** se reconstruyen con el conversor y la observación del entrenamiento:
+  - equipos de la clase trick room, todas las divisiones; se reporta aparte `val` + `test`, jugadores no vistos;
+  - todos los jugadores de `val` + `test`, para los hábitos.
+- **Situación de trick room:** hueco con Trick Room legal y trick room sin activar.
+- **Por forma de elegir** (τ = 1 / 0,5 / 0,3 / 0, y top-p 0,95 / 0,9 / 0,8 / 0,7 / 0,5 a τ = 1) se calcula:
+  - la probabilidad esperada de Trick Room;
+  - Protect y cambios esperados;
+  - la **cobertura**: fracción de jugadas humanas de prueba que la forma todavía puede elegir.
+- **Regla de lectura** (en `val` + `test`):
+  - si la probabilidad media que el BC da a Trick Room (τ = 1) es al menos 0,75 × la frecuencia humana, el hueco está
+    en cómo elige → paso 2;
+  - si no, está en el modelo → paso 3.
+
+**Paso 2, forma de elegir** (sin reentrenar ni reglas; vista previa del BC con sorteo):
+- **Candidatas:** top-p 0,95 / 0,9 / 0,8 / 0,7 y τ = 0,5 / 0,3.
+- **Preselección offline:** cobertura ≥ 90 % y Protect / cambios esperados dentro de la banda de la escalera.
+- **Selección en `val`** (como §4.27, 60 partidas por clase y semilla): entre las preseleccionadas con hábitos en
+  vivo dentro de la banda, la de menor tasa de victorias de PPO v4 en clima + trick room. Si ninguna queda en la
+  banda en vivo, la más cercana.
+- **Confirmación:** fase B en `eval` y tablero de cierre.
+
+**Paso 3, modelo** (solo si el paso 1 lo indica o el paso 2 no cierra; pre-registro aparte antes de entrenar):
+- BC condicionado al rating, jugado con rating alto;
+- entrada con el estado del plan (quién lo pone, si está activo, turnos que le quedan);
+- ajuste fino con equipos de trick room y clima.
+Se rehace la fase A.
+
+**Paso 4:** búsqueda regularizada hacia el BC (piKL). Solo si los pasos 2 y 3 no cierran.
+
+**Tablero de cierre** (`closure_report.py`, pedido por el usuario): una tabla con **todos** los indicadores.
+- Si todos tienen ✅, el tablero dice que se puede cerrar el baseline 5. Si no, lista los que faltan.
+- Un indicador sin datos no cuenta como cumplido.
+
+| Grupo | Indicadores |
+|---|---|
+| Fase A | A1 top-1 ≥ 2 × azar; A2 NLL < PPO v4; A3 cada clase con ≥ 300 slots ≥ 0,8 × top-1 global (o su copia cumple) |
+| Imitación conservada | Cobertura ≥ 90 %, si la variante cambia cómo elige. Si cambia la red: fase A rehecha y NLL de prueba ≤ 1,322 + 0,05 |
+| Fase B | Integridad (≤ 1 % de excepciones); 4 hábitos frente a PPO v4 y DDQN v3 en la banda vigente; 5 plan clima / trick room / tailwind ≥ nivel 4; 6 H-BC1 en clima y trick room |
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-C1 | En `val` + `test`, el BC da a Trick Room al menos 0,75 × la frecuencia humana (el hueco está en cómo elige) | ~50 % |
+| H-C2 | Alguna forma top-p tiene cobertura ≥ 90 % y hábitos esperados en la banda de la escalera | ~60 % |
+| H-C3 | La variante del paso 2 cierra el tablero (todo ✅) | ~20 % |
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2842,3 +2896,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Resultados del híbrido BC + plan (§5.29): elegida `htr_arq` (regla `tr` + vista previa `arq`). No pasa la fase B: cambios 9,5 % frente a PPO v4 (tope 9 %) y tailwind 37 frente a 44 %. H-BC1 se confirma por primera vez: clima +6,7 pts (p = 0,012) y trick room +25,6 pts (PPO v4 le gana 54 % frente a 80 % al nivel 4). Activa trick room en el 90 % de las partidas (nivel 4: 56 %). |
 | 2026-12-02 | Banda de hábitos de la escalera pre-registrada (§4.30, decisión del usuario, post hoc declarado): P25–P75 por jugador (≥ 100 acciones) en las repeticiones de la escalera. Se vuelve a puntuar `htr_arq` y se corre la fase B en `eval` de `hplan_arq`. |
 | 2026-12-04 | Resultados con la banda de la escalera (§5.30). La banda queda en Protect 11,3–16,7 % y cambios 10,2–16,5 %. Ninguna variante pasa la fase B: los híbridos quedan ahora por debajo en hábitos. `hplan_arq` cumple el criterio 5 (tailwind 91 frente a 40 %) y H-BC1 en trick room, pero no en clima (+1,2 pts). Tensión entre parecerse a los humanos y ser difícil. |
+| 2026-12-04 | Mejorar el BC sin dejar de imitar (§4.31): diagnóstico de calibración de trick room y hábitos por forma de elegir (`tr_calib.py`), sorteo recortado (top-p) como paso 2, modelo y piKL como pasos 3 y 4. Tablero de cierre con todos los indicadores (`closure_report.py`, pedido por el usuario). |

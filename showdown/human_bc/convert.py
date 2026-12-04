@@ -549,8 +549,10 @@ def brought_of(log: str, role: str) -> List[str]:
     return out
 
 
-def convert_perspective(rec: dict, role: str, memory_records=None, drop_last_turn: bool = False) -> dict:
-    """Reconstruye la partida desde ``role`` y devuelve muestras de turno, de cambio forzado y de vista previa."""
+def convert_perspective(rec: dict, role: str, memory_records=None, drop_last_turn: bool = False, on_turn=None) -> dict:
+    """Reconstruye la partida desde ``role`` y devuelve muestras de turno, de cambio forzado y de vista previa.
+
+    ``on_turn(battle, sample)``: gancho opcional tras cada muestra de turno (diagnósticos, p. ej. ``tr_calib``)."""
     log = rec['log']
     raw = [ln for ln in log.split('\n') if ln.startswith('|')]
     lines = [ln.split('|') for ln in raw]
@@ -635,6 +637,8 @@ def convert_perspective(rec: dict, role: str, memory_records=None, drop_last_tur
                     m0, m1 = _masks(battle, _cond_a0(sets))
                     y0, y1, l0, l1 = _label_vectors(sets, m0, m1)
                     samples.append(Sample(obs, m0, m1, y0, y1, 'turno', own.turn, l0, l1, tuple(why)))
+                    if on_turn is not None:
+                        on_turn(battle, samples[-1])
                     for w in why:
                         stats['etiqueta:' + (w or '?')] += 1
                 except Exception as e:  # noqa: BLE001
