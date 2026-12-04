@@ -1668,6 +1668,55 @@ falta y no se entrena.
 | H-Y3 | El elegido confirma H-BC1 en las 5 pruebas en `eval` | ~20 % |
 | H-Y4 | El elegido cumple el nivel 1 completo | ~15 % |
 
+### 4.35 Nivel 2 del baseline 5 con el híbrido `k_tr_arq`, fijado el 04-12-2026 antes de entrenar
+
+Decisión del usuario tras §5.34. Se corre el nivel 2 con `k_tr_arq` aunque el nivel 1 no esté todo en ✅ (14 de 20).
+**Es un desvío declarado de §4.32 / §4.34.** Indicadores y umbrales son los de §4.32. Aquí se fijan los pasos, los
+pesos, los rivales y la estadística.
+
+**Brazos** (por familia, semillas s0–s2, de uno en uno; cada uno +1M pasos desde el agente oficial):
+
+| Familia | Punto de partida | Receta (sin cambios) |
+|---|---|---|
+| PPO | PPO v4 = `mem/ppo_M_s{k}` | memoria de serie, tarea auxiliar 0,1, series BO3, máscara de racha de Protect |
+| DDQN | DDQN v3 = `l4/ddqn_L4_s{k}` | sin memoria, lr 1e-4, lote 256, series BO3, máscara de racha |
+
+- **C5 (control):** la mezcla de siempre, `random:100k, greedy_solo:150k, greedy_joint:150k, greedy_joint_arq3:200k,
+  greedy_joint_arq4:250k, expectimax_bayesian:150k` (Ω acumulativo).
+- **BC5:** la misma mezcla con el híbrido desbloqueado desde el inicio:
+  `human_bc:50k, random:50k, greedy_solo:150k, …` (igual al control desde ahí). Peso del híbrido 0,892, con el que es
+  el **25 % de los pasos**.
+- **El híbrido en el entrenamiento:** `k_tr_arq` = M3, τ = 1, top-p 0,95, regla `tr`, vista previa `arq`. Usa equipos
+  humanos con p = 0,5 y, si no, del grupo de entrenamiento (como está implementado).
+
+**Evaluación** (en `eval`, mismas semillas en los dos brazos; pares por semilla, rival, clase e índice de partida):
+- **Rivales de arquetipo no vistos al entrenar:**
+  - **H 2.3** (`mcts_h`: SM-MCTS/Nash con arquetipos y memoria de serie, validado como los heurísticos);
+  - **`htr_arq`**, la otra variante del BC (M0, τ = 0, regla `tr`, vista previa `arq`).
+- **N2a:** cada checkpoint contra los dos rivales × clima / trick room / tailwind × 60 partidas (`--paired`). McNemar
+  unilateral BC5 > C5 con todas las clases, rivales y semillas juntos, α = 0,05 por familia.
+- **N2b:** contra greedy_solo, greedy_joint, expectimax y nivel 3, 200 partidas por rival. Diferencia pareada BC5 − C5:
+  cota inferior unilateral del 95 % > −1,5 pts.
+- **N2c:** series BO3 contra los dos rivales no vistos × 3 clases × 20 series. Diferencia pareada en series ganadas:
+  cota inferior unilateral del 95 % > −1,5 pts.
+- **N2d (web):** queda sin datos hasta que el usuario dé el OK para publicar.
+- **Cota pareada:** d = (n₁₀ − n₀₁) / n, con error estándar √(n₁₀ + n₀₁ − (n₁₀ − n₀₁)² / n) / n, y cota = d − 1,645 · ee.
+
+**Descriptivo (no cuenta para el tablero):** BC5 frente a C5 contra el nivel 4 y contra el propio `k_tr_arq` en las
+tres clases, para ver si aprendió a jugar contra el rival de entrenamiento.
+
+**Costo estimado:** ~16–18 h de entrenamiento (12 corridas, como la fase 3) y ~3–4 h de evaluación (H es el más caro).
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-N1 | N2a PPO se confirma | ~40 % |
+| H-N2 | N2a DDQN se confirma | ~35 % |
+| H-N3 | N2b no inferior en las dos familias | ~70 % |
+| H-N4 | N2c en las dos familias | ~50 % |
+
+
 
 **Limitaciones (declaradas antes de medir).**
 - Q es la utilidad del nivel 4, que incluye sus bonificaciones de plan escritas a mano. Si piKL pasa, parte de su
@@ -3282,3 +3331,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Baseline 5 híbrido pre-registrado (§4.34, decisión del usuario): BC + regla de plan. 5 candidatos (M3 con top-p 0,95 × regla `tr` / `plan` × vista previa `bc` / `arq`, más `htr_arq`). Selección en `val` por 6 chequeos alineados con el tablero; fase B en `eval` (`fase_b_v7`) y tablero de dos niveles; el nivel 2 solo si el nivel 1 queda todo en ✅. |
 | 2026-12-04 | §4.34 implementado y encolado: `hybrid_board_select.py` (6 chequeos), el hueco libre de la regla con top-p, % de decisiones forzadas en el informe de la fase B, cola `human_bc_hybrid_board_queue.sh` (`fase_b_v7`). |
 | 2026-12-04 | Resultados del híbrido (§5.34): elegido `k_tr_arq` (M3, top-p 0,95, regla `tr`, vista previa `arq`). Tablero 14 de 27, el mejor hasta ahora. H-BC1 confirmado en trick room (+10,2 pts) y tailwind (+5,2) contra PPO v4. Fallan hábitos (Protect 11,1 / 9,6 %), el plan de clima (99,8 frente a 100 %), H-BC1 en clima y DDQN v3 en trick room. Nivel 2 no encolado. |
+| 2026-12-04 | Nivel 2 pre-registrado con `k_tr_arq` (§4.35, decisión del usuario; desvío declarado: el nivel 1 está en 14 de 20). Brazos C5 / BC5 desde PPO v4 y DDQN v3, +1M pasos, el híbrido en el 25 % de los pasos; evaluación contra H 2.3 y `htr_arq` (no vistos), no inferioridad y series; N2d pendiente del OK del usuario. |
