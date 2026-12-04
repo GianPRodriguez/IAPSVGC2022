@@ -103,10 +103,11 @@ def combat_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) ->
     segmento crudo: los sub-MLP compartidos no cambian y solo crece la entrada de la primera capa del torso.
     """
     from showdown.rl.constants import (
-        FOE_MOVE_DIM, MON_BLOCK_DIM, MOVE_SLOT_DIM, N_FOE_MONS, N_OUR_MONS, OBS_DIM, OBS_DIM_MEMORY,
+        FOE_MOVE_DIM, MON_BLOCK_DIM, MOVE_SLOT_DIM, N_FOE_MONS, N_OUR_MONS, OBS_DIM, OBS_DIM_MEMORY, PLAN_DIM,
     )
     d = int(OBS_DIM if obs_dim is None else obs_dim)
-    if encoder_kind(kind) == 'flat' or d not in (OBS_DIM, OBS_DIM_MEMORY):
+    # El bloque de plan del BC (protocolo §4.32) también va al final, dentro del segmento crudo.
+    if encoder_kind(kind) == 'flat' or d not in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM):
         return FlatEncoder(d)
     n_mon = N_OUR_MONS + N_FOE_MONS
     o_moves = n_mon * MON_BLOCK_DIM

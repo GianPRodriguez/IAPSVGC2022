@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.17** (paso 3 implementado y encolado) |
+| **Versión** | **0.18** (paso 3 relanzado tras corregir el codificador) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -277,6 +277,7 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.18** | 2026-12-04 | Primera corrida del paso 3 anulada: con el bloque de plan, `combat_encoder` caía al codificador plano. Corregido (el bloque va al segmento crudo) y relanzado |
 | **0.17** | 2026-12-04 | Paso 3 implementado (§9) y encolado en el servidor (`human_bc_step3_queue.sh`) |
 | **0.16** | 2026-12-04 | Tablero en dos niveles (§9, protocolo §4.32): 25 indicadores en total. Paso 3 pre-registrado |
 | **0.15** | 2026-12-04 | Calibración (protocolo §5.31): Trick Room 0,73 × la frecuencia humana; turno 1: 29,5 frente a 54,5 %. top-p 0,95 conserva los hábitos. El mejor tablero es `htr_arq`, 13 de 15 |

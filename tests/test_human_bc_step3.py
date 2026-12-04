@@ -17,6 +17,13 @@ def _clean_env(monkeypatch):
         monkeypatch.delenv(k, raising=False)
 
 
+def test_codificador_estructurado_con_bloque():
+    from showdown.rl.encoders import StructuredEncoder, combat_encoder
+    for mem in (False, True):
+        a, b = combat_encoder(obs_dim_for(mem)), combat_encoder(obs_dim_for(mem, True))
+        assert isinstance(b, StructuredEncoder) and b.out_dim == a.out_dim + PLAN_DIM
+
+
 def test_dimensiones_del_bloque():
     assert PLAN_DIM == 11
     assert obs_dim_for(True, True) == obs_dim_for(True) + PLAN_DIM
@@ -161,6 +168,8 @@ def test_m1_m2_m3_entrenan_y_cargan(tmp_path):
     ag = PPOAgent(PPOConfig(device='cpu'))
     ag.load(tmp_path / 'm2' / 'bc.pt')
     assert ag.cfg.plan_obs and ag.cfg.rating_cond and ag.obs_dim == obs_dim_for(True, True)
+    from showdown.rl.encoders import StructuredEncoder
+    assert isinstance(ag.net.encoder, StructuredEncoder)  # el bloque no cambia la arquitectura (va al segmento crudo)
     r3 = T.train(_args(tmp_path, tmp_path / 'm3', init=str(tmp_path / 'm2' / 'bc.pt'), only_class='clima,trick_room'))
     assert r3['plan_obs'] and r3['rating_cond'] and 'val_todo' in r3
     r0 = T.train(_args(tmp_path, tmp_path / 'm0'))     # sin bloque: recorta las columnas del conjunto
