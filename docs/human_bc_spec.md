@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.21** (paso 4 medido: no pasa; plan del BC agotado) |
+| **Versión** | **0.22** (baseline 5 híbrido pre-registrado, implementado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -287,10 +287,22 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 - Cola `human_bc_step4_queue.sh`: humo estricto → rejilla de λ en `val` → fase B en `eval` (`fase_b_v6`) → tablero.
   Marca `STEP4_DONE`.
 
+## 11. Baseline 5 híbrido (protocolo §4.34)
+
+Decisión del usuario: el baseline 5 puede ser un híbrido BC + regla de plan, y se cierra solo con el tablero de dos
+niveles completo.
+- `hybrid_board_select.py`: 5 candidatos (M3 con top-p 0,95 × regla `tr` / `plan` × vista previa `bc` / `arq`, más
+  `htr_arq`), elegidos en `val` por 6 chequeos alineados con el tablero.
+- `foe.py`: con la regla activa, el hueco libre usa la forma de elegir del BC, top-p incluido.
+- `phase_b_report.py`: % de decisiones forzadas por la regla (descriptivo).
+- Cola `human_bc_hybrid_board_queue.sh`: humo → `val` → fase B en `eval` (`fase_b_v7`) → tablero. Marca
+  `HYBRID_BOARD_DONE`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.22** | 2026-12-04 | Baseline 5 híbrido (§11, protocolo §4.34): implementado y encolado |
 | **0.21** | 2026-12-04 | Resultados del paso 4 (protocolo §5.33): piKL λ = 25; hábitos fuera de la banda (3 %), planes y H-BC1 fallan; tablero 10 de 27. Plan pre-registrado agotado |
 | **0.20** | 2026-12-04 | Paso 4, piKL (§10, protocolo §4.33): implementado y encolado |
 | **0.19** | 2026-12-04 | Resultados del paso 3 (protocolo §5.32): M3 + top-p 0,95; imitación y calibración mejoran, pero la fase B falla (planes y H-BC1). Tablero 12 de 27 |

@@ -600,7 +600,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             if slot == 0:
                 only = np.zeros(len(m1), dtype=np.float32)
                 only[aid] = 1.0
-                a1, a2, _lp, _v = self.agent.act(obs, only, m2_fn, greedy=self.greedy, temperature=self.temperature)
+                a1, a2 = self._act(obs, only, m2_fn)  # §4.34: el hueco libre con la forma de elegir del BC (top-p)
             else:
                 def m2_forced(a_first: int):
                     m2 = np.asarray(m2_fn(a_first), dtype=np.float32)
@@ -609,8 +609,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                     out = np.zeros_like(m2)
                     out[aid] = 1.0
                     return out
-                a1, a2, _lp, _v = self.agent.act(obs, m1, m2_forced, greedy=self.greedy,
-                                                  temperature=self.temperature)
+                a1, a2 = self._act(obs, m1, m2_forced)
             forced = int(a1) == aid if slot == 0 else int(a2) == aid
             key = 'forzado' if forced else 'no_legal'
             self.plan_counts[key] = self.plan_counts.get(key, 0) + 1

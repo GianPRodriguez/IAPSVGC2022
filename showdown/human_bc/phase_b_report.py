@@ -103,6 +103,7 @@ def guard(paths: List[Path]) -> Dict[str, float]:
     errs: Counter = Counter()
     copies: Counter = Counter()
     pikl: Counter = Counter()
+    plan: Counter = Counter()
     for p in paths:
         g = ((_load(p) or {}).get('rival_decisiones') or {}).get(BC) or {}
         dec += int(g.get('decisions', 0))
@@ -110,8 +111,10 @@ def guard(paths: List[Path]) -> Dict[str, float]:
         errs.update(g.get('by_error') or {})
         copies.update(g.get('copias') or {})
         pikl.update(g.get('pikl') or {})
+        plan.update(g.get('plan') or {})
     return {'decisiones': dec, 'excepciones': exc, 'tasa': exc / dec if dec else float('nan'), 'errores': dict(errs),
-            'copias': dict(copies), 'pikl': pikl_summary(pikl)}
+            'copias': dict(copies), 'pikl': pikl_summary(pikl), 'plan': dict(plan),
+            'forzadas': (plan.get('forzado', 0) / dec) if dec else None}
 
 
 def pikl_summary(c) -> dict:
@@ -159,6 +162,9 @@ def build(runs: Path, label: str = '') -> Tuple[str, dict]:
           f"({100 * gd['tasa']:.2f} %) {mark(ok_g)} (tope {100 * MAX_FOE_EXC:.0f} %)"
           + (f"; errores: {gd['errores']}" if gd['errores'] else '') + '.',
           f"- Partidas del BC por modelo (general o copia por arquetipo, criterio 3): {gd['copias'] or '—'}.",
+          *([f"- Regla de plan (§4.34, descriptivo): {gd['plan'].get('forzado', 0)} decisiones forzadas de {gd['decisiones']} "
+             f"({100 * gd['forzadas']:.1f} %); sin acción legal del plan: {gd['plan'].get('no_legal', 0)}."]
+            if gd['plan'] and gd['forzadas'] is not None else []),
           *([f"- piKL (§4.33): {gd['pikl'].get('con_puntajes', 0)} decisiones con puntajes del nivel 4 de "
              f"{gd['pikl'].get('decisiones', 0)}; cobertura del núcleo 0,95 del BC "
              f"{100 * gd['pikl']['cobertura']:.1f} %; sin puntajes {gd['pikl'].get('sin_puntajes', 0)}, "
