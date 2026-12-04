@@ -1,36 +1,42 @@
 #!/bin/bash
-# Vigía de la caché de la calculadora (regla del usuario: "no se debe llenar por parte del entrenamiento más de
-# 250 GB ... si es que sucede otra vez, eliminar el archivo de caché y empezar otra vez").
-#
-# Cada $EVERY segundos mide $CACHE (más sus -wal/-shm). Si supera $LIMIT_GB, detiene la cola (toda la sesión del
-# lanzador: cola, entrenamientos, evaluaciones y sus servidores), borra la caché y relanza el lanzador, que es
-# reanudable (salta lo terminado; el entrenamiento en curso empieza de nuevo). Termina cuando la última línea de
-# $QLOG es la marca $MARK.
-#
-#   setsid nohup bash scripts/server/cache_watchdog.sh <caché> <lanzador.sh> <queue.log> <MARCA> [LIMIT_GB] &
+# Vigía de la caché de cálculo de una cola reanudable (regla del usuario: una corrida no debe llenar más de 250 GB;
+# si pasa, borrar la caché y empezar otra vez).
+# Las colas solo revisan la caché entre trabajos; durante la evaluación en paralelo no hay ese hueco. Este vigía revisa
+# cada INTERVAL s y, si la caché llega a LIMIT_GB: detiene la cola y sus procesos, borra la caché (sin procesos que la
+# tengan abierta, para que el espacio se libere de verdad) y relanza la cola desde el mismo worktree. La cola se
+# reanuda sola (salta entrenamientos con final.pt y evaluaciones con json).
+#   WT=<worktree> QUEUE=scripts/server/human_bc_level2_queue.sh OUT=<carpeta de salida> MARK=<marca de fin> \
+#     (setsid nohup bash cache_watchdog.sh </dev/null >/dev/null 2>&1 &)
 set -u
-CACHE=$1; LAUNCHER=$2; QLOG=$3; MARK=$4; LIMIT_GB=${5:-250}; EVERY=${EVERY:-300}
-log() { echo "$(date '+%F %T') [vigía caché] $*" >> "$QLOG"; }
-size_gb() { du -cb "$CACHE" "$CACHE-wal" "$CACHE-shm" 2>/dev/null | tail -1 | awk '{printf "%.0f", $1 / 1e9}'; }
-log "activo: $CACHE, límite $LIMIT_GB GB, cada $EVERY s"
-while :; do
-  # la marca debe ser la última línea (en el log puede haber marcas de intentos anteriores)
-  tail -n 1 "$QLOG" 2>/dev/null | grep -q " $MARK\$" && { log "la cola terminó; fin del vigía"; exit 0; }
-  gb=$(size_gb)
-  if [ "${gb:-0}" -gt "$LIMIT_GB" ]; then
-    log "caché en $gb GB > $LIMIT_GB GB: detengo la cola, borro la caché y la relanzo"
-    pid=$(pgrep -f "bash $LAUNCHER" | head -1)
-    if [ -n "$pid" ]; then
-      sid=$(ps -o sid= -p "$pid" | tr -d ' ')
-      pkill -TERM -s "$sid"; sleep "${KILL_WAIT:-20}"; pkill -KILL -s "$sid" 2>/dev/null
-    fi
-    if [ -z "${WATCHDOG_TEST:-}" ]; then  # WATCHDOG_TEST=1: prueba sin la limpieza global de servidores
-      pkill -f "[p]okemon-showdown.*start" 2>/dev/null; pkill -f "calc_serve[r].js" 2>/dev/null; sleep 5
-    fi
-    rm -f "$CACHE" "$CACHE-wal" "$CACHE-shm"
-    log "caché borrada (quedan $(size_gb) GB); relanzo $LAUNCHER"
-    (setsid nohup bash "$LAUNCHER" </dev/null >/dev/null 2>&1 &)
-    sleep 120
+WT=${WT:?worktree}
+QUEUE=${QUEUE:?cola relativa al worktree}
+OUT=${OUT:?carpeta de salida}
+MARK=${MARK:?marca de fin}
+LIMIT_GB=${LIMIT_GB:-220}
+INTERVAL=${INTERVAL:-60}
+CACHE="$OUT/calc_cache.sqlite"
+LOG="$OUT/queue.log"
+QNAME=$(basename "$QUEUE")
+log() { echo "$(date '+%F %T') vigía: $*" >> "$LOG"; }
+log "inicio (límite ${LIMIT_GB} GB, cada ${INTERVAL} s)"
+while [ ! -e "$MARK" ]; do
+  gb=$(du -cBG "$CACHE" "$CACHE"-wal 2>/dev/null | tail -1 | cut -f1 | tr -dc 0-9)
+  if [ -n "$gb" ] && [ "$gb" -ge "$LIMIT_GB" ]; then
+    log "caché de ${gb} GB: detengo la cola, borro la caché y relanzo"
+    pkill -u "$(whoami)" -f "^bash $QUEUE\$" 2>/dev/null
+    sleep 2
+    pkill -u "$(whoami)" -f "[s]howdown\.rl\..*$OUT/" 2>/dev/null
+    sleep 10
+    pkill -9 -u "$(whoami)" -f "[s]howdown\.rl\..*$OUT/" 2>/dev/null
+    pkill -u "$(whoami)" -f "[p]okemon-showdown.*start" 2>/dev/null
+    pkill -u "$(whoami)" -f "[p]s_seeded_start\.js" 2>/dev/null
+    for _ in $(seq 1 30); do fuser -s "$CACHE" 2>/dev/null || break; sleep 2; done
+    fuser -s "$CACHE" 2>/dev/null && log "aviso: aún hay procesos con la caché abierta"
+    rm -f "$CACHE" "$CACHE"-wal "$CACHE"-shm
+    log "caché borrada; relanzo $QNAME"
+    (cd "$WT" && setsid nohup bash "$QUEUE" </dev/null >/dev/null 2>&1 &)
+    sleep 300
   fi
-  sleep "$EVERY"
+  sleep "$INTERVAL"
 done
+log "fin (marca encontrada)"
