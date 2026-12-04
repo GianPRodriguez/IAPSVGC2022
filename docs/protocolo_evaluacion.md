@@ -2686,6 +2686,49 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.33 Paso 4 del BC: piKL con el nivel 4 (04-12-2026, código `b73819c`)
+
+Pre-registro: §4.33. Humo estricto: 0 excepciones. Las 23 decisiones recibieron puntajes del nivel 4, y el 56 % de los pares del BC tuvo puntaje; los demás son cambios y pasar.
+
+**Rejilla de λ en `val`** (M3, 540 partidas cada una):
+
+| λ | Cobertura del núcleo | PPO v4 gana (clima + TR) | Protect | Cambios | Plan clima | Plan TR | Plan tailwind | Banda |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 85,7 % | 70,6 % | 1,9 % | 2,1 % | 87,8 % | 22,2 % | 31,1 % | ❌ |
+| 10 | 87,0 % | 66,7 % | 2,7 % | 1,8 % | 91,1 % | 23,3 % | 33,3 % | ❌ |
+| **25** | 90,2 % | 67,5 % | 3,5 % | 2,0 % | 85,6 % | 22,8 % | 30,6 % | ❌ |
+| 50 | 89,6 % | 67,8 % | 4,8 % | 2,2 % | 87,2 % | 27,2 % | 30,6 % | ❌ |
+| nivel 4 | — | 68,9 % | 10,7 % | 3,4 % | 100 % | 25,0 % | 53,3 % | |
+
+No hubo candidatos: ningún λ queda en la banda de hábitos. Por la regla de respaldo se eligió **λ = 25**, el único con cobertura ≥ 90 %.
+
+**Fase B en `eval`** (`fase_b_v6`; 20 902 decisiones, 0 excepciones; las 16 159 decisiones de piKL tuvieron puntajes):
+- **Cobertura del núcleo: 91,2 % ✅.**
+- **Hábitos ❌:** Protect 3,3 % y cambios 2,5–3,1 %, muy por debajo de la banda.
+- **Planes ❌:** clima 69,9 % (nivel 4: 100 %), trick room 38,3 % (57,7 %), tailwind 20,9 % (41,8 %).
+- **H-BC1 ❌ en las 5 pruebas.** La diferencia se achica frente a M3 solo (trick room de PPO v4: −2,5 pts, antes −10,9), pero ningún rival le gana menos al BC que al nivel 4:
+
+| Familia | Clase | Gana a nivel 4 | Gana al BC | Diferencia | p |
+|---|---|---|---|---|---|
+| PPO v4 | clima | 74,6 % | 82,3 % | −7,7 | 0,997 |
+| PPO v4 | trick room | 76,9 % | 79,4 % | −2,5 | 0,833 |
+| PPO v4 | tailwind | 76,4 % | 82,1 % | −5,7 | 0,984 |
+| DDQN v3 | clima | 44,5 % | 50,0 % | −5,5 | 0,950 |
+| DDQN v3 | trick room | 51,0 % | 57,5 % | −6,5 | 0,976 |
+
+**Tablero:** cumplen 10 de 27 indicadores; nivel 1, 10 de 20. Respecto del paso 3 se pierden los 2 de hábitos.
+
+**Hipótesis:**
+
+| Id | Resultado |
+|---|---|
+| H-K1 | ❌ Ningún λ cumple cobertura y banda a la vez. |
+| H-K2 | ✅ Con λ = 25, PPO v4 gana en `val` 67,5 % en clima + TR frente a 68,9 % contra el nivel 4 (descriptivo). |
+| H-K3 | ❌ No confirma H-BC1 en `eval`. |
+| H-K4 | ❌ No cumple el nivel 1. |
+
+**Lectura.** piKL acerca el BC a la fuerza del nivel 4, pero a costa de lo humano. La utilidad del nivel 4 casi no valora Protect ni los cambios. Dar a los pares sin puntaje la media de Q no los deja neutrales: quedan por debajo del máximo, y exp((Q − max Q) / λ) los aplasta incluso con λ = 50. Ninguna de las cuatro líneas de §4.31 (forma de elegir, modelo, piKL) da un BC que sea a la vez humano en hábitos y más difícil que el nivel 4 en arquetipos. **El plan pre-registrado del BC queda agotado sin cerrar el nivel 1.** Cualquier ajuste de piKL a partir de estos datos (otra Q para Protect o los cambios, otra referencia que no sea el máximo) sería post hoc y tendría que pre-registrarse aparte.
+
 ### 5.32 Paso 3 del BC: bloque de plan, rating y ajuste fino (04-12-2026, código `9d5bafc`)
 
 Pre-registro: §4.32. Una primera corrida (`14857bb`) se anuló por un error de implementación: el codificador caía a la forma plana con el bloque de plan (registro de cambios). Estos son los datos de la corrida corregida.
@@ -3135,3 +3178,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Resultados del paso 3 (§5.32). Elegido M3 (afinado en clima / trick room): razón de Trick Room 0,89 frente a 0,78, NLL 1,313. Forma: top-p 0,95. Fase B ❌: hábitos ✅, pero planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (PPO v4 y DDQN v3 le ganan al BC 10–13 pts más que al nivel 4 en clima / TR). Tablero: 12 de 27. |
 | 2026-12-04 | Paso 4 del BC pre-registrado (§4.33, decisión del usuario): piKL. π ∝ p_BC(M3) · exp(Q / λ), con Q del evaluador conjunto del nivel 4; λ ∈ {5, 10, 25, 50}; cobertura del núcleo 0,95 en vivo ≥ 90 % como fila de imitación; selección en `val` (banda y menor victoria de PPO v4 en clima + TR), luego fase B en `eval` (`fase_b_v6`) y el tablero. |
 | 2026-12-04 | Paso 4 implementado y encolado: `joint._SCORE_SINK` (puntajes de los pares del nivel 4 sin cambiar su decisión), piKL en `foe.py` (`HUMAN_BC_PIKL_LAMBDA`), `step4_select.py` y cola `human_bc_step4_queue.sh`. Detalle operativo sin cambiar criterios: los pares del BC se casan con los del nivel 4 por (movimiento, objetivo); la mega no entra en la clave porque el nivel 4 decide la mega fuera del puntaje. |
+| 2026-12-04 | Resultados del paso 4 (§5.33). Ningún λ en la banda; λ = 25 por la regla de respaldo (cobertura 91,2 %). Fase B ❌: hábitos 3 % (piKL aplasta Protect y los cambios), planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (diferencias de −2,5 a −7,7 pts). Tablero 10 de 27. El plan pre-registrado del BC (§4.31) queda agotado sin cerrar el nivel 1. |

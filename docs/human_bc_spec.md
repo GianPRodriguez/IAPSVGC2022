@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.20** (paso 4, piKL, pre-registrado, implementado y encolado) |
+| **Versión** | **0.21** (paso 4 medido: no pasa; plan del BC agotado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -291,6 +291,7 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.21** | 2026-12-04 | Resultados del paso 4 (protocolo §5.33): piKL λ = 25; hábitos fuera de la banda (3 %), planes y H-BC1 fallan; tablero 10 de 27. Plan pre-registrado agotado |
 | **0.20** | 2026-12-04 | Paso 4, piKL (§10, protocolo §4.33): implementado y encolado |
 | **0.19** | 2026-12-04 | Resultados del paso 3 (protocolo §5.32): M3 + top-p 0,95; imitación y calibración mejoran, pero la fase B falla (planes y H-BC1). Tablero 12 de 27 |
 | **0.18** | 2026-12-04 | Primera corrida del paso 3 anulada: con el bloque de plan, `combat_encoder` caía al codificador plano. Corregido (el bloque va al segmento crudo) y relanzado |
