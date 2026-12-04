@@ -1619,6 +1619,56 @@ niveles. La fila de imitación es la cobertura del núcleo en las partidas de la
 | H-K3 | El elegido confirma H-BC1 en clima y trick room en `eval` (PPO v4) | ~35 % |
 | H-K4 | El elegido cumple el nivel 1 completo | ~20 % |
 
+### 4.34 Baseline 5 híbrido: BC + regla de plan, validado con el tablero de cierre, fijado el 04-12-2026 antes de medir
+
+Decisión del usuario tras §5.33. Se acepta como baseline 5 un **híbrido**: la red del BC decide, salvo cuando hace
+falta poner el plan del equipo y un activo puede hacerlo. Entonces ese hueco usa el movimiento que pone el plan y la
+red elige el otro hueco condicionada a esa acción (regla de §4.29). Deja de ser un BC puro, y así se declara en la
+tesis. Se cierra solo si el **tablero de dos niveles** de §4.32 queda todo en ✅.
+
+**Candidatos** (en todos, la red del combate es la del BC):
+
+| Nombre | Red | Forma de elegir | Regla de plan | Vista previa |
+|---|---|---|---|---|
+| `k_tr_bc` | M3 (§5.32) | τ = 1, top-p 0,95 | `tr` | `bc` |
+| `k_tr_arq` | M3 | τ = 1, top-p 0,95 | `tr` | `arq` |
+| `k_plan_bc` | M3 | τ = 1, top-p 0,95 | `plan` | `bc` |
+| `k_plan_arq` | M3 | τ = 1, top-p 0,95 | `plan` | `arq` |
+| `htr_arq` | M0 | τ = 0 | `tr` | `arq` (el mejor híbrido de §5.29) |
+
+Corrección previa a medir: con la regla activa, el hueco libre usa la misma forma de elegir del BC (top-p incluido).
+Antes usaba siempre el sorteo sin recorte.
+
+**Selección en `val`** (PPO v4 s0–s2 × clima / trick room / tailwind × 60 partidas, pareadas, banda de la escalera,
+nivel 4 de referencia). Cada candidato suma los chequeos que cumple, de 6, alineados con el tablero:
+1. hábitos en la banda;
+2. a 4. activación del plan ≥ nivel 4 en clima, en trick room y en tailwind;
+5. PPO v4 gana menos que contra el nivel 4 en clima + trick room;
+6. PPO v4 gana menos que contra el nivel 4 en tailwind.
+
+Gana el de más chequeos. Si empatan, el de menor victoria de PPO v4 en clima + trick room; si siguen a ≤ 1 pt, el de
+mayor activación media de planes.
+
+**Después.** Fase B ampliada en `eval` (`fase_b_v7`; criterios 4–6 y 6b, integridad ≤ 1 %) y el tablero.
+- **Filas de imitación:** la cobertura offline de su forma de elegir en `val` (`tr_calib`, §5.32: top-p 0,95 para M3,
+  τ = 0 para M0) y la NLL de prueba de su red.
+- **Dato descriptivo:** el % de decisiones forzadas por la regla.
+
+**Nivel 2.** Si el nivel 1 queda todo en ✅, se encola el nivel 2 tal como lo fija §4.32: brazos de entrenamiento de
+PPO y DDQN con el híbrido en la mezcla frente al control, rivales de arquetipo no vistos, no inferioridad y series BO3.
+La fila web (N2d) necesita el OK del usuario para publicar. Si el nivel 1 no queda todo en ✅, el tablero dice qué
+falta y no se entrena.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-Y1 | El elegido cumple los 6 chequeos en `val` | ~30 % |
+| H-Y2 | Con M3 y top-p, los hábitos quedan en la banda aunque la regla fuerce el plan | ~60 % |
+| H-Y3 | El elegido confirma H-BC1 en las 5 pruebas en `eval` | ~20 % |
+| H-Y4 | El elegido cumple el nivel 1 completo | ~15 % |
+
+
 **Limitaciones (declaradas antes de medir).**
 - Q es la utilidad del nivel 4, que incluye sus bonificaciones de plan escritas a mano. Si piKL pasa, parte de su
   fuerza en arquetipos viene de esa función de utilidad, aunque la decisión siga anclada en el BC.
@@ -3179,3 +3229,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Paso 4 del BC pre-registrado (§4.33, decisión del usuario): piKL. π ∝ p_BC(M3) · exp(Q / λ), con Q del evaluador conjunto del nivel 4; λ ∈ {5, 10, 25, 50}; cobertura del núcleo 0,95 en vivo ≥ 90 % como fila de imitación; selección en `val` (banda y menor victoria de PPO v4 en clima + TR), luego fase B en `eval` (`fase_b_v6`) y el tablero. |
 | 2026-12-04 | Paso 4 implementado y encolado: `joint._SCORE_SINK` (puntajes de los pares del nivel 4 sin cambiar su decisión), piKL en `foe.py` (`HUMAN_BC_PIKL_LAMBDA`), `step4_select.py` y cola `human_bc_step4_queue.sh`. Detalle operativo sin cambiar criterios: los pares del BC se casan con los del nivel 4 por (movimiento, objetivo); la mega no entra en la clave porque el nivel 4 decide la mega fuera del puntaje. |
 | 2026-12-04 | Resultados del paso 4 (§5.33). Ningún λ en la banda; λ = 25 por la regla de respaldo (cobertura 91,2 %). Fase B ❌: hábitos 3 % (piKL aplasta Protect y los cambios), planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (diferencias de −2,5 a −7,7 pts). Tablero 10 de 27. El plan pre-registrado del BC (§4.31) queda agotado sin cerrar el nivel 1. |
+| 2026-12-04 | Baseline 5 híbrido pre-registrado (§4.34, decisión del usuario): BC + regla de plan. 5 candidatos (M3 con top-p 0,95 × regla `tr` / `plan` × vista previa `bc` / `arq`, más `htr_arq`). Selección en `val` por 6 chequeos alineados con el tablero; fase B en `eval` (`fase_b_v7`) y tablero de dos niveles; el nivel 2 solo si el nivel 1 queda todo en ✅. |
