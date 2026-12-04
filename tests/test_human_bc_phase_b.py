@@ -57,3 +57,18 @@ def test_informe_pasa_y_falla(tmp_path):
 def test_sin_datos_no_pasa(tmp_path):
     txt, res = R.build(tmp_path)
     assert not res['pasa_b'] and 'sin datos' in txt
+
+
+def test_h_bc1_ampliado_ddqn_y_tailwind(tmp_path):
+    for s in R.SEEDS:
+        for c in R.PLAN_CLASSES:
+            games = [_g(R.L4, 'win', g, c) for g in range(30)] + [_g(R.BC, 'loss', g, c) for g in range(30)]
+            _write(tmp_path, f'cls_ppo_s{s}_{c}.json', games)
+            if c != 'tailwind':  # DDQN v3: el BC no es más difícil que el nivel 4 (empate)
+                _write(tmp_path, f'cls_ddqn_s{s}_{c}.json',
+                       [_g(R.L4, 'win', g, c) for g in range(30)] + [_g(R.BC, 'win', g, c) for g in range(30)])
+    txt, res = R.build(tmp_path)
+    amp = res['h_bc1_amp']
+    assert amp['ppo:tailwind']['confirma'] and amp['ppo:tailwind']['n'] == 90
+    assert not amp['ddqn:clima']['confirma'] and amp['ddqn:trick_room']['diff'] == 0
+    assert '## 6b. H-BC1 ampliado' in txt

@@ -63,10 +63,10 @@ def mcnemar_less(pairs: List[Tuple[int, int]]) -> Dict[str, float]:
             'b': b, 'c': c, 'diff': 100.0 * (b - c) / n if n else float('nan'), 'p': binom_upper_p(b, b + c)}
 
 
-def paired(runs: Path, clase: str) -> List[Tuple[int, int]]:
+def paired(runs: Path, clase: str, fam: str = 'ppo') -> List[Tuple[int, int]]:
     out = []
     for s in SEEDS:
-        d = _load(runs / f'cls_ppo_s{s}_{clase}.json') or {}
+        d = _load(runs / f'cls_{fam}_s{s}_{clase}.json') or {}
         by = defaultdict(dict)
         for g in d.get('partidas') or []:
             by[g.get('g')][g.get('rival')] = int(g.get('res') == 'win')
@@ -207,6 +207,20 @@ def build(runs: Path, label: str = '') -> Tuple[str, dict]:
                  f"{mark(conf) if test else '—'} | {mark(m['diff'] >= EXPECT_PTS) if test else '—'} |")
     L += ['', f'**Criterio 6 (H-BC1, α = 0,05 por arquetipo): {"se confirma" if ok6 else "no se confirma"}.** '
               f'Expectativa de ≥ 8 pts: {"se cumple" if exp6 else "no se cumple"}.', '']
+    # 6b. H-BC1 ampliado (§4.32, nivel 1 del tablero): DDQN v3 en clima / trick room y PPO v4 en tailwind.
+    L += ['## 6b. H-BC1 ampliado (§4.32): DDQN v3 y tailwind', '',
+          '| Familia | Clase | Pares | Gana a nivel 4 | Gana al BC | Diferencia | b / c | p (unilateral) | Confirma |',
+          '|---|---|---|---|---|---|---|---|---|']
+    for fam, name, c in (('ddqn', 'DDQN v3', 'clima'), ('ddqn', 'DDQN v3', 'trick_room'), ('ppo', 'PPO v4', 'tailwind')):
+        m = mcnemar_less(paired(runs, c, fam))
+        if not m['n']:
+            L.append(f'| {name} | {c} | 0 | — | — | — | — | — | sin datos |')
+            continue
+        conf = m['p'] < ALPHA
+        res.setdefault('h_bc1_amp', {})[f'{fam}:{c}'] = {**m, 'confirma': conf}
+        L.append(f"| {name} | {c} | {m['n']} | {m['wr_l4']:.1f} % | {m['wr_bc']:.1f} % | {m['diff']:+.1f} pts | "
+                 f"{m['b']} / {m['c']} | {m['p']:.4f} | {mark(conf)} |")
+    L.append('')
     allok = ok_g and ok4 and ok5 and ok6
     res.update({'criterio_4': ok4, 'criterio_5': ok5, 'criterio_6': ok6, 'expectativa_8': exp6, 'pasa_b': allok})
     L += ['## Conclusión', '',

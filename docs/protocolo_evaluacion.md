@@ -1494,6 +1494,82 @@ Se rehace la fase A.
 | H-C2 | Alguna forma top-p tiene cobertura ≥ 90 % y hábitos esperados en la banda de la escalera | ~60 % |
 | H-C3 | La variante del paso 2 cierra el tablero (todo ✅) | ~20 % |
 
+### 4.32 Tablero de cierre en dos niveles y paso 3 del BC (modelo), fijado el 04-12-2026 antes de medir
+
+Decisión del usuario tras §5.31. El BC tiene que cubrir lo que les falta a PPO y DDQN: un compañero de entrenamiento
+que haga que dejen de perder rápido contra humanos que juegan arquetipos. Los 15 indicadores de §4.31 validan el
+rival, pero no ese objetivo. El tablero queda en dos niveles. **El baseline 5 se cierra solo cuando los dos niveles
+tienen todo en ✅** (`closure_report.py`). Un indicador sin datos no cuenta como cumplido.
+
+**Nivel 1, rival válido (18 indicadores; 19 si la variante cambia cómo elige):**
+
+| Grupo | Indicadores | N.º |
+|---|---|---|
+| Fase A | A1 top-1 ≥ 2 × azar; A2 NLL < PPO v4; A3 cada clase con ≥ 300 slots ≥ 0,8 × top-1 global (5 clases) | 7 |
+| Imitación conservada | Cobertura ≥ 90 % si cambia cómo elige. Si cambia la red: fase A rehecha y NLL de prueba ≤ 1,372 | 0–1 |
+| Fase B | Integridad; hábitos frente a PPO v4 y DDQN v3 (banda de la escalera, §4.30); plan clima / TR / tailwind ≥ nivel 4; H-BC1 de PPO v4 en clima y trick room | 8 |
+| **Fase B ampliada (nueva)** | **H-BC1 de DDQN v3 en clima y en trick room; H-BC1 de PPO v4 en tailwind** (mismo diseño pareado, McNemar unilateral, α = 0,05) | 3 |
+
+La cola de la fase B suma las partidas pareadas de DDQN v3 (`cls_ddqn_*`, `EXTENDED=1` por defecto). Los hábitos frente
+a DDQN v3 se cuentan sobre todas sus partidas contra el BC.
+
+**Nivel 2, el objetivo (7 indicadores).** Se entrenan PPO y DDQN con el BC en la mezcla y se comparan con un control
+sin él:
+- **Brazos:**
+  - control C5: la receta de PPO v4 / DDQN v3, reentrenada con los mismos pasos y semillas s0–s2;
+  - brazo BC5: la misma receta con el rival del baseline 5 en la mezcla (peso 25 %; equipos humanos con p = 0,5,
+    como ya está implementado).
+- **Rivales de arquetipos para evaluar, no vistos al entrenar:** H 2.3 con sus arquetipos, y la variante del BC que
+  no esté en la mezcla (`htr_arq` si el rival de entrenamiento es otra). Equipos rivales de clima, trick room y
+  tailwind de `eval`, semillas pareadas.
+
+| Id | Indicador (por familia: PPO y DDQN) | Umbral | N.º |
+|---|---|---|---|
+| N2a | Mejora contra arquetipos con rivales no vistos al entrenar | BC5 > C5, McNemar unilateral, α = 0,05, todas las clases y rivales juntos | 2 |
+| N2b | Sin retroceso general (3 heurísticas + nivel 3) | No inferior, margen −1,5 pts | 2 |
+| N2c | Series BO3 contra arquetipos | Cota inferior unilateral 95 % de BC5 − C5 > −1,5 pts | 2 |
+| N2d | Contra personas con arquetipos en la web (BO3) | ≥ 20 series y más series ganadas que el agente anterior (referencia de `analisis_web_y_plan_rl_v4.md`) | 1 |
+
+- N2d requiere publicar en la web, y eso necesita el OK del usuario.
+- El nivel 2 se corre cuando el nivel 1 está en ✅. Si el usuario decide correrlo antes, queda como desvío.
+- Pasos de entrenamiento y pesos exactos se fijan de nuevo antes de lanzarlo; los indicadores y umbrales quedan
+  fijados aquí.
+- **Total del tablero: 25 indicadores** (26 con la imitación conservada).
+
+**Paso 3: modelo** (§5.31 lo indicó: Trick Room a 0,73 × la frecuencia humana; turno 1: 29,5 frente a 54,5 %). Todo
+sale de datos humanos, sin reglas.
+
+- **Bloque de plan en la entrada** (`RL_OBS_PLAN=1`): 11 rasgos añadidos al final de la observación del BC:
+  - clase de plan del equipo propio (5: sin plan, clima, trick room, tailwind, terreno), desde su hoja con
+    `plan_class`;
+  - si el campo de su plan está activo (1);
+  - por hueco, si el activo puede usar ahora el movimiento que pone su plan (2);
+  - turno = 1 y turno = 2 (2);
+  - rating del jugador normalizado con el mínimo y máximo de entrenamiento (1); vale 0 si no se condiciona.
+  - El conversor lo añade y se rehace el conjunto de datos. Sin la variable, la observación no cambia.
+- **Modelos** (desde cero, misma configuración que `cero_todo`: épocas, paciencia, pesos por muestra, semilla 0):
+  - **M1:** con el bloque de plan, rating en 0;
+  - **M2:** con el bloque de plan y el rating;
+  - **M3:** M2 afinado con las muestras de clima y trick room (lr 1e-4, hasta 20 épocas, paciencia 3 por la NLL de
+    validación de esas clases);
+  - **M0:** el BC actual (`cero_todo`), como referencia.
+- **Rating al jugar** (M2 y M3): fijo en el percentil 90 de los ratings de entrenamiento.
+- **Fase A:** cada modelo repite A1–A3 en prueba y debe tener NLL de prueba ≤ 1,372.
+- **Selección, solo con `val`:** entre los que pasan la fase A, el de mayor razón de calibración de Trick Room en
+  `val` (`tr_calib`, todos los turnos). Si dos quedan a menos de 0,02, gana el de menor NLL de validación. Si ninguno
+  supera a M0, se queda M0.
+- **Después:** forma de elegir en vivo en `val`, τ = 1 o top-p 0,95 (regla del paso 2 de §4.31). Luego la fase B
+  ampliada en `eval` y el tablero.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-M1 | M1 o M2 llevan la razón de calibración de Trick Room en `val` a ≥ 0,9 | ~50 % |
+| H-M2 | La del turno 1 llega a ≥ 0,75 | ~40 % |
+| H-M3 | Con el rating, PPO v4 gana ≥ 3 pts menos en `val` contra M2 que contra M1 | ~45 % |
+| H-M4 | El elegido cumple el nivel 1 completo | ~20 % |
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -2952,3 +3028,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Resultados con la banda de la escalera (§5.30). La banda queda en Protect 11,3–16,7 % y cambios 10,2–16,5 %. Ninguna variante pasa la fase B: los híbridos quedan ahora por debajo en hábitos. `hplan_arq` cumple el criterio 5 (tailwind 91 frente a 40 %) y H-BC1 en trick room, pero no en clima (+1,2 pts). Tensión entre parecerse a los humanos y ser difícil. |
 | 2026-12-04 | Mejorar el BC sin dejar de imitar (§4.31): diagnóstico de calibración de trick room y hábitos por forma de elegir (`tr_calib.py`), sorteo recortado (top-p) como paso 2, modelo y piKL como pasos 3 y 4. Tablero de cierre con todos los indicadores (`closure_report.py`, pedido por el usuario). |
 | 2026-12-04 | Calibración del BC (§5.31). En jugadores no vistos, el BC da a Trick Room 19,3 % frente al 26,4 % de los humanos (0,73 < 0,75): el hueco está en el modelo → paso 3. En el turno 1: 29,5 frente a 54,5 %. top-p 0,95: cobertura 96,6 % y hábitos esperados en la banda. Tableros de cierre: el mejor es `htr_arq`, 13 de 15. |
+| 2026-12-04 | Tablero de cierre en dos niveles (§4.32, decisión del usuario). Nivel 1, rival válido: 18 indicadores, con H-BC1 de DDQN v3 en clima / trick room y de PPO v4 en tailwind. Nivel 2, objetivo: 7 indicadores (PPO / DDQN con el BC en la mezcla frente al control: arquetipos no vistos, sin retroceso, series, web). Paso 3 del BC pre-registrado: bloque de plan en la entrada, rating, ajuste fino en clima / trick room; selección en `val` por calibración de Trick Room. |

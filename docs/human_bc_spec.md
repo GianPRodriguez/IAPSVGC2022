@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.15** (calibración medida: el hueco está en el modelo; paso 3 pendiente) |
+| **Versión** | **0.16** (tablero en dos niveles; paso 3 pre-registrado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -253,10 +253,19 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 - `closure_report.py`: tablero de cierre con los indicadores de la fase A, la imitación conservada y la fase B. Si todos
   cumplen, lo dice; si no, lista lo que falta.
 
+## 9. Tablero en dos niveles y paso 3 (protocolo §4.32)
+
+- `closure_report.py`: el nivel 1 suma la sección 6b de `phase_b_report.py` (H-BC1 de DDQN v3 en clima / trick room y
+  de PPO v4 en tailwind; la cola de la fase B corre `cls_ddqn_*` con `EXTENDED=1`). El nivel 2 se lee de `--nivel2`; sin
+  ese JSON sus 7 indicadores salen sin datos y el tablero no cierra.
+- Paso 3 (por implementar): bloque de plan `RL_OBS_PLAN` (11 rasgos), modelos M1–M3 y selección en `val` por calibración
+  de Trick Room.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.16** | 2026-12-04 | Tablero en dos niveles (§9, protocolo §4.32): 25 indicadores en total. Paso 3 pre-registrado |
 | **0.15** | 2026-12-04 | Calibración (protocolo §5.31): Trick Room 0,73 × la frecuencia humana; turno 1: 29,5 frente a 54,5 %. top-p 0,95 conserva los hábitos. El mejor tablero es `htr_arq`, 13 de 15 |
 | **0.14** | 2026-12-04 | Calibración y formas de elegir (§8, protocolo §4.31) y tablero de cierre con todos los indicadores |
 | **0.13** | 2026-12-04 | Resultados con la banda de la escalera (protocolo §5.30): Protect 11,3–16,7 %, cambios 10,2–16,5 %. `htr_arq` y `hplan_arq` quedan por debajo en hábitos; `hplan_arq` falla H-BC1 en clima |

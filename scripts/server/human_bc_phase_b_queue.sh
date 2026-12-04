@@ -91,6 +91,10 @@ launch serie_ppo_s0 ppo "$(ck ppo 0)" human_bc --series --games 20
 for s in 0 1 2; do
   for c in clima trick_room tailwind; do
     launch "cls_ppo_s${s}_${c}" ppo "$(ck ppo $s)" human_bc,greedy_joint_arq4 --foe-class "$c" --paired --games 134 --seed "$s"
+    # H-BC1 ampliado (§4.32): lo mismo para DDQN v3 en clima y trick room (EXTENDED=0 lo apaga).
+    if [ "${EXTENDED:-1}" = 1 ] && [ "$c" != tailwind ]; then
+      launch "cls_ddqn_s${s}_${c}" ddqn "$(ck ddqn $s)" human_bc,greedy_joint_arq4 --foe-class "$c" --paired --games 134 --seed "$s"
+    fi
   done
   for fam in ppo ddqn; do
     launch "hab_${fam}_s${s}" "$fam" "$(ck $fam $s)" human_bc,greedy_joint_arq3,greedy_joint_arq4 --games 100
