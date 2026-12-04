@@ -2736,6 +2736,56 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.34 Baseline 5 híbrido: BC + regla de plan con el tablero (04-12-2026, código `f411244`)
+
+Pre-registro: §4.34. Humo estricto: 0 excepciones y 5 decisiones forzadas por la regla.
+
+**Selección en `val`** (540 partidas por candidato; chequeos de 6):
+
+| Candidato | PPO v4 gana (clima + TR) | PPO v4 gana (tailwind) | Protect | Cambios | Plan clima | Plan TR | Plan tailwind | Chequeos |
+|---|---|---|---|---|---|---|---|---|
+| k_tr_bc | 76,7 % | 83,3 % | 15,7 % | 10,1 % | 88,9 % | 18,9 % | 25,6 % | 0 |
+| **k_tr_arq** | 60,6 % | 73,9 % | 13,6 % | 10,0 % | 100 % | 83,3 % | 58,9 % | **5** (falla la banda) |
+| k_plan_bc | 70,8 % | 78,3 % | 14,8 % | 11,0 % | 90,6 % | 18,3 % | 42,8 % | 2 |
+| k_plan_arq | 65,6 % | 72,8 % | 11,8 % | 9,6 % | 99,4 % | 78,9 % | 91,7 % | 4 |
+| htr_arq | 60,0 % | 52,2 % | 14,4 % | 10,1 % | 94,4 % | 71,1 % | 50,6 % | 3 |
+| nivel 4 | 70,3 % | 82,2 % | 11,2 % | 3,4 % | 100 % | 25,0 % | 51,1 % | |
+
+**Elegido: k_tr_arq** (M3, τ = 1, top-p 0,95, regla `tr`, vista previa `arq`). La vista previa `arq` es la que más aporta: lleva a la batalla el equipo del plan.
+
+**Fase B en `eval`** (`fase_b_v7`; 25 435 decisiones, 0 excepciones; la regla forzó el 5,1 % de las decisiones):
+
+| Indicador | Valor | Cumple |
+|---|---|---|
+| Hábitos frente a PPO v4 | Protect 11,1 %, cambios 10,5 % (banda: Protect ≥ 11,31) | ❌ por 0,2 pts |
+| Hábitos frente a DDQN v3 | Protect 9,6 %, cambios 11,3 % | ❌ |
+| Plan clima | 99,8 % frente a 100 % del nivel 4 | ❌ (1 partida de 402) |
+| Plan trick room | 88,6 % frente a 54,7 % | ✅ |
+| Plan tailwind | 51,5 % frente a 42,5 % | ✅ |
+| H-BC1 PPO v4 clima | 74,9 frente a 74,4 % (−0,5 pts, p = 0,60) | ❌ |
+| H-BC1 PPO v4 trick room | 69,9 frente a 80,1 % (+10,2 pts, p = 0,0005) | ✅ |
+| H-BC1 PPO v4 tailwind | 70,9 frente a 76,1 % (+5,2 pts, p = 0,047) | ✅ |
+| H-BC1 DDQN v3 clima | 49,3 frente a 43,5 % (−5,7 pts, p = 0,95) | ❌ |
+| H-BC1 DDQN v3 trick room | 49,8 frente a 54,0 % (+4,2 pts, p = 0,12) | ❌ |
+
+**Tablero: cumplen 14 de 27 indicadores; nivel 1, 14 de 20.** Es el mejor resultado hasta ahora (antes: 13 de 15 con el tablero viejo, 12 de 27 en el paso 3). Todos los de fase A, imitación e integridad cumplen. Fallan:
+- los 2 de hábitos (Protect apenas por debajo);
+- el plan de clima, por una partida;
+- H-BC1 en clima (PPO v4 y DDQN v3) y en trick room de DDQN v3 (va en la dirección buscada, pero no es significativo).
+
+El nivel 2 no se encola porque el nivel 1 no queda todo en ✅ (§4.34).
+
+**Hipótesis:**
+
+| Id | Resultado |
+|---|---|
+| H-Y1 | ❌ El elegido cumple 5 de 6 en `val` (falla la banda). |
+| H-Y2 | ❌ En `eval`, Protect 11,1 / 9,6 %, por debajo de 11,31. |
+| H-Y3 | ❌ Confirma 2 de 5 (PPO v4 en trick room y tailwind). |
+| H-Y4 | ❌ |
+
+**Lectura.** El híbrido cubre trick room y tailwind contra PPO v4: le gana menos que el nivel 4, y por bastante en trick room. En clima queda igual que el nivel 4, y contra DDQN v3 no hay ventaja confirmada. Clima es el arquetipo que falta: el nivel 4 ya lo activa el 100 % de las veces, así que la regla no añade nada ahí.
+
 ### 5.33 Paso 4 del BC: piKL con el nivel 4 (04-12-2026, código `b73819c`)
 
 Pre-registro: §4.33. Humo estricto: 0 excepciones. Las 23 decisiones recibieron puntajes del nivel 4, y el 56 % de los pares del BC tuvo puntaje; los demás son cambios y pasar.
@@ -3231,3 +3281,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Resultados del paso 4 (§5.33). Ningún λ en la banda; λ = 25 por la regla de respaldo (cobertura 91,2 %). Fase B ❌: hábitos 3 % (piKL aplasta Protect y los cambios), planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (diferencias de −2,5 a −7,7 pts). Tablero 10 de 27. El plan pre-registrado del BC (§4.31) queda agotado sin cerrar el nivel 1. |
 | 2026-12-04 | Baseline 5 híbrido pre-registrado (§4.34, decisión del usuario): BC + regla de plan. 5 candidatos (M3 con top-p 0,95 × regla `tr` / `plan` × vista previa `bc` / `arq`, más `htr_arq`). Selección en `val` por 6 chequeos alineados con el tablero; fase B en `eval` (`fase_b_v7`) y tablero de dos niveles; el nivel 2 solo si el nivel 1 queda todo en ✅. |
 | 2026-12-04 | §4.34 implementado y encolado: `hybrid_board_select.py` (6 chequeos), el hueco libre de la regla con top-p, % de decisiones forzadas en el informe de la fase B, cola `human_bc_hybrid_board_queue.sh` (`fase_b_v7`). |
+| 2026-12-04 | Resultados del híbrido (§5.34): elegido `k_tr_arq` (M3, top-p 0,95, regla `tr`, vista previa `arq`). Tablero 14 de 27, el mejor hasta ahora. H-BC1 confirmado en trick room (+10,2 pts) y tailwind (+5,2) contra PPO v4. Fallan hábitos (Protect 11,1 / 9,6 %), el plan de clima (99,8 frente a 100 %), H-BC1 en clima y DDQN v3 en trick room. Nivel 2 no encolado. |

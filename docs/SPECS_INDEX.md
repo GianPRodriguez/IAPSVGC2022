@@ -34,7 +34,7 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 | [`team_preview_qd_pga_spec`](team_preview_qd_pga_spec.md) | Solo preview | Sí (archive) | Preview de QD-PPO / QD-PGA / QD-PPGA |
 | [`ddqn_spec`](ddqn_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; DDQN v3 (1.30, entrenado contra el nivel 4) con memoria de serie BO3 |
 | [`ppo_spec`](ppo_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; PPO v4 (1.23: memoria de serie + tarea auxiliar de modelado del rival) |
-| [`human_bc_spec`](human_bc_spec.md) | Preview + turnos | Sí (supervisado, BC) | Baseline 5: imitador humano con repeticiones de Showdown; rival de entrenamiento y de evaluación (`human_bc`) (v0.22: ningún BC puro pasa la B (§5.25–§5.33); baseline 5 híbrido BC + regla de plan encolado, §4.34) |
+| [`human_bc_spec`](human_bc_spec.md) | Preview + turnos | Sí (supervisado, BC) | Baseline 5: imitador humano con repeticiones de Showdown; rival de entrenamiento y de evaluación (`human_bc`) (v0.23: ningún BC puro pasa la B; híbrido `k_tr_arq` 14 de 27 (§5.34), falta clima) |
 | [`mcts_puct_spec`](mcts_puct_spec.md) | Solo turnos | No (búsqueda) | Combate + preview greedy (desde v3.1; `team_preview_nash` sin entrenar) |
 | [`mcts_puct_nash_spec`](mcts_puct_nash_spec.md) | Solo turnos | No (búsqueda) | Combate + preview Nash |
 | [`qd_ppo_spec`](qd_ppo_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA |

@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.22** (baseline 5 híbrido pre-registrado, implementado y encolado) |
+| **Versión** | **0.23** (híbrido `k_tr_arq` medido: 14 de 27) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -302,6 +302,7 @@ niveles completo.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.23** | 2026-12-04 | Resultados del híbrido (protocolo §5.34): `k_tr_arq`, tablero 14 de 27; falta clima, Protect y DDQN v3 en trick room |
 | **0.22** | 2026-12-04 | Baseline 5 híbrido (§11, protocolo §4.34): implementado y encolado |
 | **0.21** | 2026-12-04 | Resultados del paso 4 (protocolo §5.33): piKL λ = 25; hábitos fuera de la banda (3 %), planes y H-BC1 fallan; tablero 10 de 27. Plan pre-registrado agotado |
 | **0.20** | 2026-12-04 | Paso 4, piKL (§10, protocolo §4.33): implementado y encolado |
