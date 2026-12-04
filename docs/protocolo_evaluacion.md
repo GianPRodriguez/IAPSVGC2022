@@ -1570,6 +1570,63 @@ sale de datos humanos, sin reglas.
 | H-M3 | Con el rating, PPO v4 gana ≥ 3 pts menos en `val` contra M2 que contra M1 | ~45 % |
 | H-M4 | El elegido cumple el nivel 1 completo | ~20 % |
 
+### 4.33 Paso 4 del BC: piKL (BC regularizado hacia la búsqueda del nivel 4), fijado el 04-12-2026 antes de medir
+
+Decisión del usuario tras §5.32. Los pasos 2 y 3 mejoran la imitación, pero no la fuerza en juego: el BC sin reglas
+sigue siendo más fácil que el nivel 4. En piKL la búsqueda decide cuánto se aparta el BC de lo humano, y el BC sigue
+siendo el ancla. Es la forma estándar de combinar imitación humana con búsqueda (Diplomacy, Hanabi). No hay reglas
+de plan escritas para el BC.
+
+**Política.** En cada turno sin cambio forzado:
+
+π(a₁, a₂) ∝ p_BC(a₁, a₂) · exp((Q(a₁, a₂) − max Q) / λ)
+
+- **p_BC** = M3 (§5.32) a τ = 1 y sin recorte, de forma autorregresiva: p₁(a₁) · p₂(a₂ | a₁) sobre los pares
+  legales.
+- **Q** = puntaje del par según el evaluador conjunto del nivel 4 sobre la misma batalla: `_score_pair` más los
+  ajustes del nivel 4 y la bonificación de plan del nivel 3. Lo calcula un evaluador interno (`GreedyJointPlayer` a
+  nivel 4, sin espejo IAP) y no se aplican sus sorteos posteriores (ε, Protect forzado, lecturas).
+- **Pares sin puntaje** (cambios voluntarios, pasar, pares sin correspondencia): reciben la media de Q ponderada por
+  p_BC de los pares con puntaje. Ni se premian ni se castigan.
+- **Si solo un hueco tiene puntajes** (el otro cambia o no tiene movimientos), Q depende solo de ese hueco.
+- **Sin puntajes** (error del evaluador o ningún par con correspondencia): juega M3 a τ = 1 y se cuenta.
+
+**Rejilla de λ** (en puntos de utilidad; la temperatura del nivel 4 está entre 2,5 y 10): λ ∈ {5, 10, 25, 50}.
+λ → ∞ es el BC (M3 a τ = 1, ya medido en §5.32) y λ → 0 es el argmax del nivel 4 dentro del soporte del BC.
+
+**Imitación en vivo.** La cobertura offline de §4.31 no se puede medir aquí, porque Q necesita la calculadora sobre la
+batalla viva. Se reemplaza por la **cobertura del núcleo en vivo**: el % de decisiones de piKL con puntajes cuyo par
+elegido está dentro del núcleo 0,95 del BC (pares de mayor p_BC que suman 0,95). Umbral ≥ 90 %, el mismo de §4.31. La
+NLL de prueba es la de M3 (1,313), porque la red no cambia.
+
+**Selección en `val`.** Mismo diseño que el paso 3: PPO v4 s0–s2 × clima / trick room / tailwind × 60 partidas,
+pareadas, con la banda de la escalera.
+- Candidatos: los λ con cobertura del núcleo ≥ 90 % y hábitos en la banda.
+- Entre ellos, el de menor tasa de victorias de PPO v4 en clima + trick room. Si hay empate a ≤ 1 pt, gana el de mayor
+  activación media de planes (como `variant_select`).
+- Si ningún λ es candidato: entre los de cobertura ≥ 90 %, el más cercano a la banda. Si ninguno llega al 90 %, el
+  de mayor cobertura. Igual se corre la fase B, y el tablero muestra la fila que falla.
+
+**Después.** Fase B ampliada en `eval` (`fase_b_v6`, criterios 4–6 y 6b, integridad ≤ 1 %) y el tablero de dos
+niveles. La fila de imitación es la cobertura del núcleo en las partidas de la fase B más la NLL de M3.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-K1 | Algún λ cumple cobertura ≥ 90 % y la banda a la vez | ~55 % |
+| H-K2 | Con el λ elegido, PPO v4 gana en `val` (clima + TR) menos que contra el nivel 4 | ~45 % |
+| H-K3 | El elegido confirma H-BC1 en clima y trick room en `eval` (PPO v4) | ~35 % |
+| H-K4 | El elegido cumple el nivel 1 completo | ~20 % |
+
+**Limitaciones (declaradas antes de medir).**
+- Q es la utilidad del nivel 4, que incluye sus bonificaciones de plan escritas a mano. Si piKL pasa, parte de su
+  fuerza en arquetipos viene de esa función de utilidad, aunque la decisión siga anclada en el BC.
+- El evaluador interno no tiene el espejo IAP del nivel 4 validado (stats del rival por inferencia), así que puede
+  ser algo más débil que el nivel 4 que se usa de referencia.
+- Cada decisión cuesta una consulta a la calculadora, como el nivel 4.
+
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -3076,3 +3133,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Paso 3 del BC (§4.32) implementado y encolado: bloque de plan (`plan_obs.py`, `RL_OBS_PLAN`), M1–M3 (`train_bc --plan-obs --rating-cond`), top-p en el rival, selección `step3_select.py` y cola `human_bc_step3_queue.sh` (fase B en `fase_b_v5`). Detalles operativos sin cambiar criterios: el desempate de M3 usa la NLL en todo `val` (`val_todo`), porque M3 se para temprano solo con clima / trick room; la calibración de M2 / M3 usa el rating real de cada jugador. |
 | 2026-12-04 | Paso 3: **primera corrida anulada por un error de implementación**, no por un resultado. Con el bloque de plan la obs mide 6412, y `combat_encoder` solo usaba el codificador estructurado con 6390 / 6401: M1–M3 se entrenaron con un codificador plano, otra arquitectura (NLL de prueba 1,420 / 1,419 / 1,407 frente a 1,322 de M0; razón de Trick Room en `val` 0,84 / 0,84 / 0,89 frente a 0,78). La elección de M0 quedó invalidada y la cola se detuvo en la rejilla de `val`. Corrección: el bloque va al segmento crudo del codificador estructurado (misma arquitectura que M0 más 11 entradas en la primera capa del torso), con prueba. Se relanza todo el paso 3 con los mismos criterios; la corrida anulada se guarda en `paso3_invalido_plano`. |
 | 2026-12-04 | Resultados del paso 3 (§5.32). Elegido M3 (afinado en clima / trick room): razón de Trick Room 0,89 frente a 0,78, NLL 1,313. Forma: top-p 0,95. Fase B ❌: hábitos ✅, pero planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (PPO v4 y DDQN v3 le ganan al BC 10–13 pts más que al nivel 4 en clima / TR). Tablero: 12 de 27. |
+| 2026-12-04 | Paso 4 del BC pre-registrado (§4.33, decisión del usuario): piKL. π ∝ p_BC(M3) · exp(Q / λ), con Q del evaluador conjunto del nivel 4; λ ∈ {5, 10, 25, 50}; cobertura del núcleo 0,95 en vivo ≥ 90 % como fila de imitación; selección en `val` (banda y menor victoria de PPO v4 en clima + TR), luego fase B en `eval` (`fase_b_v6`) y el tablero. |
