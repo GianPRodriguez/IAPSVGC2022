@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.14** (mejora sin reglas en curso; tablero de cierre) |
+| **Versión** | **0.15** (calibración medida: el hueco está en el modelo; paso 3 pendiente) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -257,6 +257,7 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.15** | 2026-12-04 | Calibración (protocolo §5.31): Trick Room 0,73 × la frecuencia humana; turno 1: 29,5 frente a 54,5 %. top-p 0,95 conserva los hábitos. El mejor tablero es `htr_arq`, 13 de 15 |
 | **0.14** | 2026-12-04 | Calibración y formas de elegir (§8, protocolo §4.31) y tablero de cierre con todos los indicadores |
 | **0.13** | 2026-12-04 | Resultados con la banda de la escalera (protocolo §5.30): Protect 11,3–16,7 %, cambios 10,2–16,5 %. `htr_arq` y `hplan_arq` quedan por debajo en hábitos; `hplan_arq` falla H-BC1 en clima |
 | **0.12** | 2026-12-02 | Banda de hábitos configurable (§7, protocolo §4.30): la de la escalera, P25–P75 por jugador, por decisión del usuario |

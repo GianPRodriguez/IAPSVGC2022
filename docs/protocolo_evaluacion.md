@@ -2553,6 +2553,60 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.31 Calibración del BC y tableros de cierre (04-12-2026, código `f772eea`)
+
+Pre-registro: §4.31, paso 1 (descriptivo).
+- **Situaciones de trick room:** 2 935, de equipos de esa clase; 455 de jugadores no vistos (`val` + `test`).
+- **Hábitos:** 39 962 huecos de jugadores no vistos.
+
+**1. Probabilidad de elegir Trick Room en las situaciones en que se podía:**
+
+| Grupo | Situaciones | Humanos | BC τ = 1 | τ = 0 | top-p 0,9 | p del BC cuando el humano lo usó |
+|---|---|---|---|---|---|---|
+| **val + test** | 455 | **26,4 %** | **19,3 %** | 19,3 % | 19,8 % | 26,3 % |
+| train | 2 480 | 26,0 % | 16,7 % | 13,2 % | 16,5 % | 26,6 % |
+| turno 1 (todas) | 607 | **54,5 %** | **29,5 %** | 36,2 % | 31,3 % | 34,8 % |
+| turno ≥ 2 (todas) | 2 328 | 18,6 % | 13,9 % | 8,4 % | 13,3 % | 20,3 % |
+
+**Regla de lectura:** en `val` + `test`, el BC da 19,3 / 26,4 = **0,73** × la frecuencia humana. Queda por debajo de
+0,75, así que **el hueco está en el modelo → paso 3**. Queda cerca del umbral. **H-C1: no.**
+
+**2. Hábitos esperados y cobertura** (offline, jugadores no vistos; humanos: Protect 14,6 %, cambios 11,5 %):
+
+| Forma de elegir | Protect | Cambios | Cobertura |
+|---|---|---|---|
+| τ = 1 | 16,0 % | 11,5 % | 100 % |
+| τ = 0 | 16,9 % | 11,2 % | 42,8 % |
+| **top-p 0,95** | 16,4 % | 11,4 % | **96,6 %** |
+| top-p 0,9 | 16,7 % | 11,3 % | 92,6 % |
+| top-p 0,8 | 17,0 % | 11,2 % | 84,2 % |
+| top-p 0,7 / 0,5 | 17,1 / 17,0 % | 11,1 / 11,2 % | 75,8 / 60,4 % |
+
+**H-C2: sí.** top-p 0,95 tiene cobertura ≥ 90 % y hábitos esperados dentro de la banda de la escalera (Protect
+11,3–16,7 %, cambios 10,2–16,5 %). top-p 0,9 queda justo por encima en Protect (16,7 %).
+
+**3. Tableros de cierre de las fases B ya medidas** (15 indicadores):
+
+| Variante | Cumplen | Faltan |
+|---|---|---|
+| BC original τ = 1 (§5.25) | 8 | hábitos ×2, planes ×3, H-BC1 ×2 |
+| `t0_bc` (§5.27) | 8 | hábitos ×2, planes ×3, H-BC1 ×2 |
+| **`htr_arq` (§5.29, banda original)** | **13** | hábitos frente a PPO v4 (cambios 9,5 %), plan tailwind (37 frente a 44 %) |
+| `htr_arq` (banda de la escalera, §5.30) | 12 | hábitos frente a PPO v4 y DDQN v3, plan tailwind |
+| `hplan_arq` (banda de la escalera, §5.30) | 12 | hábitos ×2, H-BC1 clima |
+
+La fase A tiene los 7 indicadores en ✅ en todas.
+
+**Lectura:**
+1. **El BC aprendió poco del trick room del turno 1.** Los humanos lo usan en el 54,5 % de esas situaciones, y el BC
+   le da 29,5 %. En los turnos siguientes queda más cerca (13,9 frente a 18,6 %).
+2. **Cuando el humano sí lo usó, el BC le daba solo 26 %.** Lo ve posible, pero no como la jugada principal.
+3. **Offline, τ = 0 no suprime trick room** (19,3 % en jugadores no vistos), mientras que en vivo cayó al 8 % (§5.28).
+   En vivo los estados son distintos: los fija PPO, no un humano. Ese cambio de distribución también pesa.
+4. **El sorteo recortado conserva los hábitos humanos.** top-p 0,95 cubre el 97 % de las jugadas humanas.
+
+**Siguiente según la regla:** el paso 3 (modelo), con pre-registro aparte antes de entrenar.
+
 ### 5.30 Resultados con la banda de hábitos de la escalera (02-12-2026, código `52f6ebb`)
 
 Pre-registro: §4.30. Es un desvío post hoc, por decisión del usuario.
@@ -2897,3 +2951,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Banda de hábitos de la escalera pre-registrada (§4.30, decisión del usuario, post hoc declarado): P25–P75 por jugador (≥ 100 acciones) en las repeticiones de la escalera. Se vuelve a puntuar `htr_arq` y se corre la fase B en `eval` de `hplan_arq`. |
 | 2026-12-04 | Resultados con la banda de la escalera (§5.30). La banda queda en Protect 11,3–16,7 % y cambios 10,2–16,5 %. Ninguna variante pasa la fase B: los híbridos quedan ahora por debajo en hábitos. `hplan_arq` cumple el criterio 5 (tailwind 91 frente a 40 %) y H-BC1 en trick room, pero no en clima (+1,2 pts). Tensión entre parecerse a los humanos y ser difícil. |
 | 2026-12-04 | Mejorar el BC sin dejar de imitar (§4.31): diagnóstico de calibración de trick room y hábitos por forma de elegir (`tr_calib.py`), sorteo recortado (top-p) como paso 2, modelo y piKL como pasos 3 y 4. Tablero de cierre con todos los indicadores (`closure_report.py`, pedido por el usuario). |
+| 2026-12-04 | Calibración del BC (§5.31). En jugadores no vistos, el BC da a Trick Room 19,3 % frente al 26,4 % de los humanos (0,73 < 0,75): el hueco está en el modelo → paso 3. En el turno 1: 29,5 frente a 54,5 %. top-p 0,95: cobertura 96,6 % y hábitos esperados en la banda. Tableros de cierre: el mejor es `htr_arq`, 13 de 15. |
