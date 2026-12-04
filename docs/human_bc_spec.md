@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.23** (híbrido `k_tr_arq` medido: 14 de 27) |
+| **Versión** | **0.24** (nivel 2 con `k_tr_arq` pre-registrado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -298,10 +298,21 @@ niveles completo.
 - Cola `human_bc_hybrid_board_queue.sh`: humo → `val` → fase B en `eval` (`fase_b_v7`) → tablero. Marca
   `HYBRID_BOARD_DONE`.
 
+## 12. Nivel 2 con el híbrido (protocolo §4.35)
+
+- Brazos C5 / BC5 desde PPO v4 y DDQN v3, +1M pasos, s0–s2. En BC5 el híbrido `k_tr_arq` se desbloquea primero, con
+  peso 0,892 (25 % de los pasos).
+- Rivales de evaluación no vistos: H 2.3 (`mcts_h`, nuevo rival de evaluación en `pokeenv_backend`, validado como los
+  heurísticos; no entra al entrenamiento) y `htr_arq`.
+- `level2_report.py`: pares por semilla, clase, rival e índice; McNemar para N2a; cota pareada del 95 % para N2b y
+  N2c. Escribe `nivel2.json` para `closure_report --nivel2`.
+- Cola `human_bc_level2_queue.sh` (salida `~/iapsvgc_runs/bc_nivel2`, marca `LEVEL2_DONE`).
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.24** | 2026-12-04 | Nivel 2 con `k_tr_arq` (§12, protocolo §4.35): implementado y encolado |
 | **0.23** | 2026-12-04 | Resultados del híbrido (protocolo §5.34): `k_tr_arq`, tablero 14 de 27; falta clima, Protect y DDQN v3 en trick room |
 | **0.22** | 2026-12-04 | Baseline 5 híbrido (§11, protocolo §4.34): implementado y encolado |
 | **0.21** | 2026-12-04 | Resultados del paso 4 (protocolo §5.33): piKL λ = 25; hábitos fuera de la banda (3 %), planes y H-BC1 fallan; tablero 10 de 27. Plan pre-registrado agotado |

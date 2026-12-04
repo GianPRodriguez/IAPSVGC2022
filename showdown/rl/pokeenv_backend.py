@@ -81,7 +81,7 @@ def _default_teams(seed: Optional[int] = None) -> Tuple[str, str]:
 
 # Rivales heurísticos con wrapper validated (espejo IAP + OTS + prior leave-one-out),
 # igual que en run_robust_e2e: "ganarle a joint" significa lo mismo en toda la tesis.
-VALIDATED_FOES = ('greedy_solo', 'greedy_joint', 'expectimax_bayesian')
+VALIDATED_FOES = ('greedy_solo', 'greedy_joint', 'expectimax_bayesian', 'mcts_puct_nash')
 
 # PPO v2 (memorizacion_equipos.md §17): rivales de entrenamiento nuevos.
 # - greedy_joint_arq: greedy_joint en modo arquetipo nivel 2 (Tailwind / Trick Room, Protect de
@@ -89,7 +89,9 @@ VALIDATED_FOES = ('greedy_solo', 'greedy_joint', 'expectimax_bayesian')
 # - ppo_v1: PPO v1 congelado (checkpoints en PPO_FOE_CHECKPOINTS, separados por comas; uno al azar
 #   por partida) jugando con el MISMO equipo que el agente (espejo): v1 es especialista de ese equipo.
 FOE_BASE_KIND = {'greedy_joint_arq': 'greedy_joint', 'greedy_joint_arq3': 'greedy_joint',
-                 'greedy_joint_arq4': 'greedy_joint'}
+                 'greedy_joint_arq4': 'greedy_joint',
+                 # Nivel 2 del baseline 5 (§4.35): H 2.3 (arquetipos + serie) como rival de evaluación no visto.
+                 'mcts_h': 'mcts_puct_nash'}
 # 3: clima, campo y núcleos clásicos (§4.17). 4: nivel 3 + no determinismo, lecturas, cambios defensivos, turnos del
 # campo, plan B y adaptación en la serie (§4.23, greedy_joint/level4.py).
 ARCHETYPE_FOE_LEVEL = {'greedy_joint_arq': 2, 'greedy_joint_arq3': 3, 'greedy_joint_arq4': 4}
@@ -152,6 +154,7 @@ LIVE_OPPONENTS = (
     'greedy_joint_arq4',
     'ppo_v1',
     'human_bc',   # baseline 5 (BC, imitador humano; protocolo §4.26): HUMAN_BC_CHECKPOINT
+    'mcts_h',     # H 2.3, solo evaluación (nivel 2 del baseline 5, §4.35)
 )
 
 
@@ -246,6 +249,9 @@ def _build_foe_player(
             ExpectimaxBayesianPlayer,
         )
         return ExpectimaxBayesianPlayer(**kwargs)
+    if key == 'mcts_puct_nash':
+        from showdown.rl.mcts_puct_nash.player import MCTSPuctNashPlayer
+        return MCTSPuctNashPlayer(**kwargs)
     raise ValueError(
         f'oponente live inválido: {kind!r}. Opciones: {", ".join(LIVE_OPPONENTS)}'
     )
