@@ -2629,6 +2629,50 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.32 Paso 3 del BC: bloque de plan, rating y ajuste fino (04-12-2026, código `9d5bafc`)
+
+Pre-registro: §4.32. Una primera corrida (`14857bb`) se anuló por un error de implementación: el codificador caía a la forma plana con el bloque de plan (registro de cambios). Estos son los datos de la corrida corregida.
+
+**Elección del modelo** (fase A + NLL de prueba ≤ 1,372; razón de Trick Room en `val` = probabilidad del BC a τ = 1 / frecuencia humana):
+
+| Modelo | Fase A + NLL | NLL prueba | Top-1 prueba | NLL val | Razón TR (val) | Razón TR turno 1 |
+|---|---|---|---|---|---|---|
+| M0 (BC actual) | ✅ | 1,322 | 48,8 % | 1,352 | 0,78 | 0,65 |
+| M1 (bloque de plan) | ✅ | 1,321 | 48,9 % | 1,355 | 0,76 | 0,66 |
+| M2 (+ rating) | ✅ | 1,319 | 48,6 % | 1,357 | 0,78 | 0,66 |
+| **M3 (M2 afinado clima / TR)** | ✅ | 1,313 | 49,3 % | 1,348 | **0,89** | **0,74** |
+
+El bloque de plan solo (M1, M2) no cambia la calibración. El ajuste fino en clima / trick room sí la sube (0,78 → 0,89) y además mejora la NLL. **Elegido: M3.**
+
+**Forma de elegir en `val`** (M3, 540 partidas cada una, banda de la escalera):
+
+| Forma | PPO v4 gana (clima + TR) | Protect | Cambios | Banda |
+|---|---|---|---|---|
+| τ = 1 | 76,1 % | 15,4 % | 11,3 % | ✅ |
+| **top-p 0,95** | 72,8 % | 14,7 % | 11,0 % | ✅ |
+| nivel 4 (referencia) | 70,6 % | 10,8 % | 3,2 % | |
+
+**Elegida: top-p 0,95.**
+
+**Fase B en `eval`** (`fase_b_v5`; 23 707 decisiones, 0 excepciones):
+- **Hábitos ✅:** frente a PPO v4, Protect 14,6 % y cambios 10,7 %; frente a DDQN v3, 12,5 / 11,7 %.
+- **Planes ❌:** clima 71,1 % (nivel 4: 100 %), trick room 25,9 % (55,0 %), tailwind 27,1 % (40,5 %).
+- **H-BC1 ❌ en todos los casos.** Cada rival le gana al BC más que al nivel 4:
+
+| Familia | Clase | Gana a nivel 4 | Gana al BC | Diferencia | p |
+|---|---|---|---|---|---|
+| PPO v4 | clima | 74,4 % | 87,1 % | −12,7 | 1,000 |
+| PPO v4 | trick room | 78,6 % | 89,6 % | −10,9 | 1,000 |
+| PPO v4 | tailwind | 80,6 % | 81,3 % | −0,7 | 0,643 |
+| DDQN v3 | clima | 44,0 % | 54,0 % | −10,0 | 0,998 |
+| DDQN v3 | trick room | 55,5 % | 67,4 % | −11,9 | 1,000 |
+
+**Tablero de cierre:** cumplen 12 de 27 indicadores. Nivel 1: 12 de 20. Nivel 2: 0 de 7, sin datos.
+- Imitación aporta dos filas, cobertura 95,8 % y NLL 1,313: por eso el nivel 1 cuenta 20 indicadores y no 18.
+- Fallan los 3 de planes y los 5 de H-BC1.
+
+**Conclusión.** El paso 3 mejora la imitación y la calibración offline de Trick Room, pero no se traduce en juego: el BC sin reglas sigue siendo un rival más fácil que el nivel 4 en clima y trick room, para PPO v4 y para DDQN v3. Ninguna variante sin reglas pasa la fase B, y el BC no entra en la mezcla. Queda el paso 4 de §4.31 (piKL: BC regularizado hacia la búsqueda), que no está pre-registrado en detalle.
+
 ### 5.31 Calibración del BC y tableros de cierre (04-12-2026, código `f772eea`)
 
 Pre-registro: §4.31, paso 1 (descriptivo).
@@ -3031,3 +3075,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Tablero de cierre en dos niveles (§4.32, decisión del usuario). Nivel 1, rival válido: 18 indicadores, con H-BC1 de DDQN v3 en clima / trick room y de PPO v4 en tailwind. Nivel 2, objetivo: 7 indicadores (PPO / DDQN con el BC en la mezcla frente al control: arquetipos no vistos, sin retroceso, series, web). Paso 3 del BC pre-registrado: bloque de plan en la entrada, rating, ajuste fino en clima / trick room; selección en `val` por calibración de Trick Room. |
 | 2026-12-04 | Paso 3 del BC (§4.32) implementado y encolado: bloque de plan (`plan_obs.py`, `RL_OBS_PLAN`), M1–M3 (`train_bc --plan-obs --rating-cond`), top-p en el rival, selección `step3_select.py` y cola `human_bc_step3_queue.sh` (fase B en `fase_b_v5`). Detalles operativos sin cambiar criterios: el desempate de M3 usa la NLL en todo `val` (`val_todo`), porque M3 se para temprano solo con clima / trick room; la calibración de M2 / M3 usa el rating real de cada jugador. |
 | 2026-12-04 | Paso 3: **primera corrida anulada por un error de implementación**, no por un resultado. Con el bloque de plan la obs mide 6412, y `combat_encoder` solo usaba el codificador estructurado con 6390 / 6401: M1–M3 se entrenaron con un codificador plano, otra arquitectura (NLL de prueba 1,420 / 1,419 / 1,407 frente a 1,322 de M0; razón de Trick Room en `val` 0,84 / 0,84 / 0,89 frente a 0,78). La elección de M0 quedó invalidada y la cola se detuvo en la rejilla de `val`. Corrección: el bloque va al segmento crudo del codificador estructurado (misma arquitectura que M0 más 11 entradas en la primera capa del torso), con prueba. Se relanza todo el paso 3 con los mismos criterios; la corrida anulada se guarda en `paso3_invalido_plano`. |
+| 2026-12-04 | Resultados del paso 3 (§5.32). Elegido M3 (afinado en clima / trick room): razón de Trick Room 0,89 frente a 0,78, NLL 1,313. Forma: top-p 0,95. Fase B ❌: hábitos ✅, pero planes por debajo del nivel 4 y H-BC1 falla en las 5 pruebas (PPO v4 y DDQN v3 le ganan al BC 10–13 pts más que al nivel 4 en clima / TR). Tablero: 12 de 27. |

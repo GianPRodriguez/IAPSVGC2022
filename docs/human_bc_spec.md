@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.18** (paso 3 relanzado tras corregir el codificador) |
+| **Versión** | **0.19** (paso 3 medido: no pasa la fase B) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -277,6 +277,7 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.19** | 2026-12-04 | Resultados del paso 3 (protocolo §5.32): M3 + top-p 0,95; imitación y calibración mejoran, pero la fase B falla (planes y H-BC1). Tablero 12 de 27 |
 | **0.18** | 2026-12-04 | Primera corrida del paso 3 anulada: con el bloque de plan, `combat_encoder` caía al codificador plano. Corregido (el bloque va al segmento crudo) y relanzado |
 | **0.17** | 2026-12-04 | Paso 3 implementado (§9) y encolado en el servidor (`human_bc_step3_queue.sh`) |
 | **0.16** | 2026-12-04 | Tablero en dos niveles (§9, protocolo §4.32): 25 indicadores en total. Paso 3 pre-registrado |
