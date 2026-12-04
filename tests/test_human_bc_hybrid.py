@@ -10,7 +10,7 @@ from showdown.human_bc import foe as F
 
 @pytest.fixture(autouse=True)
 def _sin_env(monkeypatch):
-    for k in ('HUMAN_BC_PLAN', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_HABIT_BAND'):
+    for k in ('HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_HABIT_BAND'):
         monkeypatch.delenv(k, raising=False)
 
 

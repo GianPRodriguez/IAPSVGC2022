@@ -120,7 +120,11 @@ def _bc_mode() -> str:
     combate = 'juega su acción más probable (τ = 0)' if float(tau) == 0 else f'muestrea a τ = {tau}'
     plan = os.environ.get('HUMAN_BC_PLAN', '').strip()
     regla = f'; regla de plan `{plan}` (§4.29)' if plan else ''
-    return f'El BC {combate}; vista previa `{pm}`{regla}.'
+    tp = os.environ.get('HUMAN_BC_TOP_P', '').strip()
+    rec = f'; sorteo recortado top-p {tp}' if tp and float(tp) < 1 else ''
+    ck = os.environ.get('HUMAN_BC_CHECKPOINT', '').strip()
+    mod = f' Modelo: `{"/".join(ck.split("/")[-3:-1])}`.' if ck else ''
+    return f'El BC {combate}{rec}; vista previa `{pm}`{regla}.{mod}'
 
 
 def mark(ok: bool) -> str:

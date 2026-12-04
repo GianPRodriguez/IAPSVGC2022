@@ -9,7 +9,7 @@ from showdown.human_bc import variant_select as V
 @pytest.fixture(autouse=True)
 def _banda_por_defecto(monkeypatch):
     """Las colas pueden exportar HUMAN_BC_HABIT_BAND (§4.30): estas pruebas usan la banda de §4.26."""
-    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN'):
+    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P'):
         monkeypatch.delenv(k, raising=False)
 
 

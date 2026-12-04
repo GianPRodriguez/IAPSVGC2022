@@ -114,10 +114,10 @@ def topk_hits(logits, mask, y, k, torch):
 # --------------------------------------------------------------------------- entrenamiento
 
 
-def build_agent(init: Optional[str], device: str):
+def build_agent(init: Optional[str], device: str, plan_obs: bool = False):
     from showdown.rl.ppo.agent import PPOAgent, PPOConfig
     cfg = PPOConfig(device=device, series_memory=True, obs_abilities=True, aux_coef=0.0,
-                    mask_protect_streak=False, lr=3e-4)
+                    mask_protect_streak=False, lr=3e-4, plan_obs=plan_obs)
     agent = PPOAgent(cfg)
     info = {'init': 'cero'}
     if init:
@@ -127,14 +127,16 @@ def build_agent(init: Optional[str], device: str):
     return agent, info
 
 
-def evaluate(net, d, idx, device, torch, batch=2048) -> Dict[str, float]:
+def evaluate(net, d, idx, device, torch, batch=2048, obs_cols: Optional[int] = None) -> Dict[str, float]:
+    """``obs_cols``: usa solo las primeras columnas de la obs (PPO v4 frente a un BC con bloque de plan)."""
     net.eval()
     tot = defaultdict(float)
     per = defaultdict(lambda: defaultdict(float))
     with torch.no_grad():
         for s in range(0, len(idx), batch):
             b = idx[s:s + batch]
-            obs = torch.as_tensor(d['obs'][b].astype(np.float32), device=device)
+            ob = d['obs'][b] if obs_cols is None else d['obs'][b][:, :obs_cols]
+            obs = torch.as_tensor(ob.astype(np.float32), device=device)
             m0 = torch.as_tensor(d['mask0'][b], device=device)
             m1 = torch.as_tensor(d['mask1'][b], device=device)
             y0 = torch.as_tensor(d['y0'][b], device=device)
@@ -191,13 +193,35 @@ def train(args) -> dict:
     va = np.flatnonzero(d['split'] == 1)
     te = np.flatnonzero(d['split'] == 2)
     only = getattr(args, 'only_class', None)
-    if only:  # copia afinada por arquetipo (§4.26, criterio 3): entrenamiento y parada temprana con esa clase
-        tr = tr[d['clase'][tr] == only]
-        va = va[d['clase'][va] == only]
+    va_all = va
+    if only:  # copia afinada por arquetipo (§4.26 criterio 3; §4.32 M3: varias clases separadas por comas)
+        cl = [c.strip() for c in only.split(',') if c.strip()]
+        tr = tr[np.isin(d['clase'][tr], cl)]
+        va = va[np.isin(d['clase'][va], cl)]
         if len(tr) == 0 or len(va) == 0:
             raise ValueError(f'--only-class {only!r}: sin muestras de entrenamiento o validación')
+    plan = bool(getattr(args, 'plan_obs', False))
+    agent, info = build_agent(args.init, device, plan_obs=plan)
+    plan = plan or bool(getattr(agent.cfg, 'plan_obs', False))  # M3 hereda el bloque de M2
+    from showdown.human_bc.plan_obs import normalize_rating, rating_column
+    from showdown.rl.constants import obs_dim_for
+    base = obs_dim_for(True)
+    if plan and d['obs'].shape[1] != agent.obs_dim:
+        raise ValueError(f'--plan-obs: el conjunto tiene obs de {d["obs"].shape[1]} y la red espera {agent.obs_dim} '
+                         f'(¿conjunto armado con RL_OBS_PLAN=1?)')
+    if not plan and d['obs'].shape[1] > base:
+        d['obs'] = d['obs'][:, :base]  # conjunto con bloque, modelo sin él
+    rc = bool(getattr(args, 'rating_cond', False)) or bool(getattr(agent.cfg, 'rating_cond', False))
+    if rc:  # §4.32 M2 / M3: rating como entrada; normalización y rating de juego con el entrenamiento
+        if not plan:
+            raise ValueError('--rating-cond requiere el bloque de plan (--plan-obs)')
+        rtr = d['rating'][np.flatnonzero(d['split'] == 0)].astype(np.float64)
+        rmin, rmax = float(rtr.min()), float(rtr.max())
+        d['obs'][:, rating_column(base)] = np.array([normalize_rating(r, rmin, rmax) for r in d['rating']],
+                                                    dtype=d['obs'].dtype)
+        agent.cfg.rating_cond, agent.cfg.rating_min, agent.cfg.rating_max = True, rmin, rmax
+        agent.cfg.rating_play = normalize_rating(float(np.quantile(rtr, 0.9)), rmin, rmax)
     w = sample_weights(d, tr)
-    agent, info = build_agent(args.init, device)
     net = agent.net
     opt = torch.optim.Adam(net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     out = Path(os.path.expanduser(args.out))
@@ -249,9 +273,15 @@ def train(args) -> dict:
                          (('train', tr), ('val', va), ('test', te))},
            'val': evaluate(agent.net, d, va, device, torch), 'test': evaluate(agent.net, d, te, device, torch),
            'historial': hist, 'device': device}
+    if only:  # §4.32: el desempate del paso 3 compara la NLL de validación de todas las clases
+        res['val_todo'] = evaluate(agent.net, d, va_all, device, torch)
+    res['plan_obs'] = plan
+    res['rating_cond'] = rc
+    if rc:
+        res['rating'] = {'min': agent.cfg.rating_min, 'max': agent.cfg.rating_max, 'juego': agent.cfg.rating_play}
     if args.compare:
         ref, _ = build_agent(args.compare, device)
-        res['test_ppo_v4'] = evaluate(ref.net, d, te, device, torch)
+        res['test_ppo_v4'] = evaluate(ref.net, d, te, device, torch, obs_cols=ref.obs_dim)
     (out / 'bc_result.json').write_text(json.dumps(res, indent=1, default=float), encoding='utf-8')
     meta = {'baseline': 'human_bc', 'spec': 'docs/human_bc_spec.md', 'variante': args.name,
             'obs': 'PPO v4 (RL_OBS_SERIES_MEMORY=1, RL_OBS_ABILITIES=1)', 'datos': str(args.data),
@@ -270,7 +300,10 @@ def main(argv=None) -> int:
     ap.add_argument('--min-rating', type=int, default=0, help='entrenar solo con decisiones de rating >= este')
     ap.add_argument('--min-rating-q', type=float, default=None,
                     help='umbral de rating como cuantil del rating de entrenamiento (0.5 = mitad superior)')
-    ap.add_argument('--only-class', default=None, help='afinar solo con decisiones de esta clase de arquetipo')
+    ap.add_argument('--only-class', default=None,
+                    help='afinar solo con decisiones de estas clases de arquetipo (separadas por comas)')
+    ap.add_argument('--plan-obs', action='store_true', help='bloque de plan en la obs (§4.32; conjunto con RL_OBS_PLAN=1)')
+    ap.add_argument('--rating-cond', action='store_true', help='rating como entrada (§4.32 M2; requiere --plan-obs)')
     ap.add_argument('--epochs', type=int, default=40)
     ap.add_argument('--patience', type=int, default=5)
     ap.add_argument('--batch', type=int, default=512)

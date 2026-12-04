@@ -37,6 +37,28 @@ def temperature() -> float:
     return t
 
 
+def top_p() -> float:
+    """Sorteo recortado (top-p) del combate (§4.31 paso 2 / §4.32); 1 = sin recorte. Solo con τ > 0."""
+    raw = os.environ.get('HUMAN_BC_TOP_P', '').strip()
+    p = float(raw) if raw else 1.0
+    if not 0.0 < p <= 1.0:
+        raise ValueError(f'HUMAN_BC_TOP_P debe estar en (0, 1]: {p}')
+    return p
+
+
+def nucleus_sample(probs, p: float, rng) -> int:
+    """Índice muestreado entre las acciones más probables que suman ``p`` (la primera siempre entra)."""
+    import numpy as np
+    pr = np.asarray(probs, dtype=np.float64)
+    order = np.argsort(-pr)
+    sp = pr[order]
+    keep = (np.cumsum(sp) - sp) < p - 1e-9
+    q = np.zeros_like(pr)
+    q[order[keep]] = sp[keep]
+    q /= q.sum()
+    return int(rng.choice(len(q), p=q))
+
+
 PREVIEW_MODES = ('bc', 'bc_greedy', 'arq')
 
 
@@ -251,6 +273,9 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self.team_class = None
             self.class_counts = {}
             self.plan_mode = plan_mode()
+            self.top_p = top_p()
+            import numpy as _np
+            self._rng = _np.random.default_rng()
             self._plan_tag, self._plan_fit = None, None
             self.plan_counts = {}
 
@@ -297,19 +322,66 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                         return order
                 except Exception as exc:  # noqa: BLE001 - se cuenta y juega el BC puro
                     self.decision_stats.record_exception(exc)
-            return super().choose_move(battle)
+            return self._bc_move(battle)
+
+        def _obs(self, battle):
+            """Obs del BC: la de PPO v4 más el bloque de plan si el checkpoint lo usa (§4.32)."""
+            from showdown.human_bc.plan_obs import with_plan
+            from showdown.rl.observation import build_observation_ppo
+            from showdown.rl.pe_adapter import player_stat_beliefs, snapshot_from_battle
+            snap = snapshot_from_battle(battle, stat_beliefs=player_stat_beliefs(self))
+            obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
+                                        memory=bool(getattr(self.agent.cfg, 'series_memory', False)))
+            return with_plan(obs, battle, self.agent.cfg)
+
+        def _act(self, obs, m1, m2_fn):
+            """Como ``agent.act``, con sorteo recortado si ``HUMAN_BC_TOP_P`` < 1 (y τ > 0)."""
+            if self.top_p >= 1.0 or self.greedy:
+                a1, a2, _lp, _v = self.agent.act(obs, m1, m2_fn, greedy=self.greedy, temperature=self.temperature)
+                return int(a1), int(a2)
+            import numpy as np
+            import torch
+            ag = self.agent
+            with torch.no_grad():
+                x = torch.as_tensor(obs, dtype=torch.float32, device=ag.device).view(1, -1)
+                z1, _z, _v = ag.net(x)
+                m1t = torch.as_tensor(m1, dtype=torch.float32, device=ag.device).view(1, -1)
+                p1 = torch.softmax(ag._apply_mask(z1, m1t) / max(1e-3, self.temperature), -1)[0].cpu().numpy()
+                a1 = nucleus_sample(p1 * (np.asarray(m1) > 0.5), self.top_p, self._rng)
+                m2 = np.asarray(m2_fn(a1), dtype=np.float32)
+                h = ag.net.features(x)
+                z2 = ag.net.slot2_logits(h, torch.tensor([a1], dtype=torch.long, device=ag.device))
+                m2t = torch.as_tensor(m2, dtype=torch.float32, device=ag.device).view(1, -1)
+                p2 = torch.softmax(ag._apply_mask(z2, m2t) / max(1e-3, self.temperature), -1)[0].cpu().numpy()
+                a2 = nucleus_sample(p2 * (m2 > 0.5), self.top_p, self._rng)
+            return a1, a2
+
+        def _bc_move(self, battle):
+            """Decisión del BC (como ``PPOPlayer.choose_move``, con la obs y el sorteo del BC)."""
+            from poke_env.player.battle_order import DefaultBattleOrder
+
+            from showdown.rl.pe_adapter import joint_order_from_spec_actions, pe_autoregressive_masks
+            try:
+                obs = self._obs(battle)
+                m1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
+
+                def m2_fn(a1: int):
+                    return pe_autoregressive_masks(battle, slot1_action_id=a1)[1]
+
+                a1, a2 = self._act(obs, m1, m2_fn)
+                self.last_actions = (int(a1), int(a2))
+                order, used_fallback = joint_order_from_spec_actions(battle, (a1, a2))
+                self.decision_stats.record_ok(order_fallback=bool(used_fallback))
+                return order
+            except Exception as exc:  # noqa: BLE001 - como PPOPlayer: se cuenta y juega por defecto
+                self.decision_stats.record_exception(exc)  # con PS_RL_STRICT=1 la propaga
+                return DefaultBattleOrder()
 
         def _plan_move(self, battle):
             """Híbrido (§4.29): un hueco pone el plan; la red elige el otro condicionada a esa acción."""
             import numpy as np
 
-            from showdown.rl.observation import build_observation_ppo
-            from showdown.rl.pe_adapter import (
-                joint_order_from_spec_actions,
-                pe_autoregressive_masks,
-                player_stat_beliefs,
-                snapshot_from_battle,
-            )
+            from showdown.rl.pe_adapter import joint_order_from_spec_actions, pe_autoregressive_masks
             tag = getattr(battle, 'battle_tag', None)
             if tag != self._plan_tag:
                 self._plan_tag, self._plan_fit = tag, team_plan(battle)
@@ -325,9 +397,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             if pick is None:
                 return None
             slot, aid = pick
-            snap = snapshot_from_battle(battle, stat_beliefs=player_stat_beliefs(self))
-            obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
-                                        memory=bool(getattr(self.agent.cfg, 'series_memory', False)))
+            obs = self._obs(battle)
             if slot == 0:
                 only = np.zeros(len(m1), dtype=np.float32)
                 only[aid] = 1.0

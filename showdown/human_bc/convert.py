@@ -523,7 +523,11 @@ def _obs(battle, memory_records) -> np.ndarray:
     from showdown.rl.pe_adapter import snapshot_from_battle
     from showdown.rl.series_memory import SeriesMemory
     battle._series_memory = SeriesMemory(records=list(memory_records)) if memory_records is not None else None
-    return build_observation(snapshot_from_battle(battle))
+    obs = build_observation(snapshot_from_battle(battle))
+    from showdown.human_bc.plan_obs import plan_block, plan_obs_on
+    if plan_obs_on():  # paso 3 del BC (§4.32): bloque de plan; el rating lo rellena train_bc
+        obs = np.concatenate([obs, plan_block(battle, 0.0)])
+    return obs
 
 
 def series_records(prev_logs: Sequence[Tuple[str, str, Optional[bool]]]):

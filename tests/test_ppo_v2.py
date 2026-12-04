@@ -130,7 +130,7 @@ def test_policy_diag_sample_flags():
     src = inspect.getsource(P.main)
     assert '--sample' in src and '--temperature' in src
     assert P.FOES == ('random', 'greedy_solo', 'greedy_joint', 'expectimax_bayesian')  # semillas iguales
-    assert P.EXTRA_FOES == ('greedy_joint_arq', 'ppo_v1', 'greedy_joint_arq3', 'greedy_joint_arq4')  # nuevos al final
+    assert P.EXTRA_FOES == ('greedy_joint_arq', 'ppo_v1', 'greedy_joint_arq3', 'greedy_joint_arq4', 'human_bc')  # nuevos al final
 
 
 # --------------------------------------------------------------------------- resumen

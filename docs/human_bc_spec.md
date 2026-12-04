@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.16** (tablero en dos niveles; paso 3 pre-registrado) |
+| **Versión** | **0.17** (paso 3 implementado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -258,13 +258,26 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 - `closure_report.py`: el nivel 1 suma la sección 6b de `phase_b_report.py` (H-BC1 de DDQN v3 en clima / trick room y
   de PPO v4 en tailwind; la cola de la fase B corre `cls_ddqn_*` con `EXTENDED=1`). El nivel 2 se lee de `--nivel2`; sin
   ese JSON sus 7 indicadores salen sin datos y el tablero no cierra.
-- Paso 3 (por implementar): bloque de plan `RL_OBS_PLAN` (11 rasgos), modelos M1–M3 y selección en `val` por calibración
-  de Trick Room.
+- Paso 3 (implementado, 0.17):
+  - `plan_obs.py`: bloque de 11 rasgos al final de la obs (clase de plan propia, campo del plan activo, por hueco si
+    puede poner el plan, turno 1 / 2, rating). El conversor lo añade con `RL_OBS_PLAN=1`; el rival lo añade si el
+    checkpoint tiene `plan_obs`. PPO y DDQN no cambian (`PPOConfig.plan_obs = False`).
+  - `train_bc.py`: `--plan-obs`, `--rating-cond` (rating normalizado con el mínimo y máximo de entrenamiento; juega con
+    el P90 de entrenamiento) y `--only-class` con varias clases. El ajuste fino guarda `val_todo`, la NLL en todo `val`,
+    para el desempate.
+  - `foe.py`: sorteo recortado `HUMAN_BC_TOP_P` (solo con τ > 0).
+  - `tr_calib.py --split val`: con el rating real de cada jugador si el modelo se condiciona.
+  - `step3_select.py`: `modelos` aplica la fase A con NLL ≤ 1,372 y elige por la razón de Trick Room en `val`; `forma`
+    elige entre τ = 1 y top-p 0,95 en vivo en `val`.
+  - `closure_report.py`: fila de NLL de prueba en Imitación y `--bc-result` del modelo elegido.
+  - Cola `human_bc_step3_queue.sh`: conjunto → M1 / M2 / M3 → calibración → elección → humo → forma en `val` → fase B
+    en `eval` (`fase_b_v5`) → tablero. Marca `STEP3_DONE`.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.17** | 2026-12-04 | Paso 3 implementado (§9) y encolado en el servidor (`human_bc_step3_queue.sh`) |
 | **0.16** | 2026-12-04 | Tablero en dos niveles (§9, protocolo §4.32): 25 indicadores en total. Paso 3 pre-registrado |
 | **0.15** | 2026-12-04 | Calibración (protocolo §5.31): Trick Room 0,73 × la frecuencia humana; turno 1: 29,5 frente a 54,5 %. top-p 0,95 conserva los hábitos. El mejor tablero es `htr_arq`, 13 de 15 |
 | **0.14** | 2026-12-04 | Calibración y formas de elegir (§8, protocolo §4.31) y tablero de cierre con todos los indicadores |

@@ -65,12 +65,22 @@ def phase_a(bc: Optional[dict], classes: Optional[dict]) -> List[Row]:
     return rows
 
 
+NLL_MAX = 1.372  # §4.32: si cambia la red, la NLL de prueba no empeora más de 0,05 frente al BC elegido (1,322)
+
+
 def imitation(imit: Optional[dict]) -> List[Row]:
     if not imit:
         return []
-    cov = float(imit['cobertura'])
-    return [('Imitación', f"Cobertura de las acciones humanas ({imit.get('forma', 'forma de elegir')})", _pct(cov),
-             f'≥ {_pct(COVERAGE_MIN)}', cov >= COVERAGE_MIN)]
+    rows: List[Row] = []
+    if imit.get('cobertura') is not None:
+        cov = float(imit['cobertura'])
+        rows.append(('Imitación', f"Cobertura de las acciones humanas ({imit.get('forma', 'forma de elegir')})",
+                     _pct(cov), f'≥ {_pct(COVERAGE_MIN)}', cov >= COVERAGE_MIN))
+    if imit.get('nll_prueba') is not None:
+        nll = float(imit['nll_prueba'])
+        rows.append(('Imitación', f"NLL de prueba del modelo nuevo ({imit.get('modelo', 'modelo')})", f'{nll:.3f}',
+                     f'≤ {NLL_MAX:.3f}', nll <= NLL_MAX))
+    return rows
 
 
 def phase_b(fb: Optional[dict]) -> List[Row]:
@@ -170,9 +180,11 @@ def main(argv=None) -> int:
     ap.add_argument('--imitacion', type=Path, default=None)
     ap.add_argument('--etiqueta', default='')
     ap.add_argument('--nivel2', type=Path, default=None, help='JSON del nivel 2 (entrenamiento con el BC)')
+    ap.add_argument('--bc-result', type=Path, default=None,
+                    help='bc_result.json del modelo evaluado (paso 3, §4.32); por defecto RUNS/elegido/bc_result.json')
     a = ap.parse_args(argv)
     runs = a.runs.expanduser()
-    txt, res = build(_load(runs / 'elegido' / 'bc_result.json'), _load(runs / 'clases_result.json'),
+    txt, res = build(_load(a.bc_result.expanduser() if a.bc_result else runs / 'elegido' / 'bc_result.json'), _load(runs / 'clases_result.json'),
                      _load(a.fase_b.expanduser() / 'fase_b_result.json'), _load(a.imitacion), a.etiqueta,
                      _load(a.nivel2))
     out = a.fase_b.expanduser()

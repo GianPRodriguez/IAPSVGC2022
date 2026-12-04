@@ -140,3 +140,19 @@ def test_nombre_en_batalla_de_formas():
     assert battle_name({'name': 'Arcanine-Hisui', 'species': 'Arcanine-Hisui'}) == 'Arcanine'
     assert battle_name({'name': 'Pepito', 'species': 'Basculegion-F'}) == 'Pepito'
     assert battle_name({'name': 'Salamence', 'species': 'Salamence'}) == 'Salamence'
+
+
+def test_bloque_de_plan_en_el_conversor(monkeypatch):
+    """§4.32: con RL_OBS_PLAN=1 la obs lleva el bloque de plan (clase del equipo propio, turno, rating 0)."""
+    from showdown.human_bc import convert as V
+    from showdown.human_bc import plan_obs as PO
+    from showdown.rl.constants import PLAN_DIM
+    base = V.convert_perspective(REC, 'p1', memory_records=[])['samples']
+    monkeypatch.setenv('RL_OBS_PLAN', '1')
+    s = V.convert_perspective(REC, 'p1', memory_records=[])['samples']
+    assert len(s) == len(base) and s[0].obs.shape[0] == base[0].obs.shape[0] + PLAN_DIM
+    blk = np.stack([x.obs[-PLAN_DIM:] for x in s])
+    assert np.allclose(blk[:, :5].sum(1), 1.0)                      # una clase de plan exacta
+    assert (blk[:, PO.RATING_IDX] == 0).all()                       # el rating lo rellena train_bc
+    assert blk[0, PO.TURN_IDX[0]] == 1.0
+    assert np.allclose(np.stack([x.obs[:-PLAN_DIM] for x in s]), np.stack([x.obs for x in base]))

@@ -44,6 +44,13 @@ class PPOConfig:
     # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar; red igual que antes).
     aux_coef: float = 0.0
     mask_protect_streak: bool = False
+    # BC, paso 3 (protocolo §4.32): bloque de plan al final de la obs (PLAN_DIM) y rating como entrada. rating_play =
+    # rating normalizado con el que juega el rival (percentil 90 de entrenamiento). Anteriores: False / 0.
+    plan_obs: bool = False
+    rating_cond: bool = False
+    rating_min: float = 0.0
+    rating_max: float = 1.0
+    rating_play: float = 0.0
 
 
 class PPOAgent:
@@ -92,7 +99,7 @@ class PPOAgent:
     @property
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (PPO v3)."""
-        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)))
+        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'plan_obs', False)))
 
     def set_lr(self, lr: float) -> None:
         self._ensure_torch()
@@ -493,6 +500,8 @@ class PPOAgent:
             self.cfg.series_memory = False  # anteriores a PPO v3
             self.cfg.aux_coef = 0.0  # anteriores a la fase 3 (§4.24): sin cabeza auxiliar
             self.cfg.mask_protect_streak = False
+            self.cfg.plan_obs = False  # anteriores al paso 3 del BC (§4.32)
+            self.cfg.rating_cond = False
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)
