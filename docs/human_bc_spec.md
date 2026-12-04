@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.12** (banda de la escalera en curso) |
+| **Versión** | **0.13** (ninguna variante pasa la fase B, con ninguna de las dos bandas) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -249,6 +249,7 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.13** | 2026-12-04 | Resultados con la banda de la escalera (protocolo §5.30): Protect 11,3–16,7 %, cambios 10,2–16,5 %. `htr_arq` y `hplan_arq` quedan por debajo en hábitos; `hplan_arq` falla H-BC1 en clima |
 | **0.12** | 2026-12-02 | Banda de hábitos configurable (§7, protocolo §4.30): la de la escalera, P25–P75 por jugador, por decisión del usuario |
 | **0.11** | 2026-12-02 | Resultados del híbrido (protocolo §5.29). `htr_arq` cumple H-BC1 (trick room +25,6 pts) pero falla el criterio 4 (cambios 9,5 %) y el criterio 5 en tailwind; no entra sin decisión del usuario |
 | **0.10** | 2026-12-02 | Diagnóstico de trick room (protocolo §5.28: el BC lo usa en el 8 % de los turnos posibles, los humanos en el 22 %) e híbrido BC + regla de plan (§6, protocolo §4.29) |

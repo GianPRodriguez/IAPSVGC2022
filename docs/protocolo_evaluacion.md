@@ -2499,6 +2499,50 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.30 Resultados con la banda de hábitos de la escalera (02-12-2026, código `52f6ebb`)
+
+Pre-registro: §4.30. Es un desvío post hoc, por decisión del usuario.
+
+**Banda de la escalera** (330 jugadores con ≥ 100 acciones, de 859; 243 503 acciones): **Protect 11,3–16,7 %,
+cambios 10,2–16,5 %** (P25–P75 por jugador). Medianas: 14,1 y 12,9 %. Agregado: 15,1 y 12,2 %. La banda original
+era 6–14 y 3–9 %.
+
+| Criterio | htr_arq (repuntuado, mismas partidas de §5.29) | hplan_arq (`eval`, `fase_b_v4`) |
+|---|---|---|
+| 0. Integridad | ✅ | ✅ (17 077 decisiones, 0 excepciones) |
+| 4. Hábitos frente a PPO v4 (Protect / cambios) | 11,7 / **9,5 %** ❌ | **9,1 / 8,4 %** ❌ |
+| 4. Ídem frente a DDQN v3 | 10,6 / 8,9 % ❌ | 7,0 / 8,3 % ❌ |
+| 5. Plan clima / TR / tailwind (nivel 4: 100 / 57 / 40 %) | 100 / 90 / 37 % ❌ | **100 / 91 / 91 %** ✅ |
+| 6. H-BC1 clima: PPO v4 gana al nivel 4 / al BC | 76,1 / 69,4 % ✅ | 71,1 / 69,9 % (+1,2 pts, p = 0,37) ❌ |
+| 6. H-BC1 trick room | 79,6 / 54,0 % ✅ | 77,1 / 58,7 % (+18,4 pts) ✅ |
+| Tailwind (descriptivo) | 77,6 / 61,7 % | 75,4 / **46,8 %** (+28,6 pts) |
+| Series BO3: PPO v4 gana | 60 % | 65 % |
+
+**Conclusión: ninguna pasa la fase B.** Por la regla de §4.30 ninguna entra como baseline 5.
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-B1 (`htr_arq` cumple el criterio 4 con la banda nueva) | ~70 % | **No:** los cambios (9,5 %) quedan por debajo |
+| H-B2 (`hplan_arq` activa tailwind ≥ nivel 4) | ~80 % | **Sí:** 90,5 frente a 40,0 % |
+| H-B3 (`hplan_arq` cumple H-BC1 en clima y TR) | ~55 % | **No:** TR sí, clima no (+1,2 pts) |
+| H-B4 (`hplan_arq` pasa la fase B) | ~45 % | **No** |
+
+**Lectura:**
+1. **La banda nueva se movió hacia arriba, y ahora el híbrido queda por debajo.** Con la banda original el BC
+   cambiaba de más; con la de la escalera, el híbrido usa Protect y cambia de menos. La regla de plan ocupa turnos que
+   el BC usaba para Protect y para cambiar, y τ = 0 también reduce los cambios: `t10_bc` (14,5 / 10,7 %, §5.25) sí
+   entraba en esta banda.
+2. **Hay una tensión entre parecerse a los humanos y ser difícil.** Lo que acerca el BC a la escalera en hábitos (τ = 1,
+   sin regla) lo vuelve fácil. Lo que lo vuelve difícil (τ = 0 + regla de plan) lo aleja en hábitos.
+3. **Como rival, los híbridos son los más difíciles medidos hasta ahora en arquetipos:**
+   - `htr_arq`: PPO v4 le gana 54 % en trick room;
+   - `hplan_arq`: PPO v4 le gana 47 % en tailwind y 59 % en trick room;
+   - contra el nivel 4 gana entre el 71 y el 80 %.
+
+Lo que siga lo decide el usuario. Cualquier uso de los híbridos fuera de la regla queda como desvío.
+
 ### 5.29 Resultados del híbrido BC + regla de plan (02-12-2026, código `df8fe11`)
 
 Pre-registro: §4.29. La prueba de 4 partidas aplicó la regla (4 decisiones forzadas, 0 excepciones).
@@ -2797,3 +2841,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-02 | Diagnóstico de trick room (§5.28): el BC tiene a quien lo pone en el campo (73 %, humanos 59 %), pero lo usa en el 8 % de los turnos posibles, frente al 22 % de los humanos (turno 1: 22 frente a 49 %). El hueco está en el combate. Híbrido BC + regla de plan pre-registrado (§4.29): reglas `tr` / `plan` × vista previa `bc` / `arq`, elección en `val` por menor tasa de victorias de PPO v4 (los hábitos no filtran, desvío declarado), fase B en `eval`. |
 | 2026-12-02 | Resultados del híbrido BC + plan (§5.29): elegida `htr_arq` (regla `tr` + vista previa `arq`). No pasa la fase B: cambios 9,5 % frente a PPO v4 (tope 9 %) y tailwind 37 frente a 44 %. H-BC1 se confirma por primera vez: clima +6,7 pts (p = 0,012) y trick room +25,6 pts (PPO v4 le gana 54 % frente a 80 % al nivel 4). Activa trick room en el 90 % de las partidas (nivel 4: 56 %). |
 | 2026-12-02 | Banda de hábitos de la escalera pre-registrada (§4.30, decisión del usuario, post hoc declarado): P25–P75 por jugador (≥ 100 acciones) en las repeticiones de la escalera. Se vuelve a puntuar `htr_arq` y se corre la fase B en `eval` de `hplan_arq`. |
+| 2026-12-04 | Resultados con la banda de la escalera (§5.30). La banda queda en Protect 11,3–16,7 % y cambios 10,2–16,5 %. Ninguna variante pasa la fase B: los híbridos quedan ahora por debajo en hábitos. `hplan_arq` cumple el criterio 5 (tailwind 91 frente a 40 %) y H-BC1 en trick room, pero no en clima (+1,2 pts). Tensión entre parecerse a los humanos y ser difícil. |
