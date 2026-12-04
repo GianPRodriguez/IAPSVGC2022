@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.19** (paso 3 medido: no pasa la fase B) |
+| **Versión** | **0.20** (paso 4, piKL, pre-registrado, implementado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -273,10 +273,25 @@ la escalera: P25–P75 de las tasas por jugador (≥ 100 acciones), con el mismo
   - Cola `human_bc_step3_queue.sh`: conjunto → M1 / M2 / M3 → calibración → elección → humo → forma en `val` → fase B
     en `eval` (`fase_b_v5`) → tablero. Marca `STEP3_DONE`.
 
+## 10. Paso 4: piKL (protocolo §4.33)
+
+- `foe.py`, con `HUMAN_BC_PIKL_LAMBDA = λ`: en cada turno sin cambio forzado, π ∝ p_BC(a₁, a₂) · exp((Q − max Q) / λ).
+  - p_BC es el BC a τ = 1, autorregresivo, sobre los pares legales.
+  - Q sale de un evaluador interno del nivel 4 (`GreedyJointPlayer` sin conexión) mediante `joint._SCORE_SINK`, que
+    copia los puntajes de todos los pares sin cambiar la decisión del nivel 4.
+  - Los pares se casan por (movimiento, objetivo normalizado); la mega no entra. Los pares sin puntaje reciben la media
+    ponderada por p_BC.
+  - Contadores en `pikl_counts`: decisiones, con puntajes, en el núcleo 0,95 del BC, sin puntajes, errores. Salen en
+    `rival_decisiones.human_bc.pikl` y en la sección 0 del informe de la fase B.
+- `step4_select.py`: elige λ en `val` (cobertura ≥ 90 %, banda, menor victoria de PPO v4 en clima + TR).
+- Cola `human_bc_step4_queue.sh`: humo estricto → rejilla de λ en `val` → fase B en `eval` (`fase_b_v6`) → tablero.
+  Marca `STEP4_DONE`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.20** | 2026-12-04 | Paso 4, piKL (§10, protocolo §4.33): implementado y encolado |
 | **0.19** | 2026-12-04 | Resultados del paso 3 (protocolo §5.32): M3 + top-p 0,95; imitación y calibración mejoran, pero la fase B falla (planes y H-BC1). Tablero 12 de 27 |
 | **0.18** | 2026-12-04 | Primera corrida del paso 3 anulada: con el bloque de plan, `combat_encoder` caía al codificador plano. Corregido (el bloque va al segmento crudo) y relanzado |
 | **0.17** | 2026-12-04 | Paso 3 implementado (§9) y encolado en el servidor (`human_bc_step3_queue.sh`) |

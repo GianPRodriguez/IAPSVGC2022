@@ -59,6 +59,107 @@ def nucleus_sample(probs, p: float, rng) -> int:
     return int(rng.choice(len(q), p=q))
 
 
+def pikl_lambda() -> Optional[float]:
+    """λ de piKL (§4.33) en puntos de utilidad del nivel 4; vacío = sin piKL."""
+    raw = os.environ.get('HUMAN_BC_PIKL_LAMBDA', '').strip()
+    if not raw:
+        return None
+    lam = float(raw)
+    if lam <= 0:
+        raise ValueError(f'HUMAN_BC_PIKL_LAMBDA debe ser > 0: {lam}')
+    return lam
+
+
+def pikl_weights(p, q, lam: float):
+    """π ∝ p · exp((Q − max Q) / λ) (§4.33). ``q[i] = None``: par sin puntaje, recibe la media de Q ponderada por p
+    de los pares con puntaje. Devuelve (π, hubo_puntajes)."""
+    import numpy as np
+    p = np.asarray(p, dtype=np.float64)
+    have = np.array([x is not None for x in q])
+    if not have.any() or p[have].sum() <= 0:
+        return p / p.sum(), False
+    qq = np.array([float(x) if x is not None else 0.0 for x in q])
+    qq[~have] = float((p[have] * qq[have]).sum() / p[have].sum())
+    w = p * np.exp((qq - qq.max()) / float(lam))
+    return w / w.sum(), True
+
+
+def joint_nucleus(p, top: float = 0.95) -> set:
+    """Índices de los pares de mayor p que suman ``top`` (el primero siempre entra)."""
+    import numpy as np
+    p = np.asarray(p, dtype=np.float64)
+    order = np.argsort(-p, kind='stable')
+    sp = p[order] / p.sum()
+    keep = (np.cumsum(sp) - sp) < top - 1e-9
+    return {int(i) for i in order[keep]}
+
+
+def move_key(battle, slot: int, move, target: int):
+    """Clave (movimiento, objetivo de Showdown normalizado) para casar acciones del BC con átomos del nivel 4."""
+    from showdown.rl.pe_adapter import _norm
+    mons = list(getattr(battle, 'active_pokemon', None) or [])
+    mon = mons[slot] if slot < len(mons) else None
+    try:
+        targets = list(battle.get_possible_showdown_targets(move, mon)) if mon is not None else []
+    except Exception:  # noqa: BLE001
+        targets = []
+    if targets and target not in targets:
+        target = targets[0]
+    return (_norm(getattr(move, 'id', str(move))), int(target))
+
+
+def bc_action_key(battle, slot: int, aid: int):
+    from showdown.rl.action_space import decode_slot_action
+    from showdown.rl.pe_adapter import spec_target_to_pe
+    act = decode_slot_action(int(aid))
+    if act.kind not in ('move', 'mega'):
+        return None
+    moves = list(battle.available_moves[slot]) if slot < len(battle.available_moves) else []
+    if not moves or act.move_index >= len(moves):
+        return None
+    move = moves[act.move_index]
+    return move_key(battle, slot, move, spec_target_to_pe(slot, int(act.target), move))
+
+
+def atom_key(battle, slot: int, atom):
+    """Como ``to_order`` del nivel 4: ``moves[move_slot − 1]`` y el objetivo si es válido (la mega no entra)."""
+    if atom is None:
+        return None
+    moves = list(battle.available_moves[slot]) if slot < len(battle.available_moves) else []
+    ms = int(getattr(atom, 'move_slot', 0) or 0)
+    if not moves or not 0 < ms <= len(moves):
+        return None
+    return move_key(battle, slot, moves[ms - 1], int(getattr(atom, 'target', 0) or 0))
+
+
+def pikl_q(battle, pairs, sink) -> list:
+    """Q de cada par (a₁, a₂) del BC desde la lista de puntajes del nivel 4 (``joint._SCORE_SINK``)."""
+    both = {}
+    left = {}
+    right = {}
+    for s, al, ar in sink:
+        kl, kr = atom_key(battle, 0, al), atom_key(battle, 1, ar)
+        if al is not None and ar is not None:
+            if kl is not None and kr is not None:
+                both[(kl, kr)] = max(float(s), both.get((kl, kr), float('-inf')))
+        elif al is not None and kl is not None:
+            left[kl] = max(float(s), left.get(kl, float('-inf')))
+        elif ar is not None and kr is not None:
+            right[kr] = max(float(s), right.get(kr, float('-inf')))
+    out = []
+    for a1, a2 in pairs:
+        k1, k2 = bc_action_key(battle, 0, a1), bc_action_key(battle, 1, a2)
+        if both:
+            out.append(both.get((k1, k2)) if k1 is not None and k2 is not None else None)
+        elif left:
+            out.append(left.get(k1) if k1 is not None else None)
+        elif right:
+            out.append(right.get(k2) if k2 is not None else None)
+        else:
+            out.append(None)
+    return out
+
+
 PREVIEW_MODES = ('bc', 'bc_greedy', 'arq')
 
 
@@ -278,6 +379,28 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self._rng = _np.random.default_rng()
             self._plan_tag, self._plan_fit = None, None
             self.plan_counts = {}
+            self.pikl_lambda = pikl_lambda()
+            self.pikl_counts = {}
+            self._scorer = None
+            if self.pikl_lambda is not None:
+                if self.plan_mode:
+                    raise ValueError('human_bc: piKL (§4.33) no se combina con la regla de plan')
+                self._scorer = self._build_scorer()
+
+        def _build_scorer(self):
+            """Evaluador interno del nivel 4 (sin conexión): solo da los puntajes de los pares a piKL."""
+            import uuid
+
+            from poke_env.ps_client.account_configuration import AccountConfiguration
+
+            from showdown.battle_bots.greedy_joint.joint import wrap_archetype_level
+            from showdown.battle_bots.greedy_joint.pokeenv_player import GreedyJointPlayer
+            sc = GreedyJointPlayer(account_configuration=AccountConfiguration('pk' + uuid.uuid4().hex[:10], None),
+                                   battle_format=self.format, start_listening=False)
+            return wrap_archetype_level(sc, 4)
+
+        def _count(self, key: str, n: int = 1) -> None:
+            self.pikl_counts[key] = self.pikl_counts.get(key, 0) + n
 
         def set_team_meta(self, meta) -> None:
             """Equipo de la próxima partida: elige la copia de su clase si existe."""
@@ -322,7 +445,83 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                         return order
                 except Exception as exc:  # noqa: BLE001 - se cuenta y juega el BC puro
                     self.decision_stats.record_exception(exc)
+            if self._scorer is not None and not any(getattr(battle, 'force_switch', None) or []):
+                return self._pikl_move(battle)
             return self._bc_move(battle)
+
+        def _bc_joint(self, battle):
+            """Pares legales (a₁, a₂) y p_BC(a₁) · p_BC(a₂ | a₁) a τ = 1 (o la del rival), sin recorte."""
+            import numpy as np
+            import torch
+
+            from showdown.rl.pe_adapter import pe_autoregressive_masks
+            ag = self.agent
+            obs = self._obs(battle)
+            m1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
+            tau = max(1e-3, float(self.temperature))
+            with torch.no_grad():
+                x = torch.as_tensor(obs, dtype=torch.float32, device=ag.device).view(1, -1)
+                z1, _z, _v = ag.net(x)
+                m1t = torch.as_tensor(m1, dtype=torch.float32, device=ag.device).view(1, -1)
+                p1 = torch.softmax(ag._apply_mask(z1, m1t) / tau, -1)[0].cpu().numpy()
+                legal = [int(a) for a in np.flatnonzero((np.asarray(m1) > 0.5) & (p1 > 0))]
+                h = ag.net.features(x)
+                pairs, probs = [], []
+                for a1 in legal:
+                    m2 = np.asarray(pe_autoregressive_masks(battle, slot1_action_id=a1)[1], dtype=np.float32)
+                    z2 = ag.net.slot2_logits(h, torch.tensor([a1], dtype=torch.long, device=ag.device))
+                    m2t = torch.as_tensor(m2, dtype=torch.float32, device=ag.device).view(1, -1)
+                    p2 = torch.softmax(ag._apply_mask(z2, m2t) / tau, -1)[0].cpu().numpy()
+                    for a2 in np.flatnonzero((m2 > 0.5) & (p2 > 0)):
+                        pairs.append((a1, int(a2)))
+                        probs.append(float(p1[a1]) * float(p2[a2]))
+            return pairs, np.asarray(probs, dtype=np.float64)
+
+        async def _l4_sink(self, battle) -> list:
+            from showdown.battle_bots.greedy_joint import joint as J
+            sink: list = []
+            tok = J._SCORE_SINK.set(sink)
+            try:
+                res = self._scorer.choose_move(battle)
+                if hasattr(res, '__await__'):
+                    await res
+            finally:
+                J._SCORE_SINK.reset(tok)
+            return sink
+
+        async def _pikl_move(self, battle):
+            """piKL (§4.33): π ∝ p_BC · exp((Q − max Q) / λ), Q del evaluador conjunto del nivel 4."""
+            from showdown.rl.pe_adapter import joint_order_from_spec_actions
+            self._count('decisiones')
+            try:
+                sink = await self._l4_sink(battle)
+                pairs, p = self._bc_joint(battle)
+                if not pairs:
+                    raise ValueError('piKL: sin pares legales del BC')
+                q = pikl_q(battle, pairs, sink)
+                pi, scored = pikl_weights(p, q, self.pikl_lambda)
+            except Exception as exc:  # noqa: BLE001 - error del evaluador: juega el BC y se cuenta (§4.33)
+                if os.environ.get('PS_RL_STRICT', '').strip() in ('1', 'true', 'yes'):
+                    raise
+                self._count('error')
+                self._count('error:' + type(exc).__name__)
+                return self._bc_move(battle)
+            i = int(self._rng.choice(len(pairs), p=pi))
+            if scored:
+                self._count('con_puntajes')
+                self._count('pares_con_puntaje', sum(x is not None for x in q))
+                self._count('pares', len(q))
+                if i in joint_nucleus(p, 0.95):
+                    self._count('en_nucleo')
+                if int(p.argmax()) != i:
+                    self._count('distinto_del_bc')
+            else:
+                self._count('sin_puntajes')
+            a1, a2 = pairs[i]
+            self.last_actions = (int(a1), int(a2))
+            order, used_fallback = joint_order_from_spec_actions(battle, (a1, a2))
+            self.decision_stats.record_ok(order_fallback=bool(used_fallback))
+            return order
 
         def _obs(self, battle):
             """Obs del BC: la de PPO v4 más el bloque de plan si el checkpoint lo usa (§4.32)."""

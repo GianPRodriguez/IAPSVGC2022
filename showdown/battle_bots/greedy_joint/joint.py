@@ -144,6 +144,9 @@ def _plan_setup_bonus(atom: 'JointAtom') -> float:
 #   setup_tids: B, rivales con boosts ofensivos (castigar el setup);
 #   stall_slots {0, 1}: D, huecos propios que ganan tiempo con Protect (Trick Room / Tailwind rival por vencer).
 _LEVEL4: '_contextvars.ContextVar[Optional[dict]]' = _contextvars.ContextVar('greedy_joint_level4', default=None)
+# Paso 4 del BC (piKL, protocolo §4.33): si hay una lista aquí, ``best_joint_double_action`` le añade los puntajes de
+# todos los pares (puntaje, átomo izquierdo | None, átomo derecho | None). No cambia la decisión.
+_SCORE_SINK: '_contextvars.ContextVar[Optional[list]]' = _contextvars.ContextVar('greedy_joint_score_sink', default=None)
 L4_PROTECT_W = 1.5        # daño esperado perdido contra un Protect probable (v2; era 1,0)
 L4_PARTNER_W = 0.3        # v2: extra por pegarle al compañero de un rival con Protect probable
 L4_PARTNER_P = 0.35
@@ -2093,6 +2096,9 @@ async def best_joint_double_action(
     if l4 is not None and (not left_atoms or not right_atoms):
         side = right_atoms if not left_atoms else left_atoms
         sc = [_solo_side_key(x) + _level4_adjust((None, x) if not left_atoms else (x, None), l4) for x in side]
+        sink = _SCORE_SINK.get()
+        if sink is not None:
+            sink.extend((s, None, x) if not left_atoms else (s, x, None) for s, x in zip(sc, side))
         pick = side[_level4_pick(sc, l4)]
         if not left_atoms:
             note_turn_kind(classify_pair(None, pick))
@@ -2134,6 +2140,9 @@ async def best_joint_double_action(
                 s += _level4_adjust((pair_l, pair_r), l4)
             if tie_margin > 0 or l4 is not None:
                 scored_pairs.append((s, (pair_l, pair_r)))
+            sink = _SCORE_SINK.get()
+            if sink is not None:
+                sink.append((s, a1, a2))
             if s > best_score:
                 best_score = s
                 best_pair = (pair_l, pair_r)

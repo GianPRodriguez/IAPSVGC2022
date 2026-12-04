@@ -282,6 +282,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 pc = getattr(getattr(backend, '_foe', None), 'plan_counts', None)
                 if pc:  # human_bc híbrido (§4.29): decisiones con el plan forzado
                     foe_guard[foe]['plan'] = dict(pc)
+                kc = getattr(getattr(backend, '_foe', None), 'pikl_counts', None)
+                if kc:  # human_bc piKL (§4.33): decisiones con puntajes del nivel 4 y cobertura del núcleo
+                    foe_guard[foe]['pikl'] = dict(kc)
             env.close()
         if series:
             series_out[foe] = series_by_foe[foe].flush()

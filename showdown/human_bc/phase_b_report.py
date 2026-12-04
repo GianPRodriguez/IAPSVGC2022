@@ -102,14 +102,23 @@ def guard(paths: List[Path]) -> Dict[str, float]:
     dec = exc = 0
     errs: Counter = Counter()
     copies: Counter = Counter()
+    pikl: Counter = Counter()
     for p in paths:
         g = ((_load(p) or {}).get('rival_decisiones') or {}).get(BC) or {}
         dec += int(g.get('decisions', 0))
         exc += int(g.get('exceptions', 0))
         errs.update(g.get('by_error') or {})
         copies.update(g.get('copias') or {})
+        pikl.update(g.get('pikl') or {})
     return {'decisiones': dec, 'excepciones': exc, 'tasa': exc / dec if dec else float('nan'), 'errores': dict(errs),
-            'copias': dict(copies)}
+            'copias': dict(copies), 'pikl': pikl_summary(pikl)}
+
+
+def pikl_summary(c) -> dict:
+    """Contadores de piKL (§4.33): cobertura del núcleo 0,95 del BC sobre las decisiones con puntajes."""
+    c = dict(c or {})
+    n = int(c.get('con_puntajes', 0))
+    return {**c, 'cobertura': (c.get('en_nucleo', 0) / n) if n else None}
 
 
 def _bc_mode() -> str:
@@ -122,9 +131,11 @@ def _bc_mode() -> str:
     regla = f'; regla de plan `{plan}` (§4.29)' if plan else ''
     tp = os.environ.get('HUMAN_BC_TOP_P', '').strip()
     rec = f'; sorteo recortado top-p {tp}' if tp and float(tp) < 1 else ''
+    lam = os.environ.get('HUMAN_BC_PIKL_LAMBDA', '').strip()
+    kl = f'; piKL con el nivel 4, λ = {lam} (§4.33)' if lam else ''
     ck = os.environ.get('HUMAN_BC_CHECKPOINT', '').strip()
     mod = f' Modelo: `{"/".join(ck.split("/")[-3:-1])}`.' if ck else ''
-    return f'El BC {combate}{rec}; vista previa `{pm}`{regla}.{mod}'
+    return f'El BC {combate}{rec}{kl}; vista previa `{pm}`{regla}.{mod}'
 
 
 def mark(ok: bool) -> str:
@@ -148,6 +159,10 @@ def build(runs: Path, label: str = '') -> Tuple[str, dict]:
           f"({100 * gd['tasa']:.2f} %) {mark(ok_g)} (tope {100 * MAX_FOE_EXC:.0f} %)"
           + (f"; errores: {gd['errores']}" if gd['errores'] else '') + '.',
           f"- Partidas del BC por modelo (general o copia por arquetipo, criterio 3): {gd['copias'] or '—'}.",
+          *([f"- piKL (§4.33): {gd['pikl'].get('con_puntajes', 0)} decisiones con puntajes del nivel 4 de "
+             f"{gd['pikl'].get('decisiones', 0)}; cobertura del núcleo 0,95 del BC "
+             f"{100 * gd['pikl']['cobertura']:.1f} %; sin puntajes {gd['pikl'].get('sin_puntajes', 0)}, "
+             f"errores {gd['pikl'].get('error', 0)}."] if gd['pikl'].get('decisiones') else []),
           f"- Series BO3 contra el BC (memoria de serie del BC en uso): {sr.get('n_series', 0)} series; PPO v4 gana "
           + (f"{100 * sr['wr_series']:.1f} %" if sr.get('n_series') else '—') + '.', '']
     # 4. hábitos

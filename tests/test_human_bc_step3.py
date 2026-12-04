@@ -12,7 +12,7 @@ from showdown.rl.constants import PLAN_DIM, obs_dim_for
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P',
+    for k in ('HUMAN_BC_HABIT_BAND', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P', 'HUMAN_BC_PIKL_LAMBDA',
               'RL_OBS_PLAN'):
         monkeypatch.delenv(k, raising=False)
 
