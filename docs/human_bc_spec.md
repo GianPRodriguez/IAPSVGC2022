@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.31** (BC7 encolado, §4.39) |
+| **Versión** | **0.32** (resultado de BC7, §5.39) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -346,10 +346,28 @@ niveles completo.
   hay contrajuego inútil (B ❌), y la pérdida de la observación + mezcla se reparte entre clases. Post hoc: más Protect
   con el plan rival activo en trick room y tailwind. Analizador `bc6_ab.py`, logs con `policy_diag --save-replays`.
 
+## 15. BC7: vista previa contra rivales variados y separación de la observación (protocolo §4.39)
+
+- Parte P: vista previa `pv7` (piloto BC5 s0; rivales greedy_joint, nivel 3, nivel 4 y expectimax bayesiano en
+  rotación con `PREVIEW_FOE_PILOT` en forma de lista), comparada con BC5 con la v2.1b.
+- Parte O: BC6T (solo `--obs-field-turns 1`) y BC6P (solo `--obs-foe-plan 1`), con la receta de BC5 y la vista previa
+  v2.1b, frente a BC5. Solo PPO.
+- Cola `human_bc_bc7_queue.sh` (salida `~/iapsvgc_runs/bc7`, marca `BC7_DONE`; modo `TRAIN_PAR=2` disponible, no
+  usado por CPU), informe `bc7_report.py`.
+- **Resultado (§5.39):**
+  - `pv7` no pasa la regla P: N2a +3,9 (p = 0,015), pero la cota de N2b es −1,514 > −1,5 ❌. Tampoco hay
+    sobreajuste: la interacción es −2,8.
+  - **BC6T mejora a BC5** (N2a +4,4, p = 0,006; N2b cota −1,40). Descriptivo: también supera a C5 (N2a +4,8,
+    p = 0,003; N2b cota −0,55).
+  - BC6P no mejora y retrocede en N2b (−2,7): el bloque del plan rival es lo que restó en BC6.
+  - Los dos brazos producen la espera con Protect, así que esa conducta no explica la caída.
+  - Tablero oficial: sigue 16 de 27 (BC6T sin DDQN ni N2c).
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.32** | 2026-12-05 | Resultado de BC7 (protocolo §5.39): `pv7` no pasa la regla P (N2b por 0,014 pts); BC6T mejora a BC5 y, en lo descriptivo, a C5; BC6P resta |
 | **0.31** | 2026-12-05 | BC7 (protocolo §4.39): vista previa `pv7` contra rivales variados y brazos BC6T / BC6P; cola `human_bc_bc7_queue.sh`, informe `bc7_report.py` |
 | **0.30** | 2026-12-05 | Por qué falló BC6 (protocolo §5.38): vista previa sobreajustada (A ✅), sin contrajuego inútil en clima (B ❌) |
 | **0.29** | 2026-12-05 | Resultado de BC6, etapa 1 (protocolo §5.37): PPO no pasa la regla, DDQN no se corre |

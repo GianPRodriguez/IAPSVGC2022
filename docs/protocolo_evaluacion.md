@@ -3104,6 +3104,102 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.39 BC7: `pv7` no pasa la regla P por 0,014 pts; BC6T sí mejora a BC5 (05-12-2026, código `0363c35`)
+
+Pre-registro: §4.39. Cola `human_bc_bc7_queue.sh` (worktree bc24, salida `~/iapsvgc_runs/bc7`):
+- pruebas: 23 pasan;
+- 57 trabajos con rc = 0 (humos, vista previa, evaluación P, 6 entrenamientos, evaluación O); informe rc = 0;
+- de 09:19 a 16:50 (7 h 31 min);
+- la caché del calculador se borró 3 veces al pasar de 120 GB (154, 126 y 125 GB), sin llegar al límite de 250 GB.
+
+**CPU (modo pares, 4fdd0af).** Con un entrenamiento solo quedaba un 36 % de CPU libre, menos del 40 % fijado como
+umbral (~18 de 32 hilos ocupados; 16 núcleos físicos). Los entrenamientos se corrieron en serie.
+
+**Parte P: `pv7` (BC5 con `pv7` − BC5 con la v2.1b).**
+
+| Indicador | Pares | v2.1b | `pv7` | Diferencia | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| N2a, no vistos | 1 080 | 69,9 % | 73,8 % | +3,9 pts | McNemar b/c = 159/201, p = 0,0153 | ✅ |
+| N2b, sin retroceso | 2 400 | 85,4 % | 85,4 % | 0,0 pts | cota −1,514 > −1,5 | ❌ |
+
+- **Regla P: no se cumple.** La cota de N2b queda 0,014 pts por debajo del margen. No se cambia el criterio.
+- **Totales iguales en N2b.** BC5, BC5pv7 y BC6T ganan las tres 2 049 de 2 400 partidas. Se revisó partida por
+  partida:
+  - hay 131–173 pares discordantes por semilla;
+  - los totales por semilla y por rival son distintos (BC5 679 / 681 / 689; BC5pv7 678 / 661 / 710; BC6T 689 / 684 / 676);
+  - la coincidencia del total es casualidad.
+
+| Rivales | Efecto de `pv7` | IC 95 % |
+|---|---|---|
+| No vistos | +3,9 | [+0,4, +7,3] |
+| Nivel 4 | +1,1 | [−4,8, +7,4] |
+| Interacción (nivel 4 − no vistos) | −2,8 | [−5,4, −0,1] |
+
+- **No hay sobreajuste al nivel 4.** La interacción es negativa: `pv7` ayuda más contra los no vistos que contra el
+  nivel 4. Con `pv6` era +8,6.
+- **Por clase** (N2a):
+
+| Clase | v2.1b → `pv7` | McNemar p |
+|---|---|---|
+| Clima | 75,6 → 81,1 % | 0,028 |
+| Trick room | 68,6 → 68,9 % | 0,50 |
+| Tailwind | 65,6 → 71,4 % | 0,045 |
+
+La pérdida de `pv6` en clima (−11,4) se convierte en ganancia. Trick room no se mueve.
+
+**Parte O: componentes de la observación (frente a BC5, vista previa v2.1b).**
+
+| Brazo | N2a BC5 → brazo | Efecto (IC 95 %) | McNemar p | N2b (diferencia, cota) | B3 Protect con plan activo (TR + TW) | B2 daño a los demás | Resta | Mejora | Espera con Protect |
+|---|---|---|---|---|---|---|---|---|---|
+| BC6T (turnos) | 69,9 → 74,3 % | **+4,4 [+1,2, +7,7]** | **0,0058** | 0,0, **−1,40** | 28,8 → 35,4 % [+4,0, +9,3] | 269,5 → 277,3 [+2,2, +13,6] | ❌ | **✅** | ✅ |
+| BC6P (plan) | 69,9 → 69,0 % | −0,9 [−4,5, +2,5] | 0,72 | −2,7, −4,12 | 28,8 → 36,1 % [+4,6, +10,0] | 269,5 → 263,9 [−11,6, +0,7] | ❌ | ❌ | ✅ |
+
+| Brazo | Clima | Trick room | Tailwind |
+|---|---|---|---|
+| BC6T | +5,3 | +4,2 | +3,6 |
+| BC6P | −2,8 | −0,6 | +0,6 |
+
+- **BC6T mejora a BC5 según la regla O.** Es el primer brazo BC que lo hace. La cota de N2b (−1,40) queda cerca
+  del margen.
+- **BC6P no mejora, y es el que retrocede en N2b** (−2,7 pts contra las heurísticas y el nivel 3). Lo que restó en BC6
+  fue el bloque del plan rival, no los turnos.
+- **Los dos brazos producen la espera con Protect** (B3 sube unos 7 pts en trick room + tailwind), pero BC6T gana
+  más y hace más daño a los demás. **La espera con Protect no explica la caída.** El hallazgo post hoc de §5.38 queda
+  como conducta asociada a los turnos visibles, no como causa de la pérdida.
+
+**Descriptivo, no pre-registrado: frente a C5** (la referencia del tablero; C5 de §5.35, otra corrida;
+`bc7/vs_c5`, informes con `L2_ARMS`):
+
+| Brazo | N2a C5 → brazo | McNemar p | N2b cota | Por rival (C5 → brazo) | Por clase |
+|---|---|---|---|---|---|
+| BC6T | 69,4 → 74,3 % (+4,8) | 0,0028 | −0,55 | H 2.3 75,9 → 79,4; `htr_arq` 63,0 → 69,1 | clima +3,3, **TR +7,2 (p = 0,012)**, TW +3,9 |
+| BC5pv7 | 69,4 → 73,8 % (+4,4) | 0,0090 | −0,68 | H 2.3 75,9 → 71,9; `htr_arq` 63,0 → 75,7 | clima +3,6, TR +3,3, TW +6,1 |
+
+- BC6T cumple N2a y N2b de PPO frente a C5, que son los dos indicadores de la regla por etapas de §4.37 (DDQN solo si
+  PPO cumple los dos). Falta N2c (series BO3), porque BC7 no corrió series.
+- BC5pv7 también cumple los dos frente a C5, pero su mejora viene toda de `htr_arq`, y frente a H 2.3 retrocede
+  −4,0 pts.
+- **Advertencia:** C5 y BC5 son de otra corrida. §5.38 mostró que repetir mueve la victoria por clase unos 4 pts.
+
+**Hipótesis de §4.39:**
+
+| Id | Hipótesis | Expectativa | Resultado |
+|---|---|---|---|
+| H-P7 | `pv7` mejora a BC5 (regla P) | ~25 % | ❌ (N2b por 0,014 pts) |
+| H-P7b | `pv7` no se sobreajusta (interacción con IC que incluye 0) | ~55 % | ❌ en lo formal: el IC no incluye 0, pero porque es negativo (lo contrario del sobreajuste) |
+| H-OT | BC6T produce la espera con Protect | ~55 % | ✅ |
+| H-OP | BC6P produce la espera con Protect | ~30 % | ✅ |
+| H-O+ | Algún brazo de O mejora a BC5 | ~15 % | ✅ (BC6T) |
+
+**Conclusión.**
+- El siguiente paso fijado de antemano ("si P mejora y algún brazo de O no resta, combinar") no aplica, porque P no
+  mejora. Decide el usuario.
+- **BC6T** (receta BC5 + solo los turnos del campo, vista previa v2.1b) es el mejor brazo BC medido hasta ahora:
+  - +4,4 frente a BC5;
+  - +4,8 frente a C5;
+  - es el primero que pasa N2a, el indicador que falló en §5.35.
+- El tablero oficial sigue en 16 de 27, porque BC6T no tiene DDQN ni N2c.
+
 ### 5.38 Por qué falló BC6: A se confirma, B no (05-12-2026, código `df3b5ea` / `9bb3de1`)
 
 Pre-registro: §4.38. Cola `human_bc_bc6_ab_queue.sh` (worktree bc22, salida `bc6/ab`): pruebas rc = 0; 27 trabajos
