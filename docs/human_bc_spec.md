@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.25** (resultado del nivel 2: 16 de 27, no se cierra) |
+| **Versión** | **0.26** (diagnóstico del nivel 2 pre-registrado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -310,10 +310,25 @@ niveles completo.
 - **Resultado (§5.35, 05-12-2026):** N2a ❌ en las dos familias (PPO +0,5 pts, DDQN −0,8). PPO cumple N2b / N2c;
   DDQN no (cotas −2,60 / −7,59). Tablero 16 de 27: el baseline 5 no se cierra.
 
+## 13. Diagnóstico del nivel 2 (protocolo §4.36)
+
+- Sin entrenamientos nuevos. `level2_diag.py` lee `bc_nivel2`:
+  - D1: dosis de partidas con el plan rival activo en C5 / BC5;
+  - D2: contrajuego;
+  - D3: vista previa;
+  - D5: curva contra `k_tr_arq` con checkpoints intermedios;
+  - D6: observación;
+  - D7: poder.
+- Escribe `diagnostico.md` / `diagnostico.json`.
+- `obs_check.py` (`policy_diag --obs-check`) compara el bloque de campo con el estado crudo de poke-env, los contadores de
+  turnos y las banderas de utilidad del rival.
+- Cola `human_bc_level2_diag_queue.sh`: reanudable, marca `DIAG_DONE`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.26** | 2026-12-05 | Diagnóstico del nivel 2 (§13, protocolo §4.36): `level2_diag.py`, `obs_check.py`, `policy_diag --obs-check`, cola `human_bc_level2_diag_queue.sh` |
 | **0.25** | 2026-12-05 | Resultado del nivel 2 (protocolo §5.35): el híbrido en la mezcla no mejora a PPO ni a DDQN contra arquetipos no vistos (N2a ❌ en las dos); PPO cumple N2b / N2c, DDQN no. Tablero 16 de 27 |
 | **0.24** | 2026-12-04 | Nivel 2 con `k_tr_arq` (§12, protocolo §4.35): implementado y encolado |
 | **0.23** | 2026-12-04 | Resultados del híbrido (protocolo §5.34): `k_tr_arq`, tablero 14 de 27; falta clima, Protect y DDQN v3 en trick room |

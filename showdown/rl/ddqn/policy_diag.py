@@ -84,7 +84,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
-        foe_class: str = '', paired: bool = False) -> Dict[str, object]:
+        foe_class: str = '', paired: bool = False, obs_check: bool = False) -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
@@ -112,6 +112,11 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         from showdown.rl.aux_probe import AuxProbe
         probe = AuxProbe.maybe(agent, agent_kind)
         print(f'[diag] sonda auxiliar: {"activa" if probe else "sin cabeza auxiliar en el checkpoint"}', flush=True)
+    # §4.36 D6: comprobación de la obs contra el estado crudo de poke-env.
+    checker = None
+    if obs_check:
+        from showdown.human_bc.obs_check import ObsCheck
+        checker = ObsCheck()
     # PPO v3 / DDQN v2: la máscara del Protect consecutivo y la memoria de serie siguen al checkpoint.
     mem_on = bool(getattr(agent.cfg, 'series_memory', False))
     # mask_protect: 'auto' = la del checkpoint; '1' / '0' la fuerza (P1 de §4.16: máscara sin reentrenar).
@@ -199,6 +204,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         a1, a2 = decode_joint_action(int(a))
                     if probe is not None:
                         probe.step(obs, env._snap, first=step_i == 0)
+                    if checker is not None:
+                        checker.step(obs, env._snap, battle)
                     m1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
                     _, m2 = pe_autoregressive_masks(battle, slot1_action_id=int(a1))
                     ctxs = CD.contexts(env._snap, battle) if context else ()
@@ -313,6 +320,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
             'clase_rival': foe_class or None, 'semillas_pareadas': bool(paired),
             'rival_decisiones': foe_guard,
             **({'aux': probe.summary()} if probe is not None else {}),
+            **({'obs_check': checker.summary()} if checker is not None else {}),
             **({'contexto': {c: dict(v) for c, v in ctx_counts.items()}} if context else {})}
 
 
@@ -373,13 +381,15 @@ def main(argv=None) -> int:
                     help='fase 3 (§4.24, H-M1): acierto de la cabeza auxiliar por partida de la serie y momento')
     ap.add_argument('--foe-class', default='', help='equipos rivales de una sola clase de arquetipo (fase B del BC)')
     ap.add_argument('--paired', action='store_true', help='misma semilla por partida para todos los rivales')
+    ap.add_argument('--obs-check', action='store_true', help='§4.36 D6: obs frente al estado crudo de poke-env')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
               agent_team=args.agent_team, preview_checkpoint=args.preview_checkpoint,
               agent_kind=args.agent, context=args.context, sample=args.sample, temperature=args.temperature,
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
-              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, paired=bool(args.paired))
+              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, paired=bool(args.paired),
+              obs_check=bool(args.obs_check))
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
     print(format_table(rep))
