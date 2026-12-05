@@ -96,3 +96,14 @@ def test_hyp_a_rule(tmp_path):
     assert r['clima_misma_formacion'] == pytest.approx(0.0)
     txt, _ = AB.build(tmp_path)
     assert 'A se confirma:** sí' in txt
+
+
+def test_sheet_setters_by_team_key():
+    from showdown.inference_sim.team_factory import active_teams
+    from showdown.inference_sim.team_split import team_key
+    from showdown.rl.foe_pool import _plan_class
+    t = next((x for x in active_teams('eval') if _plan_class(x) == 'trick_room'), None)
+    if t is None:
+        pytest.skip('sin equipos de trick room en eval')
+    got = AB.sheet_setters(team_key(t), 'trick_room')
+    assert got and all(isinstance(s, str) for s in got)

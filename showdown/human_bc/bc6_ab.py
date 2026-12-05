@@ -77,7 +77,8 @@ def sheet_setters(team_name: Optional[str], cls: str) -> Optional[Set[str]]:
         return None
     try:
         from showdown.inference_sim.team_factory import active_teams
-        team = next((t for t in active_teams() if t.name == team_name), None)
+        from showdown.inference_sim.team_split import team_key
+        team = next((t for t in active_teams('all') if team_key(t) == team_name or t.name == team_name), None)
     except Exception:  # noqa: BLE001
         team = None
     if team is None:
