@@ -15,6 +15,8 @@ L2=${L2:-$HOME/iapsvgc_runs/bc_nivel2}
 MEM=${MEM:-$HOME/iapsvgc_runs/mem}
 PV=${PV:-$HOME/iapsvgc_runs/preview_v21b/preview_s0/best.pt}
 JOBS=${JOBS:-6}
+# TRAIN_PAR=2: en la parte O, BC6T y BC6P de la misma semilla se entrenan a la vez (puertos base 8000 y 8200).
+TRAIN_PAR=${TRAIN_PAR:-1}
 PV_UPDATES=${PV_UPDATES:-100}
 CACHE_GB=${CACHE_GB:-120}
 TEAM=showdown/rl/data/ddqn_team.txt
@@ -58,7 +60,7 @@ htr_arq_env() { echo HUMAN_BC_CHECKPOINT="$M0" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_T
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$BCPV"; }
 pv7() { ls "$OUT/preview_ppo/best.pt" "$OUT/preview_ppo/final.pt" 2>/dev/null | head -1; }
 
-log "BC7 en $(git rev-parse --short HEAD); JOBS=$JOBS"
+log "BC7 en $(git rev-parse --short HEAD); JOBS=$JOBS; TRAIN_PAR=$TRAIN_PAR"
 for f in "$M3" "$M0" "$BCPV" "$PV"; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
 for s in 0 1 2; do
   [ -f "$MEM/ppo_M_s$s/final.pt" ] && [ -f "$L2/ppo_BC5_s$s/final.pt" ] || finish 1 "ERROR: faltan PPO v4 / BC5 s$s"
@@ -165,9 +167,14 @@ wait
 log "evaluación P terminada"; cache_guard
 
 # 3. Parte O.
-train() {  # brazo semilla turnos plan
-  local arm=$1 s=$2 dir="$OUT/ppo_${1}_s${2}"
+train() {  # brazo semilla turnos plan [puerto_base]
+  local arm=$1 s=$2 dir="$OUT/ppo_${1}_s${2}" port=${5:-}
+  if pgrep -u "$(whoami)" -f "[s]howdown.rl.ppo.train.*$dir( |$)" > /dev/null; then
+    log "ppo_${arm}_s$s ya está corriendo (lanzado antes): se espera"
+    while pgrep -u "$(whoami)" -f "[s]howdown.rl.ppo.train.*$dir( |$)" > /dev/null; do sleep 30; done
+  fi
   if [ -f "$dir/final.pt" ]; then log "ppo_${arm}_s$s ya entrenado (reanudación)"; return; fi
+  local pargs=(); [ -n "$port" ] && pargs=(--base-port "$port")
   local envs=(); read -ra envs <<< "$(k_tr_arq_env)"
   local t0=$SECONDS
   env PS_RL_STRICT=1 "${envs[@]}" python -m showdown.rl.ppo.train --seed "$s" --device cuda --start-ps \
@@ -175,11 +182,21 @@ train() {  # brazo semilla turnos plan
     --opponent-weights "$W_BC" --eval-every 250000 --eval-games 50 --suite-games 0 --agent-team $TEAM \
     --preview-checkpoint "$PV" --obs-abilities 1 --series-bo3 1 --mask-protect-streak 1 --series-memory 1 \
     --aux-coef 0.1 --obs-field-turns "$3" --obs-foe-plan "$4" --init-from "$MEM/ppo_M_s$s/final.pt" \
-    --checkpoint-dir "$dir" > "$dir.txt" 2>&1
-  log "ppo_${arm}_s$s rc=$? $(( (SECONDS - t0) / 60 )) min"
-  clean_ps; cache_guard
+    ${pargs[@]+"${pargs[@]}"} --checkpoint-dir "$dir" > "$dir.txt" 2>&1
+  log "ppo_${arm}_s$s rc=$? $(( (SECONDS - t0) / 60 )) min${port:+ (puerto base $port)}"
+  [ -z "$port" ] && { clean_ps; cache_guard; }
+  return 0
 }
-for s in 0 1 2; do train BC6T "$s" 1 0; train BC6P "$s" 0 1; done
+for s in 0 1 2; do
+  if [ "$TRAIN_PAR" = 2 ]; then
+    train BC6T "$s" 1 0 8000 &
+    train BC6P "$s" 0 1 8200 &
+    wait
+    clean_ps; cache_guard
+  else
+    train BC6T "$s" 1 0; train BC6P "$s" 0 1
+  fi
+done
 log "entrenamientos terminados"
 for arm in BC6T BC6P; do
   for s in 0 1 2; do
