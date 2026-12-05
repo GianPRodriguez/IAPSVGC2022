@@ -1853,6 +1853,84 @@ Si se declaran varias causas, se ordenan por la evidencia (IC más alejado de 0)
 - D5 mide contra el compañero, no contra personas.
 - El punto 4 (partidas en la web) queda fuera hasta el OK del usuario.
 
+### 4.37 Observación del plan rival + vista previa contra arquetipos (BC6), fijado el 05-12-2026 antes de implementar
+
+Decisión del usuario tras §5.36: atacar juntas las dos causas con más evidencia, la observación y la vista previa. El
+objetivo no cambia: que PPO / DDQN dejen de perder contra arquetipos, con el BC como compañero.
+
+**Intervención 1: observación** (solo en los agentes nuevos; H 2.3, el nivel 4 y el BC rival no cambian):
+- **Turnos del campo.**
+  - `field_from_pe` calcula siempre los turnos restantes en campos nuevos del snapshot (`*_left`):
+    - trick room: 5 − (turno − inicio);
+    - tailwind: 4 − (turno − inicio);
+    - clima y terreno: 5 − (turno − inicio).
+  - `_field_block` los usa solo si la configuración del agente lo pide (`obs_field_turns`). Los campos viejos
+    (`*_turns`), que lee MCTS, no se tocan.
+  - No se modelan los objetos que alargan efectos (Damp Rock, Terrain Extender…). Es una limitación declarada.
+- **Bloque de plan del rival** (`obs_foe_plan`, 11 rasgos al final de la obs, mismo tamaño que el del BC). Sale de la
+  hoja abierta del rival con `_plan_class` / `choose_plan`:
+  - clase del plan del rival (5);
+  - su campo está activo (1);
+  - por hueco rival: puede usar ahora el movimiento que pone su plan (2);
+  - ya lo intentó en esta partida (1);
+  - turno = 1 y turno = 2 (2).
+- **Arranque que no cambia la función:**
+  - las 11 entradas nuevas entran a la primera capa con pesos en 0;
+  - las 5 de turnos, que siempre valieron 0 y nunca recibieron gradiente, también se ponen en 0 al cargar.
+  - Al empezar, la red decide igual que el checkpoint de partida.
+- Las dos opciones quedan en la configuración del checkpoint. Las lee quien juegue con él; no son variables globales.
+
+**Intervención 2: vista previa contra arquetipos, por familia.**
+- Trainer de siempre (`team_preview_ppo`, formaciones canónicas, entropía 0,005, `best.pt`), con tres cambios:
+  - **piloto propio:** el combate congelado de esa familia ya entrenado con la intervención 1 (BC6 s0), y no
+    greedy_joint;
+  - **rival:** el nivel 4 (`greedy_joint_arq4`), con equipos sobremuestreados por `arq4_weights`;
+  - **arranque** desde la vista previa v2.1b, 100 actualizaciones, en `fit`.
+- Una vista previa por familia (`pv6_ppo`, `pv6_ddqn`), que usan las 3 semillas de esa familia.
+
+**Brazos** (por familia, s0–s2, +1M pasos desde PPO v4 / DDQN v3):
+- **Control: C5 de §5.35.** Se reutiliza: misma receta y presupuesto, observación vieja, vista previa v2.1b.
+- **BC6:** la receta de BC5 (el híbrido `k_tr_arq` en el 25 % de los pasos, la fase 0 incluida) con la intervención
+  1 al entrenar. Se evalúa con la intervención 2 (`pv6_<familia>`).
+
+**Orden:** pruebas → humos → 6 entrenamientos BC6 → 2 vistas previas (piloto BC6 s0) → evaluación → informe.
+
+**Evaluación principal** (igual que §4.35, en `eval`, pares por semilla, clase, rival e índice):
+- **N2a:** BC6 frente a C5 contra H 2.3 y `htr_arq` × 3 clases × 60 partidas. McNemar unilateral, α = 0,05 por
+  familia.
+- **N2b:** sin retroceso contra las 3 heurísticas y el nivel 3, 200 partidas. Cota inferior del 95 % > −1,5 pts.
+- **N2c:** series BO3 contra los dos rivales no vistos × 3 clases × 20 series. Cota inferior > −1,5 pts.
+- **Tablero de cierre:** el nivel 2 se recalcula con BC6 como brazo con el BC. El nivel 1 no cambia.
+  - **Advertencia declarada:** BC6 cambia a la vez la observación, la vista previa y la mezcla. Si el nivel 2 pasa,
+    el tablero dice que PPO / DDQN dejaron de perder, no por qué.
+  - La atribución sale de los cortes descriptivos.
+
+**Cortes descriptivos** (no cuentan para el tablero; solo partidas de evaluación, sin entrenar más):
+- **Vista previa:** BC6 con `pv6` frente a BC6 con v2.1b, en las partidas N2a. Aísla la intervención 2.
+- **Observación + mezcla:** BC6 con v2.1b frente a BC5 (§5.35). Aísla la intervención 1 sobre la misma mezcla.
+- **Contrajuego:** D2a–D2c de §4.36 para BC6 frente a C5.
+- **D6 de nuevo:** turnos llenos con el efecto activo en ≥ 99 % y el bloque del rival coherente con su equipo.
+- **Curva** contra `k_tr_arq` (D5) de BC6.
+
+**Costo estimado:** ~7 h de entrenamientos, ~3–5 h de vistas previas y ~3 h de evaluación (con los cortes), unas
+13–15 h.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-O1 | N2a PPO se confirma (BC6 > C5) | ~40 % |
+| H-O2 | N2a DDQN se confirma | ~30 % |
+| H-O3 | N2b no inferior en las dos familias | ~65 % |
+| H-O4 | La vista previa nueva mejora a BC6 contra arquetipos (descriptivo, ≥ +3 pts en N2a) | ~50 % |
+| H-O5 | Hay contrajuego (D2) en PPO | ~45 % |
+
+**Limitaciones:**
+- No es factorial: no hay un brazo con solo la observación nueva sin el híbrido.
+- La vista previa usa como piloto solo la semilla 0.
+- Las vistas previas se entrenan contra el nivel 4, que no es un rival de la evaluación principal. Así H 2.3 y
+  `htr_arq` siguen sin verse.
+
 
 ## 5. Plantilla de reporte
 
@@ -3643,3 +3721,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Diagnóstico del nivel 2 pre-registrado (§4.36, decisión del usuario), sin entrenamientos nuevos: D1 dosis efectiva de arquetipos (C5 y BC5), D2 contrajuego en las partidas guardadas, D3 vista previa frente a combate, D5 curva contra `k_tr_arq` con checkpoints intermedios, D6 qué ve el agente, D7 poder estadístico; síntesis con la intervención que corresponde a cada causa. |
 | 2026-12-05 | §4.36 implementado y encolado: `level2_diag.py` (D1–D3, D5–D7), `obs_check.py` y `policy_diag --obs-check` (D6), cola `human_bc_level2_diag_queue.sh` (reanudable, con el vigía de la caché). Detalles operativos sin cambiar criterios: D5 son 180 trabajos y no 198, porque C5 no tiene `phase_0_human_bc`; los pasos ~250k / ~500k / ~750k son el `step_*.pt` más cercano; en D2b–D2c el bootstrap es sobre unidades (semilla, clase), porque el bloque de contexto se guarda agregado por archivo y no por partida; D6 también mira si los contadores de turnos se llenan con el efecto activo. Hallazgo previo al lanzar, al leer el código: `field_from_pe` no llena los turnos de clima, terreno, trick room ni tailwind, así que en partidas reales esas 5 entradas de la obs valen 0. |
 | 2026-12-05 | Resultados del diagnóstico del nivel 2 (§5.36). La dosis no es insuficiente (BC5 multiplica entre 1,7 y 4,4 las partidas con el plan activo) y no hubo contrajuego. La vista previa es candidata: congelada e igual en los dos brazos, y los abridores pesan 20–49 pts en clima / trick room. PPO aprende contra `k_tr_arq` (+9,3 pts) pero no transfiere, y el compañero le es fácil (76 %). DDQN no aprende de él. Falta observación: los turnos del campo llegan en 0 y no hay señal del plan. Falta poder solo en PPO. |
+| 2026-12-05 | BC6 pre-registrado (§4.37, decisión del usuario: intervenciones 1 y 2 juntas). Turnos del campo en campos nuevos del snapshot y bloque de plan del rival (11 rasgos), los dos por configuración del checkpoint; arranque con pesos nuevos en 0. Vista previa por familia con su propio combate como piloto, contra el nivel 4 con equipos de arquetipo, desde la v2.1b. BC6 = receta de BC5 + las dos intervenciones, frente a C5 reutilizado; N2a / N2b / N2c como §4.35; cortes descriptivos para atribuir. |
