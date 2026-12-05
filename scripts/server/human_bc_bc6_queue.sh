@@ -11,6 +11,9 @@
 #   6. informes: principal (C5 frente a BC6), cortes (BC6v21 frente a BC6; BC5 frente a BC6v21), diagnóstico, tablero
 #      en $OUT/tablero (el de §5.35 en fase_b_v7 no se toca)
 # El control C5 y BC5 se reutilizan de $L2 (§5.35): enlaces simbólicos, sin reentrenar.
+# Etapas (desvío declarado, decisión del usuario del 05-12-2026): FAMS=ppo (por defecto) corre solo PPO; si PPO cumple
+# N2a (McNemar p < 0,05) y N2b (cota > −1,5 pts), la cola se relanza con FAMS='ppo ddqn' (salta lo ya hecho) y corre
+# DDQN; si no, termina y DDQN queda como en §5.35.
 # Reanudable: salta lo que ya existe (sirve con cache_watchdog.sh). Marca BC6_DONE.
 #   (setsid nohup bash scripts/server/human_bc_bc6_queue.sh </dev/null >/dev/null 2>&1 &)
 set -u
@@ -21,6 +24,7 @@ MEM=${MEM:-$HOME/iapsvgc_runs/mem}
 L4R=${L4R:-$HOME/iapsvgc_runs/l4}
 PV=${PV:-$HOME/iapsvgc_runs/preview_v21b/preview_s0/best.pt}
 JOBS=${JOBS:-6}
+FAMS=${FAMS:-ppo}
 GAMES=${GAMES:-30}
 OBS_GAMES=${OBS_GAMES:-10}
 PV_UPDATES=${PV_UPDATES:-100}
@@ -66,7 +70,7 @@ htr_arq_env() { echo HUMAN_BC_CHECKPOINT="$M0" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_T
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$BCPV"; }
 pv6() { ls "$OUT/preview_$1/best.pt" "$OUT/preview_$1/final.pt" 2>/dev/null | head -1; }
 
-log "BC6 en $(git rev-parse --short HEAD); JOBS=$JOBS"
+log "BC6 en $(git rev-parse --short HEAD); JOBS=$JOBS; familias: $FAMS"
 for f in "$M3" "$M0" "$BCPV" "$PV"; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
 for s in 0 1 2; do
   [ -f "$MEM/ppo_M_s$s/final.pt" ] && [ -f "$L4R/ddqn_L4_s$s/final.pt" ] || finish 1 "ERROR: faltan PPO v4 / DDQN v3 s$s"
@@ -109,7 +113,7 @@ humo_train() {  # familia
   touch "$dir/OK"
 }
 humo_train ppo || finish 1 "ERROR: el humo de PPO BC6 falla (ver humo_ppo.txt)"
-humo_train ddqn || finish 1 "ERROR: el humo de DDQN BC6 falla (ver humo_ddqn.txt)"
+[[ " $FAMS " == *" ddqn "* ]] && { humo_train ddqn || finish 1 "ERROR: el humo de DDQN BC6 falla (ver humo_ddqn.txt)"; }
 if [ ! -f "$OUT/humo_preview/OK" ]; then
   rm -rf "$OUT/humo_preview"
   env PS_RL_STRICT=1 PS_TEAM_SPLIT=fit PREVIEW_PILOT_CHECKPOINT="$OUT/humo_ppo/final.pt" PREVIEW_FOE_PILOT=greedy_joint_arq4 \
@@ -147,11 +151,11 @@ train() {  # familia semilla
   log "${fam}_BC6_s$s rc=$? $(( (SECONDS - t0) / 60 )) min"
   clean_ps; cache_guard
 }
-for fam in ppo ddqn; do for s in 0 1 2; do train $fam $s; done; done
+for fam in $FAMS; do for s in 0 1 2; do train $fam $s; done; done
 log "entrenamientos terminados"
 
 # 4. Vistas previas por familia.
-for fam in ppo ddqn; do
+for fam in $FAMS; do
   if [ -n "$(pv6 $fam)" ]; then log "preview_$fam ya entrenada (reanudación)"; continue; fi
   pilot="$OUT/${fam}_BC6_s0/final.pt"
   [ -f "$pilot" ] || finish 1 "ERROR: falta el piloto $pilot"
@@ -195,7 +199,7 @@ launch() {
 }
 NI=greedy_solo,greedy_joint,expectimax_bayesian,greedy_joint_arq3
 D="$OUT/diag"
-for fam in ppo ddqn; do
+for fam in $FAMS; do
   P6=$(pv6 $fam)
   for s in 0 1 2; do
     ck="$OUT/${fam}_BC6_s$s/final.pt"
@@ -228,8 +232,23 @@ for cut in vista:BC6v21,BC6 obs:BC5,BC6v21; do
 done
 L2_ARMS=C5,BC6 python -m showdown.human_bc.level2_diag "$OUT" > "$OUT/diag_report.log" 2>&1
 log "diagnóstico rc=$?"
+ETIQ="baseline 5 híbrido (k_tr_arq) con el nivel 2 en BC6 (§4.37)"
+[ "$FAMS" = ppo ] && ETIQ="$ETIQ, etapa 1: solo PPO"
 python -m showdown.human_bc.closure_report --runs "$RUNS" --fase-b "$RUNS/fase_b_v7" --out "$OUT/tablero" \
   --bc-result "$RUNS/paso3/m3/bc_result.json" --imitacion "$RUNS/fase_b_v7/imitacion.json" --nivel2 "$OUT/nivel2.json" \
-  --etiqueta "baseline 5 híbrido (k_tr_arq) con el nivel 2 en BC6 (§4.37)" > /dev/null 2>>"$LOG"
+  --etiqueta "$ETIQ" > /dev/null 2>>"$LOG"
 log "tablero: $(grep -o '\*\*[✅❌][^*]*' "$OUT/tablero/tablero_cierre.md")"
+if [ "$FAMS" = ppo ]; then
+  # copia de la etapa 1, una sola vez (un relanzamiento del vigía no la pisa)
+  for f in nivel2_report.md nivel2.json diagnostico.md diagnostico.json; do
+    [ -e "$OUT/etapa1_$f" ] || cp "$OUT/$f" "$OUT/etapa1_$f" 2>/dev/null
+  done
+  [ -e "$OUT/etapa1_tablero" ] || cp -r "$OUT/tablero" "$OUT/etapa1_tablero" 2>/dev/null
+  gate=$(python -c "import json; f=json.load(open('$OUT/etapa1_nivel2.json'))['familias']['ppo']; print('pasa' if f['N2a']['ok'] and f['N2b']['ok'] else 'no pasa')" 2>/dev/null)
+  log "etapa 1 (PPO): $gate"
+  if [ "$gate" = pasa ]; then
+    log "etapa 2: se relanza con DDQN"
+    exec env FAMS="ppo ddqn" bash "$0"
+  fi
+fi
 finish 0 ok
