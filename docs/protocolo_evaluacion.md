@@ -1989,6 +1989,62 @@ Si se confirma en clima y no en trick room / tailwind, B es específica de clima
 - La hoja del rival se busca por el nombre del equipo; si falta, el que pone el plan sale del log, y eso solo
   identifica al que llegó a ponerlo.
 
+### 4.39 BC7: vista previa contra rivales variados y separación de la observación, fijado el 05-12-2026 antes de implementar
+
+Decisión del usuario tras §5.38: seguir con los dos pasos que salieron del análisis. Solo PPO, como la etapa 1 de BC6.
+Las dos partes se juzgan por separado.
+
+**Parte P: vista previa contra rivales variados (`pv7`).**
+- Trainer de siempre (`team_preview_ppo`, formaciones canónicas, entropía 0,005, `best.pt`), desde la v2.1b, 100
+  actualizaciones, en `fit`.
+- **Piloto:** el combate BC5 s0 (observación vieja). La observación nueva restó en §5.37 / §5.38, así que la vista
+  previa se entrena para el combate que mejor anda.
+- **Rivales:** greedy_joint, nivel 3, nivel 4 y expectimax bayesiano, en partes iguales (uno por trabajador, en
+  rotación). Los equipos del rival se sobremuestrean por `arq4_weights`. H 2.3 y `htr_arq` siguen sin verse.
+- **Comparación:** BC5 (s0–s2) con `pv7` frente a BC5 con la v2.1b (partidas de §5.35 reutilizadas), en `eval`,
+  pareado por semilla, clase, rival y partida.
+- **Regla P: `pv7` mejora si se cumplen las dos:**
+  - N2a (H 2.3 y `htr_arq`, 3 clases × 60 partidas × 3 semillas): McNemar unilateral p < 0,05;
+  - N2b (3 heurísticas + nivel 3, 200 partidas × 3 semillas): cota inferior del 95 % > −1,5 pts.
+- **Descriptivo:** efecto contra el nivel 4 frente al efecto contra los no vistos (la interacción de §4.38), para ver si
+  hay sobreajuste.
+
+**Parte O: qué componente de la observación resta.**
+- Dos brazos nuevos, con la receta de BC5 (`k_tr_arq` al 25 %, fase 0 incluida, +1M pasos desde PPO v4, s0–s2) y la
+  vista previa v2.1b:
+  - **BC6T:** solo los turnos restantes del campo (`--obs-field-turns 1 --obs-foe-plan 0`);
+  - **BC6P:** solo el bloque del plan del rival (`--obs-field-turns 0 --obs-foe-plan 1`).
+- **Comparación:** cada brazo frente a BC5 en N2a y N2b, con las mismas partidas pareadas. N2a guarda el log
+  (`--save-replays`); el BC5 con log sale de §5.38.
+- **Reglas O** (por brazo):
+  - **resta:** la diferencia en N2a frente a BC5 tiene IC 95 % (bootstrap de pares) por debajo de 0;
+  - **mejora:** McNemar unilateral p < 0,05 en N2a **y** N2b con cota > −1,5 pts;
+  - **produce la espera con Protect:** B3 (Protect con el plan rival activo, trick room + tailwind juntos) sube frente
+    a BC5 con IC 95 % por encima de 0.
+
+**Orden:** pruebas → humos → vista previa `pv7` → evaluación P → 6 entrenamientos (BC6T, BC6P) → evaluación O →
+informe. Costo estimado: ~2 h de vista previa, ~5,5 h de entrenamientos y ~2–3 h de evaluación, unas 10 h.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-P7 | `pv7` mejora a BC5 (regla P) | ~25 % |
+| H-P7b | `pv7` no se sobreajusta (interacción con IC que incluye 0) | ~55 % |
+| H-OT | BC6T produce la espera con Protect | ~55 % |
+| H-OP | BC6P produce la espera con Protect | ~30 % |
+| H-O+ | Algún brazo de O mejora a BC5 | ~15 % |
+
+**Siguiente paso fijado de antemano:** si P mejora y algún brazo de O no resta, se propone combinarlos (otro
+pre-registro). Si nada mejora, el usuario decide.
+
+**Limitaciones:**
+- El BC (`k_tr_arq`) no está entre los rivales de la vista previa: hace falta adaptar cómo se arma su rival en ese
+  trainer. Queda pendiente.
+- La vista previa usa como piloto solo BC5 s0.
+- Las dos partes reutilizan partidas de BC5 jugadas en otra corrida (§5.35 / §5.38). Las semillas son las mismas,
+  pero §5.38 mostró que una repetición mueve la victoria por clase.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -3918,3 +3974,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Pre-registro de §4.38 (decisión del usuario): confirmar o descartar las hipótesis A (la vista previa de BC6 se sobreajustó al nivel 4) y B (en clima, el contrajuego de BC6 es inútil y le quita daño). Sin entrenar: se repite N2a de BC5 y BC6v21 guardando logs, y se juegan partidas de BC6v21 contra el nivel 4. Reglas B1/B2/B3 y A (efecto contra no vistos < 0 e interacción > 0), con IC por bootstrap. |
 | 2026-12-05 | §4.38 implementado y encolado: `policy_diag --save-replays` (log de Showdown por partida, jsonl), `bc6_ab.py` (A y B), cola `human_bc_bc6_ab_queue.sh` (salida `bc6/ab`). Detalles operativos sin cambiar criterios: las partidas nuevas repiten exactamente los comandos de §5.35 / §5.37 (con `--context`; las de A con los dos rivales de las descriptivas, para conservar el pareo, y se analiza solo el nivel 4); el daño se cuenta desde las líneas `-damage` sin `[from]` que siguen a una acción nuestra; los apodos se resuelven con las líneas `switch`. |
 | 2026-12-05 | Resultados de §4.38 (§5.38). A se confirma: la vista previa `pv6` resta 3,8 pts contra los no vistos y suma 4,8 contra el nivel 4 (interacción +8,6, IC [+5,3, +12,0]). B no se confirma: en clima, BC6 no persigue más al que pone el clima (B1 +3 pts) ni pierde daño. La concentración en clima de §5.37 no se reproduce: en las partidas repetidas la pérdida se reparte entre clases. Post hoc: más Protect con el plan rival activo en trick room / tailwind. Corrección declarada: la hoja del rival se buscaba por nombre y se guarda por URL (`9bb3de1`); se recalculó sin partidas nuevas y el veredicto es el mismo. |
+| 2026-12-05 | Pre-registro de §4.39 (BC7, decisión del usuario, solo PPO). Parte P: vista previa `pv7` contra greedy_joint, nivel 3, nivel 4 y expectimax en partes iguales, con piloto BC5 s0; BC5 con `pv7` frente a BC5 con la v2.1b, reglas N2a + N2b. Parte O: brazos BC6T (solo turnos) y BC6P (solo bloque del plan) frente a BC5, reglas «resta», «mejora» y «produce la espera con Protect» (B3). |
