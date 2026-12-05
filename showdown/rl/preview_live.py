@@ -24,9 +24,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-PILOTS = ('greedy_joint', 'expectimax_bayesian', 'ddqn', 'ppo', 'greedy_joint_arq4')
+PILOTS = ('greedy_joint', 'expectimax_bayesian', 'ddqn', 'ppo', 'greedy_joint_arq4', 'greedy_joint_arq3')
 # §4.37 (BC6): el nivel 4 (greedy_joint en modo arquetipo 4) como rival del preview (PREVIEW_FOE_PILOT).
-ARQ_PILOT_LEVEL = {'greedy_joint_arq4': 4}
+# §4.39 (BC7): PREVIEW_FOE_PILOT admite una lista separada por comas; cada trabajador juega contra uno, en rotación.
+ARQ_PILOT_LEVEL = {'greedy_joint_arq4': 4, 'greedy_joint_arq3': 3}
 # Pilotos RL (memorizacion_equipos.md §15, 18-11-2026): el preview se entrena con SU propio combate
 # (DDQN o PPO congelado) en nuestro lado, en vez de greedy_joint. El checkpoint del combate va en
 # PREVIEW_PILOT_CHECKPOINT; el rival sigue siendo un heurístico (PREVIEW_FOE_PILOT, por defecto
@@ -34,14 +35,22 @@ ARQ_PILOT_LEVEL = {'greedy_joint_arq4': 4}
 RL_PILOTS = ('ddqn', 'ppo')
 
 
-def foe_pilot_for(pilot: str) -> str:
+def foe_pilots(pilot: str) -> List[str]:
+    """Rivales del preview para un piloto propio RL (lista de PREVIEW_FOE_PILOT; por defecto greedy_joint)."""
     import os
-    if str(pilot) in RL_PILOTS:
-        foe = os.environ.get('PREVIEW_FOE_PILOT', '').strip() or 'greedy_joint'
+    if str(pilot) not in RL_PILOTS:
+        return [str(pilot)]
+    raw = os.environ.get('PREVIEW_FOE_PILOT', '').strip() or 'greedy_joint'
+    foes = [f.strip() for f in raw.split(',') if f.strip()]
+    for foe in foes:
         if foe not in PILOTS or foe in RL_PILOTS:
             raise ValueError(f'PREVIEW_FOE_PILOT inválido: {foe!r}')
-        return foe
-    return str(pilot)
+    return foes
+
+
+def foe_pilot_for(pilot: str, worker_id: int = 0) -> str:
+    foes = foe_pilots(pilot)
+    return foes[int(worker_id) % len(foes)]
 
 
 def rl_pilot_checkpoint(pilot: str) -> str:
@@ -78,7 +87,7 @@ class PreviewMatch:
 
 def _pilot_class(pilot: str):
     key = str(pilot or 'greedy_joint').strip().lower()
-    if key in ('greedy_joint', 'greedy_joint_arq4'):
+    if key in ('greedy_joint', 'greedy_joint_arq4', 'greedy_joint_arq3'):
         from showdown.battle_bots.greedy_joint.pokeenv_player import GreedyJointPlayer as base
     elif key == 'expectimax_bayesian':
         from showdown.battle_bots.expectimax_bayesian.pokeenv_player import (
@@ -140,7 +149,8 @@ class _MatchRunner:
         cfg = server_configuration_for_port(self.port)
         fmt = battle_format or BATTLE_FORMAT
         cls = _pilot_class(pilot)
-        foe_cls = _pilot_class(foe_pilot_for(pilot))
+        foe_name = foe_pilot_for(pilot, worker_id)
+        foe_cls = _pilot_class(foe_name)
         us_extra = {'checkpoint': rl_pilot_checkpoint(pilot)} if pilot in RL_PILOTS else {}
         stamp = int(time.time()) % 100000
         common = dict(
@@ -167,7 +177,7 @@ class _MatchRunner:
                            team=t0, **common)
         for p in (self.us, self.foe):
             p.max_turns = int(max_turns)
-        level = ARQ_PILOT_LEVEL.get(foe_pilot_for(pilot))
+        level = ARQ_PILOT_LEVEL.get(foe_name)
         if level:
             from showdown.battle_bots.greedy_joint.joint import wrap_archetype_level
             wrap_archetype_level(self.foe, level)
@@ -543,7 +553,7 @@ class LivePreviewPool:
         if self.pilot in RL_PILOTS:  # procedencia del preview entrenado con su propio combate
             import os
             s['pilot_checkpoint'] = os.environ.get('PREVIEW_PILOT_CHECKPOINT', '')
-            s['foe_pilot'] = foe_pilot_for(self.pilot)
+            s['foe_pilot'] = ','.join(foe_pilots(self.pilot))
         s['worker_restarts'] = int(sum(self.restarts))
         return s
 

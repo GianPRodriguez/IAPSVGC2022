@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.30** (por qué falló BC6, §5.38) |
+| **Versión** | **0.31** (BC7 encolado, §4.39) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -350,6 +350,7 @@ niveles completo.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.31** | 2026-12-05 | BC7 (protocolo §4.39): vista previa `pv7` contra rivales variados y brazos BC6T / BC6P; cola `human_bc_bc7_queue.sh`, informe `bc7_report.py` |
 | **0.30** | 2026-12-05 | Por qué falló BC6 (protocolo §5.38): vista previa sobreajustada (A ✅), sin contrajuego inútil en clima (B ❌) |
 | **0.29** | 2026-12-05 | Resultado de BC6, etapa 1 (protocolo §5.37): PPO no pasa la regla, DDQN no se corre |
 | **0.28** | 2026-12-05 | BC6 implementado y encolado (§14, protocolo §4.37) |

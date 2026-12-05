@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.39** |
+| **Version** | **v1.40** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -739,6 +739,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.40** | 2026-12-05 | Optional, defaults unchanged (protocol §4.39, BC7): `PREVIEW_FOE_PILOT` accepts a comma list (one foe per preview worker, round-robin) and `greedy_joint_arq3` as a preview foe. `policy_diag --save-replays` writes each game's Showdown log (jsonl, §4.38). |
 | **v1.39** | 2026-12-05 | Optional, defaults unchanged (protocol §4.37, BC6): field turns left in the snapshot and the obs (`obs_field_turns`) and foe plan block (`obs_foe_plan`, `PLAN_DIM` = 11) — §3.g. Symmetry extends to the plan block; warm start keeps the function (new columns at 0, turn columns zeroed). Preview trainer: `--init-from`, foe pilot `greedy_joint_arq4` (`PREVIEW_FOE_PILOT`), foe teams by `arq4_weights` (`PREVIEW_FOE_ARQ4_WEIGHTS=1`). |
 | **v1.38** | 2026-12-01 | Optional, defaults unchanged (protocol §4.25): `--reward-hp-self k` on the PPO / DDQN trainers sets `RL_REWARD_HP_SELF` (existing symmetric term: Candidate 2 subtracts k·W_HP per 100 % of own HP lost) before the vector env spawns, and records it in `train_meta.serie_bo3.reward_hp_self`. Foe `greedy_joint_arq4` follows `L4_VERSION` / `L4_V3_READS` (level 4 v3, greedy_joint spec 1.10). |
 | **v1.37** | 2026-11-30 | Optional, defaults unchanged (protocol §4.24): `RL_AUX_TARGETS=1` makes vector-env workers return `aux_species` (species key of each of the 6 foe obs blocks, `observation._foe_slots` order) with every obs and `aux_labels` ({species: (brought, lead)} from `GameRecord`) when a game ends; used by the auxiliary opponent-modeling head (`aux_targets.py`). Obs / Reward / Action unchanged. |
