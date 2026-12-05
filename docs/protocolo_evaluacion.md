@@ -2045,6 +2045,100 @@ pre-registro). Si nada mejora, el usuario decide.
 - Las dos partes reutilizan partidas de BC5 jugadas en otra corrida (§5.35 / §5.38). Las semillas son las mismas,
   pero §5.38 mostró que una repetición mueve la victoria por clase.
 
+### 4.40 BC8: BC6T + `pv7`, réplica concurrente y series de BC6T, fijado el 05-12-2026 antes de medir
+
+Decisión del usuario tras §5.39: seguir mejorando PPO, hacer el análisis A1–A3 y encolar Q1–Q3. Solo PPO, sin
+entrenar.
+
+**Antecedentes: análisis A1–A3** (descriptivo y post hoc, sobre datos de §5.35 / §5.38 / §5.39;
+`bc7_followup.py` → `bc7/a123.md`).
+
+- **A1. BC6T s2 no mejora porque pierde en trick room contra `htr_arq`.**
+
+  | Semilla | N2a BC5 → BC6T | N2b | B3 TR+TW | Validación final BC6T |
+  |---|---|---|---|---|
+  | s0 | 69,7 → 75,8 % (p = 0,02) | 84,9 → 86,1 % | 29,1 → 31,4 % | 0,940 |
+  | s1 | 69,4 → 76,1 % (p = 0,02) | 85,1 → 85,5 % | 26,4 → 32,4 % | 0,945 |
+  | s2 | 70,6 → 70,8 % | 86,1 → 84,5 % | 31,1 → **42,1 %** | 0,915 |
+
+  - En s2, la celda trick room contra `htr_arq` cae de 67 a 42 %, mientras contra H 2.3 sube (TR 73 → 88, TW
+    65 → 78).
+  - s2 también es la semilla que más sube el Protect con el plan activo (+11 pts) y la de validación más baja desde
+    los 250k pasos.
+  - Lectura: la mejora depende de la semilla, y la semilla mala es la que más espera con Protect. Con 60 partidas por
+    celda, una celda se mueve unos ±12 pts por ruido.
+- **A2. `pv7` cambia de formación en la mitad de las partidas de trick room, pero no evita que el rival active TR.**
+  - TR activado: H 2.3 36 → 34 %; `htr_arq` 92 → 89 %.
+  - La mejor formación depende del piloto del rival, no solo de su equipo:
+    - 1624: 89 % contra H 2.3 y 17 % contra `htr_arq`;
+    - 3524: 50 % contra H 2.3 y 61 % contra `htr_arq`.
+  - La vista previa no ve el piloto, así que mejorar contra uno puede costar contra el otro. Eso explica el −11,7
+    frente a H 2.3 y el +12,2 frente a `htr_arq` en trick room.
+- **A3. Contra `htr_arq` en trick room, el rival activa TR en el 92 % de las partidas con BC5 y con BC6T.**
+  - Ninguno de los dos lo impide. BC6T gana más con TR activo (49 → 56 %).
+  - Las derrotas tienen:
+    - más ataques tempranos al que pone TR (BC6T 1,60 frente a 0,84 en victorias);
+    - mucho menos daño a los demás (186 frente a 300);
+    - más Protect con TR activo (3,0 frente a 2,2).
+  - Contra H 2.3, TR se activa solo en el 34–38 % de las partidas, pero cuando se activa la victoria baja de ~93 a
+    ~75 %.
+  - Lectura: la mejora posible está en **jugar bajo TR** (dañar a los demás), no en impedirlo, y concentrarse en el
+    que lo pone se asocia a perder. Es asociación, no causa.
+
+**Diseño.**
+- Una sola corrida, con partidas nuevas para todos los brazos:
+  - semillas de partida s + 1000, que no se solapan con §5.35 ni §5.39 (`policy_diag` usa semilla + 300 000 +
+    índice);
+  - mismos checkpoints (s0–s2);
+  - mismo comando que N2a / N2b / N2c de §4.35;
+  - ningún brazo reutiliza partidas.
+- Brazos:
+  - **C5:** `bc_nivel2/ppo_C5_s{k}`, v2.1b;
+  - **BC5:** `bc_nivel2/ppo_BC5_s{k}`, v2.1b;
+  - **BC6T:** `bc7/ppo_BC6T_s{k}`, v2.1b;
+  - **BC6Tpv7:** BC6T con la vista previa `pv7` (`bc7/preview_ppo/best.pt`).
+- Indicadores:
+  - N2a: H 2.3 y `htr_arq`, 3 clases × 60 partidas × 3 semillas, con log, para los 4 brazos;
+  - N2b: 3 heurísticas + nivel 3, 200 partidas × 3 semillas, para los 4 brazos;
+  - N2c: series BO3, 20 por clase × 3 semillas, solo C5 y BC6T.
+
+**Reglas** (cada pregunta se juzga por separado, como en §4.39):
+
+| Id | Pregunta | Regla |
+|---|---|---|
+| **Q1** | ¿`pv7` suma sobre BC6T? (BC6T → BC6Tpv7) | N2a McNemar unilateral p < 0,05 **y** N2b cota inferior 95 % > −1,5 pts |
+| **Q2** | ¿BC6T supera a C5 con partidas nuevas? (réplica confirmatoria de lo descriptivo de §5.39) | N2a McNemar unilateral p < 0,05 **y** N2b cota > −1,5 pts |
+| **Q3** | ¿Las series no retroceden? (C5 → BC6T) | N2c cota inferior 95 % > −1,5 pts |
+| Q2b *(secundaria, no decide)* | BC6T frente a BC5 | Misma regla que Q2 |
+
+**Descriptivo:** por semilla, por rival × clase y conducta B2 / B3 (trick room + tailwind) de C5 / BC5 frente a BC6T.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-Q1 | BC6Tpv7 mejora a BC6T (Q1) | ~25 % (A2 anticipa el intercambio: gana contra `htr_arq` y pierde contra H 2.3 en trick room; además `pv7` se entrenó con BC5 de piloto) |
+| H-Q2 | BC6T supera a C5 en la réplica (Q2) | ~55 % (s2 sin efecto; la repetición mueve unos 4 pts por clase) |
+| H-Q2b | BC6T supera a BC5 en la réplica | ~45 % |
+| H-Q3 | Las series de BC6T no retroceden (Q3) | ~70 % |
+
+**Siguiente paso fijado de antemano:**
+- Si Q2 y Q3 se cumplen, BC6T pasa a ser la receta candidata del baseline 5 para PPO:
+  - el lado PPO del tablero (N2a / N2b / N2c) se calcula con BC6T;
+  - el tablero oficial no cambia hasta medir DDQN con la misma receta, que lo decide el usuario.
+- Si Q1 también se cumple, la candidata es BC6Tpv7.
+- Si Q2 no se cumple, la mejora de §5.39 se toma como ruido de corrida y decide el usuario.
+
+**Orden y costo:**
+- Pruebas → partidas intercaladas por semilla y brazo → informe `bc8_report.py`.
+- Cola `human_bc_bc8_queue.sh` (salida `~/iapsvgc_runs/bc8`, puertos 8720–8725, marca `BC8_DONE`).
+- Costo: 84 trabajos de ~5–10 min con 6 en paralelo, ~1,5–2 h.
+
+**Limitaciones:**
+- `pv7` usó BC5 s0 como piloto, no BC6T.
+- Q1, Q2 y Q3 no se corrigen por multiplicidad entre sí (preguntas distintas, como en §4.39).
+- Las partidas siguen siendo `eval` con el equipo fijo del agente (`ddqn_team.txt`).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |

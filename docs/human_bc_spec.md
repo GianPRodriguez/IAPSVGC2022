@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.32** (resultado de BC7, §5.39) |
+| **Versión** | **0.33** (BC8 pre-registrado, §4.40) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -363,10 +363,23 @@ niveles completo.
   - Los dos brazos producen la espera con Protect, así que esa conducta no explica la caída.
   - Tablero oficial: sigue 16 de 27 (BC6T sin DDQN ni N2c).
 
+## 16. BC8: BC6T + `pv7`, réplica concurrente y series (protocolo §4.40)
+
+- Antecedentes A1–A3 (`bc7_followup.py`):
+  - BC6T s2 no mejora por trick room contra `htr_arq` (67 → 42 %), con el mayor aumento de Protect;
+  - `pv7` intercambia H 2.3 por `htr_arq`, porque la mejor formación depende del piloto rival;
+  - contra `htr_arq`, TR se activa en el 92 % de las partidas, y la derrota se asocia a poco daño a los demás.
+- Sin entrenar, solo PPO. C5, BC5, BC6T y BC6Tpv7 se juegan de nuevo en una sola corrida (semillas de partida
+  s + 1000): N2a con log y N2b para los 4; N2c para C5 y BC6T.
+- Reglas: Q1 (BC6Tpv7 > BC6T), Q2 (BC6T > C5), Q3 (N2c de BC6T sin retroceso); Q2b secundaria (BC6T > BC5).
+- Cola `human_bc_bc8_queue.sh` (salida `~/iapsvgc_runs/bc8`, puertos 8720–8725, marca `BC8_DONE`), informe
+  `bc8_report.py`, prueba `tests/test_bc8.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.33** | 2026-12-05 | BC8 pre-registrado y encolable (protocolo §4.40): análisis A1–A3, Q1–Q3 sin entrenar |
 | **0.32** | 2026-12-05 | Resultado de BC7 (protocolo §5.39): `pv7` no pasa la regla P (N2b por 0,014 pts); BC6T mejora a BC5 y, en lo descriptivo, a C5; BC6P resta |
 | **0.31** | 2026-12-05 | BC7 (protocolo §4.39): vista previa `pv7` contra rivales variados y brazos BC6T / BC6P; cola `human_bc_bc7_queue.sh`, informe `bc7_report.py` |
 | **0.30** | 2026-12-05 | Por qué falló BC6 (protocolo §5.38): vista previa sobreajustada (A ✅), sin contrajuego inútil en clima (B ❌) |

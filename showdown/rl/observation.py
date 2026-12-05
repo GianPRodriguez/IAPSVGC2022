@@ -3,21 +3,24 @@
 Principio: la red recibe **toda** la información disponible al decidir, en forma
 aprendible (one-hot / magnitudes normalizadas), sin hashes ni segmentos en cero.
 
-Layout (``constants.OBS_DIM``)::
+Layout (``constants.OBS_DIM`` = 6332; valores de ``constants``, revisados el 05-12-2026)::
 
   10 bloques de Pokémon            nuestros a, b, banca0, banca1 (orden = índice de cambio)
                                    rival a, b, reserva0..3 (vistos primero, luego por especie)
-      cada bloque = OTS (464, mismo encoder que el Team Preview) + estado (40)
-  8 × 72  movimientos de nuestros activos, en el orden de ``available_moves``
+      cada bloque = OTS (464, mismo encoder que el Team Preview) + estado (58) = 522
+  8 × 81  movimientos de nuestros activos, en el orden de ``available_moves``
           (= índice de movimiento de la acción): semántica, disponibilidad, PP,
           daño esperado vs rival a / rival b / aliado, KO, efectividad
-  8 × 39  movimientos de la hoja de los activos rivales: tipo, categoría, poder,
+  8 × 43  movimientos de la hoja de los activos rivales: tipo, categoría, poder,
           prioridad, spread, utilidades clave, daño y KO sobre nuestros activos
   72      matrices nuestros(4) × rival(6): daño us→foe y foe→us (fracción del HP
           actual) y velocidad efectiva (Tailwind, Trick Room, parálisis, boosts,
           Scarf, habilidades de clima)
   48      campo: clima, terreno, Trick Room, Tailwind, pantallas (+ turnos),
           gravedad, turno, megas usadas, Pokémon vivos/vistos, HP total, cambios forzados
+
+  Opcionales, al final: memoria de serie BO3 (+69, ``MEM_DIM``; PPO v3+) y plan del rival
+  (+11, ``PLAN_DIM``; BC6 / BC6P). PPO v4 = 6401 entradas.
 
 Daño: fórmula nivel 50 con stats (exactos propios; rango medio del rival), STAB,
 tipos, inmunidades por habilidad, items, boosts, clima, terreno, pantallas y
