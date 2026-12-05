@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.29** (BC6, etapa 1: no pasa) |
+| **Versión** | **0.30** (por qué falló BC6, §5.38) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -342,11 +342,15 @@ niveles completo.
 - **Resultado (§5.37):** PPO no pasa. BC6 queda por debajo de C5 (N2a −7,1 pts; N2b cota −3,76; N2c cota −9,42), y
   DDQN no se corre. La vista previa se sobreajustó al nivel 4, y la observación + mezcla cuesta 8,4 pts en clima.
   Tablero de la etapa 1: 14 de 27; el oficial sigue en 16 de 27.
+- **Por qué (§4.38 / §5.38):** la vista previa `pv6` se sobreajustó al nivel 4 (A ✅; interacción +8,6 pts). En clima no
+  hay contrajuego inútil (B ❌), y la pérdida de la observación + mezcla se reparte entre clases. Post hoc: más Protect
+  con el plan rival activo en trick room y tailwind. Analizador `bc6_ab.py`, logs con `policy_diag --save-replays`.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.30** | 2026-12-05 | Por qué falló BC6 (protocolo §5.38): vista previa sobreajustada (A ✅), sin contrajuego inútil en clima (B ❌) |
 | **0.29** | 2026-12-05 | Resultado de BC6, etapa 1 (protocolo §5.37): PPO no pasa la regla, DDQN no se corre |
 | **0.28** | 2026-12-05 | BC6 implementado y encolado (§14, protocolo §4.37) |
 | **0.27** | 2026-12-05 | Resultado del diagnóstico (protocolo §5.36): observación (turnos del campo en 0), vista previa congelada y decisiva, PPO aprende sin transferir, DDQN no aprende; la dosis no es el problema |

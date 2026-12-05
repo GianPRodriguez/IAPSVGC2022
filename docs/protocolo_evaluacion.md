@@ -3048,6 +3048,71 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.38 Por qué falló BC6: A se confirma, B no (05-12-2026, código `df3b5ea` / `9bb3de1`)
+
+Pre-registro: §4.38. Cola `human_bc_bc6_ab_queue.sh` (worktree bc22, salida `bc6/ab`): pruebas rc = 0; 27 trabajos
+de partidas con rc = 0 (18 de B con el log de cada partida, 9 de A); informe rc = 0. Duró 32 min.
+- **Corrección declarada:** la primera pasada no encontró la hoja de ningún rival. El equipo se guarda por su clave
+  (URL de origen) y se buscaba por nombre, así que B usó solo el log.
+- Con la búsqueda corregida (`9bb3de1`), se recalculó sin partidas nuevas. El veredicto es el mismo, y B1 en clima
+  apenas cambia.
+- La primera pasada queda en `bc6/ab/ab_solo_log.*`.
+
+**A. Vista previa sobreajustada al nivel 4: se confirma.**
+
+Efecto de la vista previa = BC6 con `pv6` − BC6 con la v2.1b:
+
+| Rivales | Pares | Efecto | IC 95 % |
+|---|---|---|---|
+| No vistos (H 2.3, `htr_arq`) | 1 080 | −3,8 pts | [−7,5, −0,3] |
+| Nivel 4 (su rival de entrenamiento) | 270 | +4,8 pts | [−2,2, +11,9] |
+| Interacción (nivel 4 − no vistos) | | **+8,6 pts** | **[+5,3, +12,0]** |
+
+- **Por clase** (no vistos / nivel 4):
+  - clima −11,4 / +0,0;
+  - trick room +1,9 / +11,1;
+  - tailwind −1,9 / +3,3.
+- **Por semilla** (no vistos): s0 −3,3, s1 +0,8, s2 −8,9. La semilla 0, que fue el piloto de `pv6`, no queda mejor
+  que las otras, así que no hay señal de desajuste de piloto.
+- **Clima:**
+  - `pv6` cambia la formación en el 70 % de los pares;
+  - su formación más usada (5623, 114 de 360 partidas) gana el 32 % contra los no vistos y el 58 % contra el nivel 4;
+  - la más usada de la v2.1b (5624) gana el 48 y el 28 %.
+
+**B. Contrajuego inútil en clima: no se confirma.**
+
+BC6 con la v2.1b − BC5, partidas repetidas con log, 360 pares por clase:
+
+| Clase | Victoria | B1 ataques tempranos al que pone el plan | B2 daño a los demás por partida | B3 Protect con el plan activo |
+|---|---|---|---|---|
+| Clima | 75,0 → 70,6 % | 27,9 → 30,9 % [+0,5, +5,6] | 267,6 → 271,9 [−3,3, +12,0] | 15,0 → 15,3 % [−1,7, +2,1] |
+| Trick room | 70,0 → 65,6 % | 37,1 → 35,9 % [−4,7, +2,4] | 247,6 → 239,2 [−17,4, +0,6] | **31,0 → 39,2 % [+5,4, +11,0]** |
+| Tailwind | 69,7 → 62,5 % | 25,9 → 24,1 % [−4,4, +0,7] | **291,3 → 279,2 [−21,4, −3,6]** | **20,9 → 32,8 % [+7,2, +17,0]** |
+
+- En clima, B1 sube solo 3 pts (por debajo del mínimo de 5), y ni el daño ni el Protect cambian. **B se descarta.**
+- **La concentración en clima no se reproduce.** En las partidas repetidas (mismas semillas, mismos checkpoints), la
+  pérdida de BC6 con la v2.1b frente a BC5 se reparte entre las tres clases: clima −4,4, trick room −4,4, tailwind
+  −7,2 pts.
+  - En total es −5,4 pts; en §5.37 fue −3,8.
+  - Las diferencias por clase de §5.37 (−8,4 en clima) estaban dentro del ruido de 360 partidas por celda. La pérdida
+    general de la observación + mezcla sí se repite.
+- **Hallazgo post hoc (no pre-registrado; queda como hipótesis):**
+  - con el plan del rival activo, BC6 usa mucho más Protect en trick room (+8,2 pts) y en tailwind (+11,9 pts);
+  - en tailwind también hace 12 pts menos de daño a los demás rivales;
+  - eso parece **esperar a que se acabe el campo**, ahora que la observación trae los turnos restantes, en vez de
+    jugar contra él.
+
+**Conclusión.**
+- La caída de BC6 tiene dos partes:
+  - **(1) la vista previa:** confirmada como sobreajuste al nivel 4, que fue su único rival;
+  - **(2) la observación + mezcla:** cuesta unos 4–5 pts repartidos entre clases. No viene de perseguir al que pone el
+    clima. La conducta que se ve es más Protect y menos daño mientras el plan rival está activo, en trick room y
+    tailwind.
+- Hipótesis de §4.38:
+  - H-A ✅;
+  - H-B ❌;
+  - H-B' ❌.
+
 ### 5.37 BC6, etapa 1: solo PPO (05-12-2026, código `fa32492` / `9c0cd21`)
 
 Pre-registro: §4.37, por etapas (desvío declarado del 05-12-2026). Cola `human_bc_bc6_queue.sh` (worktrees bc20 →
@@ -3852,3 +3917,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Resultado de BC6, etapa 1 (§5.37). PPO no pasa la regla: BC6 queda por debajo de C5 en N2a (−7,1 pts, p = 0,9999), N2b (cota −3,76) y N2c (cota −9,42). DDQN no se corre. Los dos cortes restan unos 4 pts cada uno: la vista previa se sobreajustó al nivel 4, y la observación + mezcla cuesta 8,4 pts en clima. D6 confirma que la observación llega bien y D2 muestra contrajuego, pero BC6 gana menos con el plan rival activo. Tablero de la etapa 1: 14 de 27; el oficial sigue en 16 de 27 (§5.35). Ajuste cosmético en `level2_diag` (D6 ya no lista los turnos como señal faltante cuando solo falla terreno). |
 | 2026-12-05 | Pre-registro de §4.38 (decisión del usuario): confirmar o descartar las hipótesis A (la vista previa de BC6 se sobreajustó al nivel 4) y B (en clima, el contrajuego de BC6 es inútil y le quita daño). Sin entrenar: se repite N2a de BC5 y BC6v21 guardando logs, y se juegan partidas de BC6v21 contra el nivel 4. Reglas B1/B2/B3 y A (efecto contra no vistos < 0 e interacción > 0), con IC por bootstrap. |
 | 2026-12-05 | §4.38 implementado y encolado: `policy_diag --save-replays` (log de Showdown por partida, jsonl), `bc6_ab.py` (A y B), cola `human_bc_bc6_ab_queue.sh` (salida `bc6/ab`). Detalles operativos sin cambiar criterios: las partidas nuevas repiten exactamente los comandos de §5.35 / §5.37 (con `--context`; las de A con los dos rivales de las descriptivas, para conservar el pareo, y se analiza solo el nivel 4); el daño se cuenta desde las líneas `-damage` sin `[from]` que siguen a una acción nuestra; los apodos se resuelven con las líneas `switch`. |
+| 2026-12-05 | Resultados de §4.38 (§5.38). A se confirma: la vista previa `pv6` resta 3,8 pts contra los no vistos y suma 4,8 contra el nivel 4 (interacción +8,6, IC [+5,3, +12,0]). B no se confirma: en clima, BC6 no persigue más al que pone el clima (B1 +3 pts) ni pierde daño. La concentración en clima de §5.37 no se reproduce: en las partidas repetidas la pérdida se reparte entre clases. Post hoc: más Protect con el plan rival activo en trick room / tailwind. Corrección declarada: la hoja del rival se buscaba por nombre y se guarda por URL (`9bb3de1`); se recalculó sin partidas nuevas y el veredicto es el mismo. |
