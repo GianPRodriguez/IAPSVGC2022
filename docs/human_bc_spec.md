@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.28** (BC6 implementado y encolado) |
+| **Versión** | **0.29** (BC6, etapa 1: no pasa) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -338,11 +338,16 @@ niveles completo.
 - Cola `human_bc_bc6_queue.sh` (salida `~/iapsvgc_runs/bc6`, reanudable, marca `BC6_DONE`): reutiliza C5 / BC5 de
   `bc_nivel2` con enlaces; informes con `L2_ARMS` (principal C5,BC6; cortes BC6v21,BC6 y BC5,BC6v21);
   `level2_diag` para D2 / D5 / D6 de BC6; tablero en `bc6/tablero` (`closure_report --out`), sin tocar el de §5.35.
+- Por etapas (desvío declarado): primero solo PPO; DDQN solo si PPO cumple N2a y N2b.
+- **Resultado (§5.37):** PPO no pasa. BC6 queda por debajo de C5 (N2a −7,1 pts; N2b cota −3,76; N2c cota −9,42), y
+  DDQN no se corre. La vista previa se sobreajustó al nivel 4, y la observación + mezcla cuesta 8,4 pts en clima.
+  Tablero de la etapa 1: 14 de 27; el oficial sigue en 16 de 27.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.29** | 2026-12-05 | Resultado de BC6, etapa 1 (protocolo §5.37): PPO no pasa la regla, DDQN no se corre |
 | **0.28** | 2026-12-05 | BC6 implementado y encolado (§14, protocolo §4.37) |
 | **0.27** | 2026-12-05 | Resultado del diagnóstico (protocolo §5.36): observación (turnos del campo en 0), vista previa congelada y decisiva, PPO aprende sin transferir, DDQN no aprende; la dosis no es el problema |
 | **0.26** | 2026-12-05 | Diagnóstico del nivel 2 (§13, protocolo §4.36): `level2_diag.py`, `obs_check.py`, `policy_diag --obs-check`, cola `human_bc_level2_diag_queue.sh` |

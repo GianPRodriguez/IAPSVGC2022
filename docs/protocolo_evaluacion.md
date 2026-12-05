@@ -2993,6 +2993,74 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.37 BC6, etapa 1: solo PPO (05-12-2026, código `fa32492` / `9c0cd21`)
+
+Pre-registro: §4.37, por etapas (desvío declarado del 05-12-2026). Cola `human_bc_bc6_queue.sh` (worktrees bc20 →
+bc21, salida `bc6`): pruebas y humos rc = 0; 3 entrenamientos PPO BC6 (~55 min cada uno); vista previa `pv6_ppo`
+(100 actualizaciones); 39 evaluaciones con rc = 0; informes rc = 0. Terminó el 05-12 a las 05:54. Copias de la etapa
+1 en `bc6/etapa1_*`.
+
+**Regla de la etapa 1: no pasa.** PPO no cumple N2a ni N2b. **DDQN no se corre** y sus indicadores quedan como en
+§5.35.
+
+| Indicador | Pares | C5 | BC6 | Diferencia | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| N2a, rivales no vistos | 1 080 | 69,4 % | 62,3 % | −7,1 pts | McNemar b/c = 258/181, p = 0,9999 | ❌ |
+| N2b, sin retroceso | 2 400 | 84,5 % | 82,3 % | −2,2 pts | cota 95 % −3,76 | ❌ |
+| N2c, series BO3 | 360 | 69,2 % | 65,0 % | −4,2 pts | cota 95 % −9,42 | ❌ |
+
+- **BC6 es peor que C5**, no solo "no mejor". El IC 95 % de N2a es [−10,9, −3,4] pts.
+- **Tablero de la etapa 1:** 14 de 27 (`bc6/etapa1_tablero`). PPO pierde N2b y N2c, que cumplía en §5.35. El tablero
+  oficial sigue siendo el de §5.35 (16 de 27).
+
+**Por clase y por brazo** (N2a de PPO, % de victorias, 360 partidas por celda; `BC6v21` = BC6 con la vista previa
+v2.1b):
+
+| Clase | C5 | BC5 | BC6v21 | BC6 | Abridor más usado por BC6 (victoria) |
+|---|---|---|---|---|---|
+| Clima | 77,5 | 75,6 | 67,2 | **55,8** | 56 en el 31 % (32 %) |
+| Trick room | 65,6 | 68,6 | 64,4 | 66,4 | 35 en el 40 % (71 %) |
+| Tailwind | 65,3 | 65,6 | 66,7 | 64,7 | 35 en el 41 % (71 %) |
+
+Por rival, en trick room la vista previa nueva sube contra `htr_arq` (46,7 → 66,1 %) y baja contra H 2.3 (82,2 → 66,7
+%).
+
+**Cortes descriptivos** (N2a, 1 080 pares cada uno):
+
+| Corte | Comparación | Diferencia | b / c |
+|---|---|---|---|
+| Vista previa | BC6 con `pv6` frente a BC6 con v2.1b | −3,8 pts | 219 / 178 |
+| Observación + mezcla | BC6 con v2.1b frente a BC5 | −3,8 pts | 192 / 151 |
+
+- **Las dos intervenciones restan**, cada una unos 4 pts, y la caída se concentra en clima.
+- **Vista previa:** en su entrenamiento subió de 82 a 96 % contra el nivel 4 con su piloto (+14 pts). En la evaluación
+  BC6 gana +3,0 pts contra el nivel 4 (descriptivo), pero pierde contra los rivales no vistos. Se sobreajustó al nivel
+  4, que fue su único rival.
+- **Observación + mezcla:** con la misma vista previa, BC6 pierde 8,4 pts en clima frente a BC5. En trick room y
+  tailwind queda igual. La observación nueva no ayudó, y en clima perjudicó.
+
+**Recheck de diagnósticos:**
+
+| Punto | Resultado |
+|---|---|
+| D6, qué ve el agente (PPO s0, 271 decisiones) | Turnos llenos con el efecto activo al 100 % (trick room, los dos tailwind, clima); terreno 89 % (objetos que alargan, limitación declarada). Bloque del rival coherente con la clase del equipo al 100 %. La intervención 1 hace lo que dice. |
+| D2, contrajuego (BC6 − C5) | Hay contrajuego: el rival activa su plan menos (−4,7 pts, IC [−7,1, −2,3]) y BC6 apunta más a quien pone trick room en el turno 1 (+0,21, IC [+0,10, +0,39]). Pero con el plan activo BC6 gana el 53,7 % frente al 67,7 % de C5. Sin el plan activo, igual (71,9 frente a 71,8 %). |
+| D3, vista previa | BC6 y C5 coinciden en la formación en el 28,9 % de los pares: la vista previa nueva sí cambió. |
+| D5, curva contra `k_tr_arq` | BC6 final 74,8 %, igual que C5 final; los dos parten de 76,3 %. Sigue sin aprender del compañero. |
+
+**Conclusión.**
+- BC6, tal como se pre-registró, **no sirve**: PPO empeora contra los arquetipos no vistos y en lo general.
+- La observación llega bien (D6), y aparece contrajuego (D2). Pero el agente juega peor cuando el plan rival está
+  activo, sobre todo en clima.
+- La vista previa entrenada solo contra el nivel 4 se sobreajusta a él.
+- Hipótesis de §4.37:
+  - H-O1 ❌ (N2a PPO);
+  - H-O2 sin probar (DDQN no corrió);
+  - H-O3 ❌ en PPO;
+  - H-O4 ❌ (la vista previa nueva resta 3,8 pts);
+  - H-O5 ✅ (hay contrajuego en PPO).
+- El baseline 5 sigue sin cerrarse. El próximo paso lo decide el usuario.
+
 ### 5.36 Diagnóstico del nivel 2 (05-12-2026, código `f25dba3`)
 
 Pre-registro: §4.36. Cola `human_bc_level2_diag_queue.sh` (worktree bc19): pruebas rc = 0; 183 trabajos de partidas
@@ -3726,3 +3794,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | BC6 pre-registrado (§4.37, decisión del usuario: intervenciones 1 y 2 juntas). Turnos del campo en campos nuevos del snapshot y bloque de plan del rival (11 rasgos), los dos por configuración del checkpoint; arranque con pesos nuevos en 0. Vista previa por familia con su propio combate como piloto, contra el nivel 4 con equipos de arquetipo, desde la v2.1b. BC6 = receta de BC5 + las dos intervenciones, frente a C5 reutilizado; N2a / N2b / N2c como §4.35; cortes descriptivos para atribuir. |
 | 2026-12-05 | §4.37 implementado y encolado (`human_bc_bc6_queue.sh`, salida `bc6`). Detalles operativos sin cambiar criterios: los turnos restantes salen del turno de inicio que guarda poke-env; el bloque del rival usa la hoja abierta (la clase puede cambiar al revelarse más); el humo cubre PPO, DDQN, la vista previa y la evaluación con `--obs-check`; las partidas de C5 / BC5 de §5.35 se reutilizan por enlace (mismos índices pareados); el corte de vista previa usa `BC6v21` (BC6 con la v2.1b) en N2a; D5 de BC6 se juega con la v2.1b, como el inicio y C5; D6 se repite en las dos familias (s0, 10 partidas por clase) y agrega la coincidencia de la clase del bloque con la clase del equipo rival; el tablero de BC6 se escribe en `bc6/tablero` y el de §5.35 queda igual. |
 | 2026-12-05 | **Desvío declarado de §4.37 (decisión del usuario, para ahorrar cómputo): BC6 por etapas.** Fijado antes de ver resultados. Etapa 1: solo PPO (3 entrenamientos, `pv6_ppo`, evaluación y cortes de PPO). Regla para pasar a DDQN: N2a de PPO confirmado (BC6 > C5, McNemar unilateral p < 0,05) **y** N2b de PPO no inferior (cota del 95 % > −1,5 pts). Si cumple, la cola corre DDQN con la misma receta y criterios (etapa 2). Si no, DDQN no se corre y sus indicadores quedan como en §5.35. Cada familia se prueba una vez con su α, así que el escalonamiento no infla el error. Costos: el tablero no puede cerrarse en la etapa 1, y no se observaría el caso «BC6 sirve a DDQN pero no a PPO». La etapa 1 se guarda en `bc6/etapa1_*`. Cola `FAMS` (por defecto `ppo`). |
+| 2026-12-05 | Resultado de BC6, etapa 1 (§5.37). PPO no pasa la regla: BC6 queda por debajo de C5 en N2a (−7,1 pts, p = 0,9999), N2b (cota −3,76) y N2c (cota −9,42). DDQN no se corre. Los dos cortes restan unos 4 pts cada uno: la vista previa se sobreajustó al nivel 4, y la observación + mezcla cuesta 8,4 pts en clima. D6 confirma que la observación llega bien y D2 muestra contrajuego, pero BC6 gana menos con el plan rival activo. Tablero de la etapa 1: 14 de 27; el oficial sigue en 16 de 27 (§5.35). Ajuste cosmético en `level2_diag` (D6 ya no lista los turnos como señal faltante cuando solo falla terreno). |

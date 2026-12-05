@@ -406,7 +406,7 @@ def obs_checks(root: Path) -> dict:
                'quién del rival activa el plan y si ya lo intentó (el BC lo recibe explícito)']
     if 'plan_rival_clase' in s['coincidencia']:  # §4.37: la obs trae el bloque de plan del rival
         missing = []
-    if any(k.startswith('turnos_') and not v for k, v in s['cumple'].items()):
+    if any(k.startswith('turnos_') and k != 'turnos_terreno' and not v for k, v in s['cumple'].items()):
         missing.insert(0, 'turnos restantes de trick room / clima / tailwind (la obs los define pero llegan en 0)')
     return {'archivos': len(files), **s, 'fallan': fails, 'senales_faltantes': missing,
             'falta_observacion': bool(fails)}
