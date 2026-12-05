@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import os
+
 import numpy as np
 
 from showdown.rl.team_preview_action import (
@@ -132,6 +134,14 @@ class TeamPreviewEnv:
 
         teams = self._metavgc_teams()
         i, j = (int(x) for x in self._rng.choice(len(teams), size=2, replace=False))
+        if os.environ.get('PREVIEW_FOE_ARQ4_WEIGHTS', '').strip().lower() in ('1', 'true', 'yes', 'on'):
+            # §4.37 (BC6): equipo rival sobremuestreado por arquetipo, como el rival de nivel 4 del entrenamiento.
+            from showdown.rl.foe_pool import arq4_weights
+            if getattr(self, '_arq4_w', None) is None or len(self._arq4_w) != len(teams):
+                self._arq4_w = np.asarray(arq4_weights(teams), dtype=np.float64)
+            w = self._arq4_w.copy()
+            w[i] = 0.0
+            j = int(self._rng.choice(len(teams), p=w / w.sum()))
         ours, foes = teams[i], teams[j]
         own = _fixed_own_team()
         if own is not None:

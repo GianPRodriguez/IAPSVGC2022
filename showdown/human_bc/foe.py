@@ -530,7 +530,9 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             from showdown.rl.pe_adapter import player_stat_beliefs, snapshot_from_battle
             snap = snapshot_from_battle(battle, stat_beliefs=player_stat_beliefs(self))
             obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
-                                        memory=bool(getattr(self.agent.cfg, 'series_memory', False)))
+                                        memory=bool(getattr(self.agent.cfg, 'series_memory', False)),
+                                        field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
+                                        foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)))
             return with_plan(obs, battle, self.agent.cfg)
 
         def _act(self, obs, m1, m2_fn):

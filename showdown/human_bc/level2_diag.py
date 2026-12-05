@@ -19,7 +19,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from showdown.human_bc.level2_report import FAMS, SEEDS, UNSEEN, _load, games, mcnemar_better, pairs, paired_lower
+from showdown.human_bc.level2_report import FAMS, SEEDS, UNSEEN, _load, arms, games, mcnemar_better, pairs, paired_lower
 
 CLASSES = ('clima', 'trick_room', 'tailwind')
 ACT_KEY = {'clima': 'clima_activado', 'trick_room': 'trick_room_activado', 'tailwind': 'tailwind_activado'}
@@ -134,7 +134,7 @@ def dose(root: Path, mix: Dict[str, Dict[str, float]], act: Dict[str, Dict[str, 
     res: dict = {}
     for fam, _name in FAMS:
         res[fam] = {}
-        for arm in ('C5', 'BC5'):
+        for arm in arms():
             acc = {cls: [0.0, 0.0] for cls in CLASSES}
             tot = 0
             n_runs = 0
@@ -158,7 +158,7 @@ def dose(root: Path, mix: Dict[str, Dict[str, float]], act: Dict[str, Dict[str, 
                         acc[cls][1] += hi
             res[fam][arm] = {'corridas': n_runs, 'episodios': tot / max(1, n_runs),
                              'activas': {c: [v / max(1, n_runs) for v in acc[c]] for c in CLASSES}}
-        c5, b5 = res[fam].get('C5'), res[fam].get('BC5')
+        c5, b5 = (res[fam].get(x) for x in arms())
         if c5 and b5 and c5['corridas'] and b5['corridas']:
             inc = {}
             for cls in CLASSES:
@@ -193,8 +193,9 @@ def _ctx_units(diag: Path, prefix: str, fam: str) -> List[Tuple[dict, dict]]:
     out = []
     for s in SEEDS:
         for c in CLASSES:
-            a = (_load(diag / f'{prefix}_{fam}_C5_s{s}_{c}.json') or {}).get('contexto')
-            b = (_load(diag / f'{prefix}_{fam}_BC5_s{s}_{c}.json') or {}).get('contexto')
+            ca, cb = arms()
+            a = (_load(diag / f'{prefix}_{fam}_{ca}_s{s}_{c}.json') or {}).get('contexto')
+            b = (_load(diag / f'{prefix}_{fam}_{cb}_s{s}_{c}.json') or {}).get('contexto')
             if a and b:
                 out.append((a, b))
     return out
@@ -226,7 +227,7 @@ def boot_diff(units, ctx: str, num: str, den: str, seed: int = 0) -> dict:
 
 def win_by_activation(diag: Path, fam: str, prefix: str = 'n2a') -> Dict[str, Dict[str, List[int]]]:
     out: Dict[str, Dict[str, List[int]]] = {}
-    for arm in ('C5', 'BC5'):
+    for arm in arms():
         acc = {'con_plan': [0, 0], 'sin_plan': [0, 0]}
         for f in diag.glob(f'{prefix}_{fam}_{arm}_s*_*.json'):
             for g in (_load(f) or {}).get('partidas') or []:
@@ -273,10 +274,11 @@ def preview(diag: Path) -> dict:
     for fam, _ in FAMS:
         for s in SEEDS:
             for c in CLASSES:
+                ca, cb = arms()
                 a = {(g.get('rival'), g.get('g')): g.get('formacion')
-                     for g in (_load(diag / f'n2a_{fam}_C5_s{s}_{c}.json') or {}).get('partidas') or []}
+                     for g in (_load(diag / f'n2a_{fam}_{ca}_s{s}_{c}.json') or {}).get('partidas') or []}
                 b = {(g.get('rival'), g.get('g')): g.get('formacion')
-                     for g in (_load(diag / f'n2a_{fam}_BC5_s{s}_{c}.json') or {}).get('partidas') or []}
+                     for g in (_load(diag / f'n2a_{fam}_{cb}_s{s}_{c}.json') or {}).get('partidas') or []}
                 for k in set(a) & set(b):
                     if a[k] and b[k]:
                         tot += 1
@@ -338,7 +340,7 @@ def curve(root: Path) -> dict:
     res: dict = {}
     for fam, _ in FAMS:
         r: dict = {'por_paso': {}}
-        for arm in ('C5', 'BC5'):
+        for arm in arms():
             r['por_paso'][arm] = {}
             for ck in CURVE_CKPTS:
                 tag = 'ini' if ck == 'ini' else f'{arm}_{ck}'
@@ -351,9 +353,10 @@ def curve(root: Path) -> dict:
                 a, b = _curve_games(cdir, fam, tag_a, s), _curve_games(cdir, fam, tag_b, s)
                 out += [(a[k], b[k]) for k in sorted(set(a) & set(b))]
             return out
-        r['ganancia'] = {arm: paired_ci(pr('ini', f'{arm}_final')) for arm in ('C5', 'BC5')}
-        r['dif_ganancias'] = paired_ci(pr('C5_final', 'BC5_final'))  # el inicio es común a los dos brazos
-        ini = r['por_paso']['C5']['ini']['wr']
+        ca, cb = arms()
+        r['ganancia'] = {arm: paired_ci(pr('ini', f'{arm}_final')) for arm in (ca, cb)}
+        r['dif_ganancias'] = paired_ci(pr(f'{ca}_final', f'{cb}_final'))  # el inicio es común a los dos brazos
+        ini = r['por_paso'][ca]['ini']['wr']
         r['compañero_facil'] = bool(ini == ini and ini >= 100 * EASY)
         r['no_aprende'] = bool(r['dif_ganancias']['n'] and not r['dif_ganancias']['lo'] > 0)
         res[fam] = r
@@ -401,6 +404,8 @@ def obs_checks(root: Path) -> dict:
     # Señales del bloque de plan del BC que la obs de PPO / DDQN no trae (juicio declarado, §4.36 D6).
     missing = ['clase de plan del equipo rival y su encaje (lo infiere desde la hoja abierta)',
                'quién del rival activa el plan y si ya lo intentó (el BC lo recibe explícito)']
+    if 'plan_rival_clase' in s['coincidencia']:  # §4.37: la obs trae el bloque de plan del rival
+        missing = []
     if any(k.startswith('turnos_') and not v for k, v in s['cumple'].items()):
         missing.insert(0, 'turnos restantes de trick room / clima / tailwind (la obs los define pero llegan en 0)')
     return {'archivos': len(files), **s, 'fallan': fails, 'senales_faltantes': missing,
@@ -442,7 +447,8 @@ def build(root: Path) -> Tuple[str, dict]:
            'D6': obs_checks(root), 'D7': power(root)}
     f1 = lambda v: '—' if v is None or v != v else f'{v:.1f}'  # noqa: E731
     pc = lambda v: '—' if v is None or v != v else f'{100 * v:.1f} %'  # noqa: E731
-    L = ['# Diagnóstico del nivel 2 (protocolo §4.36)', '']
+    A, B = arms()
+    L = [f'# Diagnóstico del nivel 2 (protocolo §4.36): {B} frente a {A}', '']
     # D1
     L += ['## D1. Dosis efectiva de arquetipos en el entrenamiento', '',
           '| Rival | clima | trick room | tailwind |', '|---|---|---|---|']
@@ -454,7 +460,7 @@ def build(root: Path) -> Tuple[str, dict]:
     L += ['', '| Familia | Brazo | Episodios por corrida | Partidas con el plan activo: clima | trick room | tailwind |',
           '|---|---|---|---|---|---|']
     for fam, name in FAMS:
-        for arm in ('C5', 'BC5'):
+        for arm in arms():
             d = res['D1']['dosis'][fam].get(arm) or {}
             if not d.get('corridas'):
                 continue
@@ -464,7 +470,7 @@ def build(root: Path) -> Tuple[str, dict]:
         dd = res['D1']['dosis'][fam]
         if 'incremento_relativo' in dd:
             inc = dd['incremento_relativo']
-            L.append(f"| {name} | incremento BC5 | {pc(dd['incremento_sobre_episodios'][0])}–"
+            L.append(f"| {name} | incremento {B} | {pc(dd['incremento_sobre_episodios'][0])}–"
                      f"{pc(dd['incremento_sobre_episodios'][1])} de los episodios | "
                      + ' | '.join(f'{pc(inc[c][1])}–{pc(inc[c][0])}' for c in CLASSES) + ' |')
     L += ['', 'Cota baja: el nivel 3 nunca activa planes; cota alta: los activa como el nivel 4 (sin medición propia).',
@@ -472,8 +478,8 @@ def build(root: Path) -> Tuple[str, dict]:
               f"{name} {'sí' if res['D1']['dosis'][fam].get('insuficiente') else 'no' if res['D1']['dosis'][fam].get('insuficiente') is False else 'indeterminado'}"
               for fam, name in FAMS), '']
     # D2
-    L += ['## D2. Contrajuego (BC5 − C5, partidas N2a)', '',
-          '| Familia | Métrica | C5 | BC5 | Diferencia | IC 95 % |', '|---|---|---|---|---|---|']
+    L += [f'## D2. Contrajuego ({B} − {A}, partidas N2a)', '',
+          f'| Familia | Métrica | {A} | {B} | Diferencia | IC 95 % |', '|---|---|---|---|---|---|']
     for fam, name in FAMS:
         r = res['D2'][fam]
         a = r['D2a']
@@ -498,7 +504,7 @@ def build(root: Path) -> Tuple[str, dict]:
     # D3
     d3 = res['D3']
     L += ['## D3. Vista previa frente a combate', '',
-          f"- D3a: misma formación en {f1(d3['D3a']['misma_formacion'])} % de {d3['D3a']['pares']} pares C5 / BC5.",
+          f"- D3a: misma formación en {f1(d3['D3a']['misma_formacion'])} % de {d3['D3a']['pares']} pares {A} / {B}.",
           f"- D3b: abridores distintos por clase {d3['D3b']['distintos']}; χ² clase × abridores p = "
           f"{d3['D3b']['p']:.4f}; información mutua {d3['D3b']['info_mutua_bits']:.3f} bits.",
           f"- Abridores más usados: {d3['D3b']['abridores']}", '',
@@ -514,17 +520,17 @@ def build(root: Path) -> Tuple[str, dict]:
     L += ['## D5. Curva contra el compañero (`k_tr_arq`, 30 partidas × 3 clases × 3 semillas)', '',
           '| Familia | Brazo | ' + ' | '.join(CURVE_CKPTS) + ' |', '|---|---|' + '---|' * len(CURVE_CKPTS)]
     for fam, name in FAMS:
-        for arm in ('C5', 'BC5'):
+        for arm in arms():
             row = res['D5'][fam]['por_paso'][arm]
             L.append(f'| {name} | {arm} | ' + ' | '.join(
                 f"{f1(row[c]['wr'])} %" if row[c]['n'] else '—' for c in CURVE_CKPTS) + ' |')
-    L += ['', '| Familia | Ganancia C5 | Ganancia BC5 | BC5 − C5 (IC 95 %) | Compañero fácil | No aprende |',
+    L += ['', f'| Familia | Ganancia {A} | Ganancia {B} | {B} − {A} (IC 95 %) | Compañero fácil | No aprende |',
           '|---|---|---|---|---|---|']
     for fam, name in FAMS:
         r = res['D5'][fam]
         g = r['ganancia']
         dg = r['dif_ganancias']
-        L.append(f"| {name} | {f1(g['C5']['diff'])} pts | {f1(g['BC5']['diff'])} pts | {f1(dg['diff'])} "
+        L.append(f"| {name} | {f1(g[A]['diff'])} pts | {f1(g[B]['diff'])} pts | {f1(dg['diff'])} "
                  f"[{f1(dg['lo'])}, {f1(dg['hi'])}] | {'sí' if r['compañero_facil'] else 'no'} | "
                  f"{'sí' if r['no_aprende'] else 'no'} |")
     lg = res['D5_logs']

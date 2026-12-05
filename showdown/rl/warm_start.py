@@ -48,3 +48,44 @@ def expand_state_dict(src: Dict, dst: Dict, *, first_layers: Sequence[str],
     if fresh:
         info['nuevas'] = fresh
     return out, info
+
+
+# Índices de los contadores de turnos en el bloque de campo (observation._field_block): clima, terreno, trick room,
+# tailwind propio y rival.
+FIELD_TURN_IDX = (5, 11, 13, 15, 17)
+
+
+def field_turn_columns(encoder) -> list:
+    """Columnas de la primera capa del torso que reciben los contadores de turnos (segmento crudo del codificador)."""
+    from showdown.rl.observation import obs_layout
+    f0 = obs_layout()['field'][0]
+    raw = list(getattr(encoder, 'raw', ()) or ())
+    if not raw:  # codificador plano: la entrada es la obs tal cual
+        return [f0 + k for k in FIELD_TURN_IDX]
+    groups_out = int(encoder.out_dim) - sum(b - a for a, b in raw)
+    cols, acc = [], groups_out
+    for a, b in raw:
+        for k in FIELD_TURN_IDX:
+            if a <= f0 + k < b:
+                cols.append(acc + (f0 + k - a))
+        acc += b - a
+    return cols
+
+
+def zero_field_turn_columns(agent) -> int:
+    """Pone en 0 las columnas de turnos de la primera capa (PPO ``fc1``; DDQN ``net.0``, online y objetivo)."""
+    import torch
+    nets = []
+    if getattr(agent, 'net', None) is not None:
+        nets.append((agent.net, agent.net.fc1))
+    for name in ('online', 'target'):
+        n = getattr(agent, name, None)
+        if n is not None:
+            nets.append((n, n.net[0]))
+    total = 0
+    with torch.no_grad():
+        for net, layer in nets:
+            cols = field_turn_columns(net.encoder)
+            layer.weight[:, cols] = 0.0
+            total += len(cols)
+    return total

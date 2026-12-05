@@ -132,6 +132,15 @@ class FieldSnapshot:
     opp_lightscreen: bool = False
     opp_auroraveil: bool = False
     gravity: bool = False
+    # §4.37 (BC6): turnos restantes calculados en vivo desde el turno de inicio (``field_from_pe``). Los campos
+    # ``*_turns`` de arriba no se tocan (los usa MCTS); la obs usa estos solo con ``obs_field_turns``.
+    weather_left: float = 0.0
+    terrain_left: float = 0.0
+    trick_room_left: float = 0.0
+    our_tailwind_left: float = 0.0
+    opp_tailwind_left: float = 0.0
+    # §4.37: eventos del rival en la partida ('move:<id>', 'field:<id>', 'weather:<id>', 'tailwind', 'terrain:<id>').
+    foe_plan_events: Tuple[str, ...] = ()
 
 
 @dataclass

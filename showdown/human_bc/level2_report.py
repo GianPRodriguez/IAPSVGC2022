@@ -20,6 +20,13 @@ from typing import Dict, List, Optional, Tuple
 
 FAMS = (('ppo', 'PPO'), ('ddqn', 'DDQN'))
 ARMS = ('C5', 'BC5')
+
+
+def arms() -> tuple:
+    """Brazos a comparar (control, tratamiento); ``L2_ARMS='C5,BC6'`` para BC6 (§4.37) o los cortes descriptivos."""
+    import os
+    raw = [x.strip() for x in os.environ.get('L2_ARMS', '').split(',') if x.strip()]
+    return tuple(raw) if len(raw) == 2 else ARMS
 SEEDS = (0, 1, 2)
 CLASSES = ('clima', 'trick_room', 'tailwind')
 UNSEEN = ('mcts_h', 'human_bc')
@@ -73,8 +80,9 @@ def pairs(diag: Path, prefix: str, fam: str, classes, reader, foes=None) -> List
     for s in SEEDS:
         for c in classes:
             suf = f'_{c}' if c else ''
-            a = reader(_load(diag / f'{prefix}_{fam}_C5_s{s}{suf}.json'))
-            b = reader(_load(diag / f'{prefix}_{fam}_BC5_s{s}{suf}.json'))
+            ca, cb = arms()
+            a = reader(_load(diag / f'{prefix}_{fam}_{ca}_s{s}{suf}.json'))
+            b = reader(_load(diag / f'{prefix}_{fam}_{cb}_s{s}{suf}.json'))
             out += [(a[k], b[k]) for k in sorted(set(a) & set(b), key=str) if foes is None or k[0] in foes]
     return out
 
@@ -106,10 +114,11 @@ def _rate(xs) -> float:
 def build(root: Path) -> Tuple[str, dict]:
     diag = root / 'diag'
     res: dict = {'indicadores': [], 'familias': {}}
-    L = ['# Nivel 2 del baseline 5: híbrido `k_tr_arq` en la mezcla (protocolo §4.35)', '',
+    A, B = arms()
+    L = [f'# Nivel 2 del baseline 5: {B} frente a {A} (protocolo §4.35 / §4.37)', '',
          'BC5 = receta oficial + el híbrido en el 25 % de los pasos; C5 = la misma receta sin él (+1M pasos desde PPO v4 '
          '/ DDQN v3, s0–s2). Evaluación en `eval`, pares por semilla, clase, rival e índice.', '',
-         '| Indicador | Familia | Pares | C5 | BC5 | Diferencia | Prueba | Cumple |', '|---|---|---|---|---|---|---|---|']
+         f'| Indicador | Familia | Pares | {A} | {B} | Diferencia | Prueba | Cumple |', '|---|---|---|---|---|---|---|---|']
     f1 = lambda v: '—' if v != v else f'{v:.1f} %'  # noqa: E731
     for fam, name in FAMS:
         fr: dict = {}
@@ -139,12 +148,12 @@ def build(root: Path) -> Tuple[str, dict]:
                  f"{f1(c.get('wr_bc5', float('nan')))} | {c['diff']:+.1f} pts | cota 95 % {c['cota']:+.2f} > −1,5 | "
                  f"{mk(ok_c, c['pares'])} |")
         for key, r, ok, val in (
-                ('N2a', a, ok_a, f"BC5 {f1(a['wr_bc5'])} frente a C5 {f1(a['wr_c5'])} (p = {a['p']:.4f})"),
+                ('N2a', a, ok_a, f"{B} {f1(a['wr_bc5'])} frente a {A} {f1(a['wr_c5'])} (p = {a['p']:.4f})"),
                 ('N2b', b, ok_b, f"diferencia {b['diff']:+.1f} pts, cota {b['cota']:+.2f}"),
                 ('N2c', c, ok_c, f"diferencia {c['diff']:+.1f} pts, cota {c['cota']:+.2f}")):
             if r['pares']:
                 res['indicadores'].append({'indicador': IND[(key, fam)], 'valor': val, 'cumple': bool(ok)})
-    L += ['', '## Detalle de N2a', '', '| Familia | Corte | Pares | C5 | BC5 | b / c | p |', '|---|---|---|---|---|---|---|']
+    L += ['', '## Detalle de N2a', '', f'| Familia | Corte | Pares | {A} | {B} | b / c | p |', '|---|---|---|---|---|---|---|']
     for fam, name in FAMS:
         fr = res['familias'][fam]
         for lab, r in [(f'rival {k}', v) for k, v in fr['N2a_por_rival'].items()] + \
@@ -152,7 +161,7 @@ def build(root: Path) -> Tuple[str, dict]:
             L.append(f"| {name} | {lab} | {r['pares']} | {f1(r['wr_c5'])} | {f1(r['wr_bc5'])} | {r['b']} / {r['c']} | "
                      f"{r['p']:.4f} |")
     L += ['', '## Descriptivo: contra el nivel 4 y el propio `k_tr_arq` (no cuenta)', '',
-          '| Familia | Rival | Pares | C5 | BC5 | Diferencia |', '|---|---|---|---|---|---|']
+          f'| Familia | Rival | Pares | {A} | {B} | Diferencia |', '|---|---|---|---|---|---|']
     for fam, name in FAMS:
         for foe, r in res['familias'][fam]['descriptivo'].items():
             lab = 'nivel 4' if foe == 'greedy_joint_arq4' else '`k_tr_arq`'

@@ -34,13 +34,13 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 | [`team_preview_qd_pga_spec`](team_preview_qd_pga_spec.md) | Solo preview | Sí (archive) | Preview de QD-PPO / QD-PGA / QD-PPGA |
 | [`ddqn_spec`](ddqn_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; DDQN v3 (1.30, entrenado contra el nivel 4) con memoria de serie BO3 |
 | [`ppo_spec`](ppo_spec.md) | Solo turnos (MDP) | Sí | Combate + preview PPO; PPO v4 (1.23: memoria de serie + tarea auxiliar de modelado del rival) |
-| [`human_bc_spec`](human_bc_spec.md) | Preview + turnos | Sí (supervisado, BC) | Baseline 5: imitador humano con repeticiones de Showdown; rival de entrenamiento y de evaluación (`human_bc`) (v0.26: ningún BC puro pasa la B; híbrido `k_tr_arq` 14 de 27 (§5.34); nivel 2 sin mejora contra arquetipos, tablero 16 de 27 (§5.35); diagnóstico: observación y vista previa como causas principales (§5.36)) |
+| [`human_bc_spec`](human_bc_spec.md) | Preview + turnos | Sí (supervisado, BC) | Baseline 5: imitador humano con repeticiones de Showdown; rival de entrenamiento y de evaluación (`human_bc`) (v0.26: ningún BC puro pasa la B; híbrido `k_tr_arq` 14 de 27 (§5.34); nivel 2 sin mejora contra arquetipos, tablero 16 de 27 (§5.35); diagnóstico: observación y vista previa como causas principales (§5.36); v0.28: BC6 encolado (§4.37)) |
 | [`mcts_puct_spec`](mcts_puct_spec.md) | Solo turnos | No (búsqueda) | Combate + preview greedy (desde v3.1; `team_preview_nash` sin entrenar) |
 | [`mcts_puct_nash_spec`](mcts_puct_nash_spec.md) | Solo turnos | No (búsqueda) | Combate + preview Nash |
 | [`qd_ppo_spec`](qd_ppo_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA |
 | [`qd_pga_map_elites_spec`](qd_pga_map_elites_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA |
 | [`qd_ppga_spec`](qd_ppga_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA |
-| [`rl_env_spec`](rl_env_spec.md) | Contrato común | — | Obs / Reward / Action / Tera; v1.35: memoria y modo serie BO3, máscara del Protect consecutivo |
+| [`rl_env_spec`](rl_env_spec.md) | Contrato común | — | Obs / Reward / Action / Tera; v1.35: memoria y modo serie BO3, máscara del Protect consecutivo; v1.39: turnos del campo y plan del rival (BC6) |
 | [`heuristic_agents_spec`](heuristic_agents_spec.md) | Umbrella | — | Escalera heurística |
 | [`conclusion_eval_protocol`](conclusion_eval_protocol.md) | Eval final | Freeze | Round-robin 11 |
 

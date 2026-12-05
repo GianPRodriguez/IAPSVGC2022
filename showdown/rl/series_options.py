@@ -37,6 +37,10 @@ def add_series_cli_args(p) -> None:
                    help='fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar)')
     g.add_argument('--reward-hp-self', type=float, default=None,
                    help='§4.25: término simétrico de vida en la recompensa (k·W_HP por 100 %% de PS propios perdidos)')
+    g.add_argument('--obs-field-turns', type=int, choices=(0, 1), default=None,
+                   help='§4.37: turnos restantes del campo en la obs (calculados en vivo)')
+    g.add_argument('--obs-foe-plan', type=int, choices=(0, 1), default=None,
+                   help='§4.37: bloque de plan del rival al final de la obs (PLAN_DIM)')
     g.add_argument('--init-from', default='',
                    help='arranque en caliente desde un checkpoint sin memoria (PPO v2 / DDQN v1)')
 
@@ -50,6 +54,8 @@ def series_opts_from_args(args) -> Dict[str, Any]:
         'init_from': getattr(args, 'init_from', '') or '',
         'aux_coef': getattr(args, 'aux_coef', None),
         'reward_hp_self': getattr(args, 'reward_hp_self', None),
+        'obs_field_turns': getattr(args, 'obs_field_turns', None),
+        'obs_foe_plan': getattr(args, 'obs_foe_plan', None),
     }
 
 
@@ -73,6 +79,9 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             cfg.mask_protect_streak = bool(o['mask_protect_streak'])
         if o.get('aux_coef') is not None and hasattr(cfg, 'aux_coef'):
             cfg.aux_coef = float(o['aux_coef'])
+        for k in ('obs_field_turns', 'obs_foe_plan'):
+            if o.get(k) is not None and hasattr(cfg, k):
+                setattr(cfg, k, bool(o[k]))
     net = getattr(agent, 'net', None) or getattr(agent, 'online', None)
     want_aux = float(getattr(cfg, 'aux_coef', 0.0) or 0.0) > 0
     if net is not None and (int(net.encoder.obs_dim) != int(agent.obs_dim)
@@ -85,6 +94,11 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             # DDQN: el ε del programa empieza en 1,0 (política aleatoria) porque env_steps vuelve a 0; con una
             # política ya entrenada eso la destruiría. Se continúa con el ε final (0,05) desde el principio.
             init_info['eps_start'] = cfg.eps_start = float(cfg.eps_end)
+        if bool(getattr(cfg, 'obs_field_turns', False)):
+            # §4.37: las entradas de turnos siempre valieron 0 en el origen (nunca recibieron gradiente): se ponen
+            # en 0 para que el arranque calcule lo mismo que el checkpoint de origen.
+            from showdown.rl.warm_start import zero_field_turn_columns
+            init_info['turnos_en_cero'] = zero_field_turn_columns(agent)
         print(f'[{tag}] arranque en caliente desde {o["init_from"]}: {init_info}', flush=True)
     series_bo3 = bool(cfg.series_memory) if o.get('series_bo3') is None else bool(o['series_bo3'])
     preview_series = bool(o.get('preview_series') or 0)
@@ -93,6 +107,8 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_SERIES_BO3'] = '1' if series_bo3 else '0'
     os.environ['PREVIEW_SERIES_CONDITION'] = '1' if preview_series else '0'
     os.environ['RL_AUX_TARGETS'] = '1' if want_aux else '0'
+    os.environ['RL_OBS_FIELD_TURNS'] = '1' if bool(getattr(cfg, 'obs_field_turns', False)) else '0'
+    os.environ['RL_OBS_FOE_PLAN'] = '1' if bool(getattr(cfg, 'obs_foe_plan', False)) else '0'
     if o.get('reward_hp_self') is not None:
         os.environ['RL_REWARD_HP_SELF'] = str(max(0.0, float(o['reward_hp_self'])))
     from showdown.rl.reward import _hp_self_weight
@@ -100,7 +116,9 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     meta = {'series_memory': bool(cfg.series_memory), 'series_bo3': series_bo3,
             'mask_protect_streak': bool(cfg.mask_protect_streak), 'preview_series': preview_series,
             'obs_dim': int(agent.obs_dim), 'init_from': o.get('init_from') or None, 'init_info': init_info,
-            'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0), 'reward_hp_self': hp_self}
+            'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0), 'reward_hp_self': hp_self,
+            'obs_field_turns': bool(getattr(cfg, 'obs_field_turns', False)),
+            'obs_foe_plan': bool(getattr(cfg, 'obs_foe_plan', False))}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '
           f'obs={meta["obs_dim"]}, tarea auxiliar={meta["aux_coef"]}, vida propia en la recompensa={hp_self}',

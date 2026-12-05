@@ -49,8 +49,10 @@ def raw_state(battle) -> Dict[str, object]:
 
 
 class ObsCheck:
-    def __init__(self):
+    def __init__(self, foe_class: str = '', foe_plan: bool = False):
         self.c: Counter = Counter()
+        self.foe_class = str(foe_class or '')
+        self.foe_plan = bool(foe_plan)
         from showdown.rl.observation import obs_layout
         lay = obs_layout()
         self.f0 = lay['field'][0]
@@ -81,6 +83,14 @@ class ObsCheck:
         if r['terrain']:
             c['terreno_activo'] += 1
             c['terreno_turnos_llenos'] += int(f[F_TERRAIN_TURNS] > 0)
+        from showdown.rl.constants import PLAN_DIM
+        if self.foe_plan and self.foe_class:
+            # §4.37: bloque de plan del rival (últimos PLAN_DIM) frente a la clase del equipo rival de la partida.
+            from showdown.rl.foe_plan_obs import CLASSES
+            blk = o[-PLAN_DIM:]
+            if self.foe_class in CLASSES and float(blk[:len(CLASSES)].sum()) > 0.5:
+                c['plan_rival_total'] += 1
+                c['plan_rival_coincide'] += int(int(np.argmax(blk[:len(CLASSES)])) == CLASSES.index(self.foe_class))
         table = P._dex()['moves']
         for s, mon in enumerate(list(getattr(snap.foe, 'active', ()) or ())[:2]):
             if mon is None or getattr(mon, 'fainted', False):
@@ -107,6 +117,8 @@ def summarize(c: Dict[str, int]) -> Dict[str, object]:
         'bandera_trickroom': rate('bandera_trickroom_encendida', 'bandera_trickroom_total'),
         'bandera_tailwind': rate('bandera_tailwind_encendida', 'bandera_tailwind_total'),
     }
+    if c.get('plan_rival_total'):
+        checks['plan_rival_clase'] = rate('plan_rival_coincide', 'plan_rival_total')
     turns = {k: rate(f'{k}_turnos_llenos', f'{k}_activo')
              for k in ('trick_room', 'our_tailwind', 'opp_tailwind', 'clima', 'terreno')}
     ok = {k: (v is not None and v >= MATCH_MIN) for k, v in checks.items()}

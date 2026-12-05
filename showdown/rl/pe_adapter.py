@@ -210,6 +210,46 @@ def _field_key(key) -> str:
     return _norm(getattr(key, 'name', key))
 
 
+# §4.37 (BC6): duración de cada efecto (sin objetos que la alarguen).
+FIELD_DURATION = {'weather': 5, 'terrain': 5, 'trick_room': 5, 'tailwind': 4}
+
+
+def _left(start, turn, duration: int) -> float:
+    try:
+        return float(max(0, int(duration) - (int(turn) - int(start))))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def foe_plan_events(battle) -> Tuple[str, ...]:
+    """Eventos del plan del rival en lo que va de la partida (incremental sobre ``battle._replay_data``)."""
+    data = getattr(battle, '_replay_data', None) or []
+    role = str(getattr(battle, 'player_role', None) or 'p1')
+    foe = 'p2' if role == 'p1' else 'p1'
+    cache = getattr(battle, '_foe_plan_events_cache', None)
+    n0, acc = (cache if cache is not None else (0, set()))
+    if n0 > len(data):  # otra partida en el mismo objeto
+        n0, acc = 0, set()
+    for e in data[n0:]:
+        if len(e) < 3:
+            continue
+        kind = e[1]
+        if kind == 'move' and str(e[2]).startswith(foe) and len(e) > 3:
+            acc.add('move:' + _norm(e[3]))
+        elif kind == '-fieldstart':
+            name = _norm(str(e[2]).replace('move:', ''))
+            acc.add(('terrain:' if name.endswith('terrain') else 'field:') + name)
+        elif kind == '-weather' and str(e[2]).lower() != 'none' and '[upkeep]' not in e:
+            acc.add('weather:' + _norm(e[2]))
+        elif kind == '-sidestart' and str(e[2]).startswith(foe) and 'tailwind' in _norm(e[3] if len(e) > 3 else ''):
+            acc.add('tailwind')
+    try:
+        battle._foe_plan_events_cache = (len(data), acc)
+    except Exception:  # noqa: BLE001 - objetos sin atributos libres (pruebas)
+        pass
+    return tuple(sorted(acc))
+
+
 def field_from_pe(battle) -> FieldSnapshot:
     weather = getattr(battle, 'weather', None)
     if isinstance(weather, dict):
@@ -245,7 +285,28 @@ def field_from_pe(battle) -> FieldSnapshot:
         opp_lightscreen=_sc(opp_sc, 'lightscreen'),
         opp_auroraveil=_sc(opp_sc, 'auroraveil'),
         gravity='gravity' in field_ids,
+        **_field_left(battle, weather, fields, our_sc, opp_sc),
+        foe_plan_events=foe_plan_events(battle),
     )
+
+
+def _field_left(battle, weather, fields, our_sc, opp_sc) -> Dict[str, float]:
+    turn = int(getattr(battle, 'turn', 0) or 0)
+    out = {'weather_left': 0.0, 'terrain_left': 0.0, 'trick_room_left': 0.0, 'our_tailwind_left': 0.0,
+           'opp_tailwind_left': 0.0}
+    if isinstance(weather, dict) and weather:
+        out['weather_left'] = _left(next(iter(weather.values())), turn, FIELD_DURATION['weather'])
+    for k, start in (fields or {}).items():
+        key = _field_key(k)
+        if key == 'trickroom':
+            out['trick_room_left'] = _left(start, turn, FIELD_DURATION['trick_room'])
+        elif key.endswith('terrain'):
+            out['terrain_left'] = _left(start, turn, FIELD_DURATION['terrain'])
+    for sc, name in ((our_sc, 'our_tailwind_left'), (opp_sc, 'opp_tailwind_left')):
+        for k, start in (sc or {}).items():
+            if 'tailwind' in _field_key(k):
+                out[name] = _left(start, turn, FIELD_DURATION['tailwind'])
+    return out
 
 
 def _side_from_pe(

@@ -73,6 +73,9 @@ class DDQNConfig:
     # DDQN v2 (ddqn_spec 1.26, protocolo §4.16), igual que PPO v3 por juego limpio: memoria de serie BO3 al
     # final de la obs (rl_env_spec v1.35) y máscara del Protect consecutivo. Checkpoints anteriores: False.
     series_memory: bool = False
+    # §4.37 (BC6): turnos del campo en vivo y bloque de plan del rival (PLAN_DIM al final). Anteriores: False.
+    obs_field_turns: bool = False
+    obs_foe_plan: bool = False
     mask_protect_streak: bool = False
     # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar).
     aux_coef: float = 0.0
@@ -132,7 +135,7 @@ class DDQNAgent:
     @property
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (DDQN v2)."""
-        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)))
+        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'obs_foe_plan', False)))
 
     def _replay_device(self, device) -> str:
         import os
@@ -429,6 +432,8 @@ class DDQNAgent:
             self.cfg.series_memory = False  # anteriores a DDQN v2
             self.cfg.mask_protect_streak = False
             self.cfg.aux_coef = 0.0  # anteriores a la fase 3 (§4.24)
+            self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
+            self.cfg.obs_foe_plan = False
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

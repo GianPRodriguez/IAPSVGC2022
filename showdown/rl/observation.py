@@ -676,18 +676,19 @@ def _field_block(snap: BattleSnapshot, ours, foes) -> np.ndarray:
     w = _weather(f)
     for i, k in enumerate(('', 'rain', 'sun', 'sand', 'snow')):
         v[i] = 1.0 if w == k else 0.0
-    v[5] = float(f.weather_turns) / 8.0
+    turns_on = obs_field_turns_on()
+    v[5] = float(f.weather_left if turns_on else f.weather_turns) / 8.0
     terrain = str(f.terrain or '').lower()
     for i, k in enumerate(('electric', 'grassy', 'misty', 'psychic')):
         v[6 + i] = 1.0 if k in terrain else 0.0
     v[10] = 1.0 if not terrain else 0.0
-    v[11] = float(f.terrain_turns) / 8.0
+    v[11] = float(f.terrain_left if turns_on else f.terrain_turns) / 8.0
     v[12] = 1.0 if f.trick_room else 0.0
-    v[13] = float(f.trick_room_turns) / 5.0
+    v[13] = float(f.trick_room_left if turns_on else f.trick_room_turns) / 5.0
     v[14] = 1.0 if f.our_tailwind else 0.0
-    v[15] = float(f.our_tailwind_turns) / 4.0
+    v[15] = float(f.our_tailwind_left if turns_on else f.our_tailwind_turns) / 4.0
     v[16] = 1.0 if f.opp_tailwind else 0.0
-    v[17] = float(f.opp_tailwind_turns) / 4.0
+    v[17] = float(f.opp_tailwind_left if turns_on else f.opp_tailwind_turns) / 4.0
     for i, flag in enumerate((f.our_reflect, f.our_lightscreen, f.our_auroraveil,
                               f.opp_reflect, f.opp_lightscreen, f.opp_auroraveil)):
         v[18 + i] = 1.0 if flag else 0.0
@@ -736,6 +737,29 @@ def obs_memory_on() -> bool:
     return _os.environ.get(SERIES_MEMORY_ENV, '').strip().lower() in ('1', 'true', 'yes', 'on')
 
 
+# §4.37 (BC6): turnos del campo calculados en vivo y bloque de plan del rival (PLAN_DIM al final). APAGADOS por
+# defecto; los enciende la configuración del checkpoint (``field_turns`` / ``foe_plan``) o las variables de entorno.
+FIELD_TURNS_ENV = 'RL_OBS_FIELD_TURNS'
+FOE_PLAN_ENV = 'RL_OBS_FOE_PLAN'
+_OBS_FIELD_TURNS: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_field_turns', default=None)
+_OBS_FOE_PLAN: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_foe_plan', default=None)
+
+
+def _flag(var, env: str) -> bool:
+    v = var.get()
+    if v is not None:
+        return bool(v)
+    return _os.environ.get(env, '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def obs_field_turns_on() -> bool:
+    return _flag(_OBS_FIELD_TURNS, FIELD_TURNS_ENV)
+
+
+def obs_foe_plan_on() -> bool:
+    return _flag(_OBS_FOE_PLAN, FOE_PLAN_ENV)
+
+
 def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> np.ndarray:
     """float32[MEM_DIM] alineado con los bloques rivales ``foes`` (orden de ``_foe_slots``)."""
     from showdown.rl.series_memory import EMPTY
@@ -744,12 +768,25 @@ def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> n
 
 
 def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
-                      memory: Optional[bool] = None) -> np.ndarray:
+                      memory: Optional[bool] = None, field_turns: Optional[bool] = None,
+                      foe_plan: Optional[bool] = None) -> np.ndarray:
     """float32[OBS_DIM] (o OBS_DIM + MEM_DIM con memoria de serie). Memo del último snapshot.
 
     ``abilities``: corrección de habilidades en el daño (P5); None = RL_OBS_ABILITIES / contexto.
     ``memory``: bloque de memoria de serie BO3; None = RL_OBS_SERIES_MEMORY / contexto.
     """
+    if field_turns is not None and bool(field_turns) != obs_field_turns_on():
+        tok_t = _OBS_FIELD_TURNS.set(bool(field_turns))
+        try:
+            return build_observation(battle, abilities=abilities, memory=memory, foe_plan=foe_plan)
+        finally:
+            _OBS_FIELD_TURNS.reset(tok_t)
+    if foe_plan is not None and bool(foe_plan) != obs_foe_plan_on():
+        tok_p = _OBS_FOE_PLAN.set(bool(foe_plan))
+        try:
+            return build_observation(battle, abilities=abilities, memory=memory)
+        finally:
+            _OBS_FOE_PLAN.reset(tok_p)
     if memory is not None and memory != obs_memory_on():
         tok_m = _OBS_MEMORY.set(bool(memory))
         try:
@@ -763,7 +800,7 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
         finally:
             _OBS_ABILITIES.reset(tok)
     global _LAST
-    flag = (obs_abilities_on(), obs_memory_on())
+    flag = (obs_abilities_on(), obs_memory_on(), obs_field_turns_on(), obs_foe_plan_on())
     if _LAST[0] is battle and _LAST[1] is not None and _LAST[2] == flag:
         return _LAST[1].copy()
     ours = _our_slots(battle.our)
@@ -781,6 +818,9 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
             _CALC_TABLE.reset(tok)
     if flag[1]:
         obs = np.concatenate([obs, memory_block(battle, foes)]).astype(np.float32)
+    if flag[3]:
+        from showdown.rl.foe_plan_obs import foe_plan_block
+        obs = np.concatenate([obs, foe_plan_block(battle)]).astype(np.float32)
     _LAST = (battle, obs, flag)
     return obs.copy()
 
@@ -823,14 +863,16 @@ def _assemble(battle: BattleSnapshot, ours, foes) -> np.ndarray:
 
 
 def build_observation_ddqn(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
-                           memory: Optional[bool] = None) -> np.ndarray:
+                           memory: Optional[bool] = None, field_turns: Optional[bool] = None,
+                           foe_plan: Optional[bool] = None) -> np.ndarray:
     """v2: igual para todos los agentes (ya no hay segmento belief que anular)."""
-    return build_observation(battle, abilities=abilities, memory=memory)
+    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan)
 
 
 def build_observation_ppo(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
-                          memory: Optional[bool] = None) -> np.ndarray:
-    return build_observation(battle, abilities=abilities, memory=memory)
+                          memory: Optional[bool] = None, field_turns: Optional[bool] = None,
+                          foe_plan: Optional[bool] = None) -> np.ndarray:
+    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan)
 
 
 def obs_layout(memory: bool = False) -> Dict[str, Tuple[int, int]]:

@@ -66,6 +66,7 @@ def train(
     eval_every: int = 5,
     eval_periodic_episodes: int = 256,
     obs_abilities: Optional[bool] = None,
+    init_from: str = '',
 ) -> PreviewPPOAgent:
     from showdown.rl.parallel import resolve_device
     from showdown.rl.preview_live import make_preview_env, provenance_lines, provenance_meta
@@ -88,6 +89,18 @@ def train(
     os.environ['RL_OBS_ABILITIES'] = '1' if cfg.obs_abilities else '0'
     print(f'[preview] observación: corrección de habilidades (P5) = {bool(cfg.obs_abilities)}', flush=True)
     agent = PreviewPPOAgent(cfg)
+    if init_from:
+        # §4.37 (BC6): arranque desde una vista previa entrenada (p. ej. la v2.1b). Se copian los pesos; la receta de
+        # esta corrida (semilla, dispositivo, entropía, lr, clip) y los contadores no vienen del origen.
+        keep = {k: getattr(cfg, k) for k in ('seed', 'device', 'ent_coef', 'lr', 'clip_eps', 'rollout_episodes')}
+        agent.load(init_from)
+        for k, v in keep.items():
+            setattr(agent.cfg, k, v)
+        if bool(agent.cfg.canonical) != bool(canonical) or bool(agent.cfg.obs_abilities) != bool(cfg.obs_abilities):
+            raise ValueError(f'--init-from {init_from}: canonical / obs_abilities no coinciden con esta corrida')
+        agent.env_episodes = 0
+        agent.update_steps = 0
+        print(f'[preview] arranque desde {init_from}', flush=True)
     env, pool = make_preview_env(seed, live)
     ckpt_dir = Path(checkpoint_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -205,6 +218,7 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--ent-coef', type=float, default=None, help='Coeficiente de entropía (defecto 0.02)')
     p.add_argument('--obs-abilities', type=int, choices=(0, 1), default=None,
                    help='observación con la corrección de habilidades (P5): 1 = preview v2.1 (defecto), 0 = como v2')
+    p.add_argument('--init-from', default='', help='§4.37: arranque desde una vista previa entrenada')
     p.add_argument('--own-team', default='',
                    help='Equipo propio fijo (archivo export; p. ej. showdown/rl/data/ddqn_team.txt)')
     from showdown.rl.preview_live import add_live_cli_args, live_options_from_args
@@ -236,6 +250,7 @@ def main(argv: Optional[list] = None) -> int:
         eval_seed=args.eval_seed,
         eval_every=args.eval_every,
         eval_periodic_episodes=args.eval_periodic_episodes,
+        init_from=args.init_from,
     )
     print('DONE team_preview_ppo', flush=True)
     return 0

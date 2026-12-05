@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.38** |
+| **Version** | **v1.39** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -178,6 +178,22 @@ Without previous games the block is zero except g0 (game 1). The structured enco
 segment, so only the first trunk layer grows; a warm start from a checkpoint without memory
 (`showdown/rl/warm_start.py`) copies all weights and initialises the new input columns to **zero**, so the
 expanded network computes exactly what the source did (tested).
+
+### 3.g Field turns and foe plan block (v1.39; BC6, protocol §4.37; off by default)
+
+- **Field turns (`obs_field_turns`, `RL_OBS_FIELD_TURNS`).** `field_from_pe` always fills new snapshot fields
+  `weather_left`, `terrain_left`, `trick_room_left`, `our_tailwind_left`, `opp_tailwind_left` = duration − (turn −
+  start), with duration 5 (weather, terrain, trick room) or 4 (tailwind). Extenders (Damp Rock, Terrain Extender…) are
+  not modelled. Field-block indices 5, 11, 13, 15, 17 read them only when the checkpoint asks; the old `*_turns`
+  fields (read by MCTS) are untouched. Before v1.39 those 5 inputs were always 0 in live games.
+- **Foe plan block (`obs_foe_plan`, `RL_OBS_FOE_PLAN`, `PLAN_DIM` = 11, appended last, after memory).** From the
+  foe's open sheet and the game log (`FieldSnapshot.foe_plan_events`), `showdown/rl/foe_plan_obs.py`: plan class (5:
+  none / weather / trick room / tailwind / terrain, `foe_pool._plan_class`), plan field active (1), per foe slot: the
+  active carries the setter and the field is off (2), already tried this game (1), turn = 1 / turn = 2 (2). σ_f swaps
+  the two slot features.
+- **Warm start.** New plan columns enter the first layer at 0; the 5 turn columns are zeroed on load
+  (`warm_start.zero_field_turn_columns`), so the network starts computing what the source checkpoint computed.
+- Both flags live in the checkpoint config; players and `policy_diag` read them per checkpoint.
 
 ### 3.f Series mode BO3 (v1.35; off by default)
 
@@ -723,6 +739,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.39** | 2026-12-05 | Optional, defaults unchanged (protocol §4.37, BC6): field turns left in the snapshot and the obs (`obs_field_turns`) and foe plan block (`obs_foe_plan`, `PLAN_DIM` = 11) — §3.g. Symmetry extends to the plan block; warm start keeps the function (new columns at 0, turn columns zeroed). Preview trainer: `--init-from`, foe pilot `greedy_joint_arq4` (`PREVIEW_FOE_PILOT`), foe teams by `arq4_weights` (`PREVIEW_FOE_ARQ4_WEIGHTS=1`). |
 | **v1.38** | 2026-12-01 | Optional, defaults unchanged (protocol §4.25): `--reward-hp-self k` on the PPO / DDQN trainers sets `RL_REWARD_HP_SELF` (existing symmetric term: Candidate 2 subtracts k·W_HP per 100 % of own HP lost) before the vector env spawns, and records it in `train_meta.serie_bo3.reward_hp_self`. Foe `greedy_joint_arq4` follows `L4_VERSION` / `L4_V3_READS` (level 4 v3, greedy_joint spec 1.10). |
 | **v1.37** | 2026-11-30 | Optional, defaults unchanged (protocol §4.24): `RL_AUX_TARGETS=1` makes vector-env workers return `aux_species` (species key of each of the 6 foe obs blocks, `observation._foe_slots` order) with every obs and `aux_labels` ({species: (brought, lead)} from `GameRecord`) when a game ends; used by the auxiliary opponent-modeling head (`aux_targets.py`). Obs / Reward / Action unchanged. |
 | **v1.36** | 2026-11-30 | Optional, defaults unchanged (protocol §4.23): live foe `greedy_joint_arq4` (greedy_joint level 4) with foe-team oversampling of plan teams (`RL_ARQ4_WEIGHTS`); `RL_PREVIEW_SEARCH=1` uses G's search preview for PPO / DDQN (diagnostic); `policy_diag --context` now counts per-side habits (actions, Protect, voluntary switches, setup, attacks into Protect). Obs / Reward / Action unchanged. |

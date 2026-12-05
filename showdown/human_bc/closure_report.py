@@ -180,6 +180,7 @@ def main(argv=None) -> int:
     ap.add_argument('--imitacion', type=Path, default=None)
     ap.add_argument('--etiqueta', default='')
     ap.add_argument('--nivel2', type=Path, default=None, help='JSON del nivel 2 (entrenamiento con el BC)')
+    ap.add_argument('--out', type=Path, default=None, help='carpeta del tablero (por defecto, la de --fase-b)')
     ap.add_argument('--bc-result', type=Path, default=None,
                     help='bc_result.json del modelo evaluado (paso 3, §4.32); por defecto RUNS/elegido/bc_result.json')
     a = ap.parse_args(argv)
@@ -187,7 +188,8 @@ def main(argv=None) -> int:
     txt, res = build(_load(a.bc_result.expanduser() if a.bc_result else runs / 'elegido' / 'bc_result.json'), _load(runs / 'clases_result.json'),
                      _load(a.fase_b.expanduser() / 'fase_b_result.json'), _load(a.imitacion), a.etiqueta,
                      _load(a.nivel2))
-    out = a.fase_b.expanduser()
+    out = (a.out or a.fase_b).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
     (out / 'tablero_cierre.md').write_text(txt, encoding='utf-8')
     (out / 'tablero_cierre.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
     sys.stdout.reconfigure(encoding='utf-8')

@@ -128,14 +128,22 @@ def _base_perms() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
 def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
     """Extiende las permutaciones a la obs con memoria de serie (rl_env_spec v1.35): el bloque global no se
     mueve y σ_f intercambia los bloques de memoria de los activos rivales 0 ↔ 1 (van alineados con foe_*)."""
+    from showdown.rl.constants import PLAN_DIM
     if dim == OBS_DIM:
         return pm, pf, pb
-    if dim != OBS_DIM_MEMORY:
+    # §4.37 (BC6): bloque de plan del RIVAL al final (PLAN_DIM); σ_f intercambia sus rasgos por hueco rival (6 ↔ 7).
+    plan = dim in (OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM)
+    base = dim - PLAN_DIM if plan else dim
+    if base not in (OBS_DIM, OBS_DIM_MEMORY):
         raise ValueError(f'simetría: dimensión de obs desconocida {dim}')
     tail = np.arange(OBS_DIM, dim, dtype=np.int64)
     pm2, pf2, pb2 = (np.concatenate([p, tail]) for p in (pm, pf, pb))
-    s0 = OBS_DIM + MEM_GLOBAL_DIM
-    _swap(pf2, s0, s0 + MEM_SLOT_DIM, MEM_SLOT_DIM)
+    if base == OBS_DIM_MEMORY:
+        s0 = OBS_DIM + MEM_GLOBAL_DIM
+        _swap(pf2, s0, s0 + MEM_SLOT_DIM, MEM_SLOT_DIM)
+    if plan:
+        from showdown.rl.foe_plan_obs import SLOT_IDX
+        _swap(pf2, base + SLOT_IDX[0], base + SLOT_IDX[1])
     return pm2, pf2, pb2
 
 

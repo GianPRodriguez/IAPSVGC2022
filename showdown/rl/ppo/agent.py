@@ -51,6 +51,9 @@ class PPOConfig:
     rating_min: float = 0.0
     rating_max: float = 1.0
     rating_play: float = 0.0
+    # §4.37 (BC6): turnos del campo en vivo y bloque de plan del rival (PLAN_DIM al final). Anteriores: False.
+    obs_field_turns: bool = False
+    obs_foe_plan: bool = False
 
 
 class PPOAgent:
@@ -99,7 +102,8 @@ class PPOAgent:
     @property
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (PPO v3)."""
-        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'plan_obs', False)))
+        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)),
+                           bool(getattr(self.cfg, 'plan_obs', False)) or bool(getattr(self.cfg, 'obs_foe_plan', False)))
 
     def set_lr(self, lr: float) -> None:
         self._ensure_torch()
@@ -502,6 +506,8 @@ class PPOAgent:
             self.cfg.mask_protect_streak = False
             self.cfg.plan_obs = False  # anteriores al paso 3 del BC (§4.32)
             self.cfg.rating_cond = False
+            self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
+            self.cfg.obs_foe_plan = False
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

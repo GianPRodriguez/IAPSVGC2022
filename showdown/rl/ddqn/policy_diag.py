@@ -116,9 +116,11 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     checker = None
     if obs_check:
         from showdown.human_bc.obs_check import ObsCheck
-        checker = ObsCheck()
+        checker = ObsCheck(foe_class=foe_class, foe_plan=bool(getattr(agent.cfg, 'obs_foe_plan', False)))
     # PPO v3 / DDQN v2: la máscara del Protect consecutivo y la memoria de serie siguen al checkpoint.
     mem_on = bool(getattr(agent.cfg, 'series_memory', False))
+    turns_on = bool(getattr(agent.cfg, 'obs_field_turns', False))  # §4.37 (BC6)
+    foe_plan_on = bool(getattr(agent.cfg, 'obs_foe_plan', False))
     # mask_protect: 'auto' = la del checkpoint; '1' / '0' la fuerza (P1 de §4.16: máscara sin reentrenar).
     mask_on = bool(getattr(agent.cfg, 'mask_protect_streak', False)) if mask_protect == 'auto' else mask_protect == '1'
     os.environ['RL_MASK_PROTECT_STREAK'] = '1' if mask_on else '0'
@@ -181,7 +183,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     battle = env.backend._battle
                     if agent_kind == 'ppo':
                         obs = build_observation_ppo(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                    memory=mem_on)
+                                                    memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on)
                         p1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
                         m2f = (lambda x, _b=battle: pe_autoregressive_masks(_b, slot1_action_id=int(x))[1])
                         a1, a2, _lp, _v = agent.act(obs, p1, m2f, greedy=not sample, temperature=temperature)
@@ -199,7 +201,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                                 game_div = True
                     else:
                         obs = build_observation_ddqn(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                     memory=mem_on)
+                                                     memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on)
                         a = agent.act(obs, _joint_masks(env), epsilon=0.0)
                         a1, a2 = decode_joint_action(int(a))
                     if probe is not None:

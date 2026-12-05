@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.27** (resultado del diagnóstico del nivel 2) |
+| **Versión** | **0.28** (BC6 implementado y encolado) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -329,10 +329,21 @@ niveles completo.
   - causas, por evidencia: observación (turnos del campo en 0, sin señal del plan), vista previa congelada (los
     abridores pesan 20–49 pts), PPO aprende contra el compañero (+9,3) sin transferir, DDQN no aprende.
 
+## 14. BC6: observación del plan rival + vista previa contra arquetipos (protocolo §4.37)
+
+- Intervención 1 en PPO / DDQN (rl_env_spec v1.39 §3.g): turnos restantes del campo y bloque de plan del rival
+  (11 rasgos), por configuración del checkpoint, con arranque que no cambia la función.
+- Intervención 2: una vista previa por familia (`pv6_ppo`, `pv6_ddqn`), piloto = BC6 s0 de esa familia, rival nivel 4
+  con equipos por `arq4_weights`, desde la v2.1b, 100 actualizaciones en `fit`.
+- Cola `human_bc_bc6_queue.sh` (salida `~/iapsvgc_runs/bc6`, reanudable, marca `BC6_DONE`): reutiliza C5 / BC5 de
+  `bc_nivel2` con enlaces; informes con `L2_ARMS` (principal C5,BC6; cortes BC6v21,BC6 y BC5,BC6v21);
+  `level2_diag` para D2 / D5 / D6 de BC6; tablero en `bc6/tablero` (`closure_report --out`), sin tocar el de §5.35.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.28** | 2026-12-05 | BC6 implementado y encolado (§14, protocolo §4.37) |
 | **0.27** | 2026-12-05 | Resultado del diagnóstico (protocolo §5.36): observación (turnos del campo en 0), vista previa congelada y decisiva, PPO aprende sin transferir, DDQN no aprende; la dosis no es el problema |
 | **0.26** | 2026-12-05 | Diagnóstico del nivel 2 (§13, protocolo §4.36): `level2_diag.py`, `obs_check.py`, `policy_diag --obs-check`, cola `human_bc_level2_diag_queue.sh` |
 | **0.25** | 2026-12-05 | Resultado del nivel 2 (protocolo §5.35): el híbrido en la mezcla no mejora a PPO ni a DDQN contra arquetipos no vistos (N2a ❌ en las dos); PPO cumple N2b / N2c, DDQN no. Tablero 16 de 27 |

@@ -24,7 +24,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-PILOTS = ('greedy_joint', 'expectimax_bayesian', 'ddqn', 'ppo')
+PILOTS = ('greedy_joint', 'expectimax_bayesian', 'ddqn', 'ppo', 'greedy_joint_arq4')
+# §4.37 (BC6): el nivel 4 (greedy_joint en modo arquetipo 4) como rival del preview (PREVIEW_FOE_PILOT).
+ARQ_PILOT_LEVEL = {'greedy_joint_arq4': 4}
 # Pilotos RL (memorizacion_equipos.md §15, 18-11-2026): el preview se entrena con SU propio combate
 # (DDQN o PPO congelado) en nuestro lado, en vez de greedy_joint. El checkpoint del combate va en
 # PREVIEW_PILOT_CHECKPOINT; el rival sigue siendo un heurístico (PREVIEW_FOE_PILOT, por defecto
@@ -76,7 +78,7 @@ class PreviewMatch:
 
 def _pilot_class(pilot: str):
     key = str(pilot or 'greedy_joint').strip().lower()
-    if key == 'greedy_joint':
+    if key in ('greedy_joint', 'greedy_joint_arq4'):
         from showdown.battle_bots.greedy_joint.pokeenv_player import GreedyJointPlayer as base
     elif key == 'expectimax_bayesian':
         from showdown.battle_bots.expectimax_bayesian.pokeenv_player import (
@@ -165,6 +167,10 @@ class _MatchRunner:
                            team=t0, **common)
         for p in (self.us, self.foe):
             p.max_turns = int(max_turns)
+        level = ARQ_PILOT_LEVEL.get(foe_pilot_for(pilot))
+        if level:
+            from showdown.battle_bots.greedy_joint.joint import wrap_archetype_level
+            wrap_archetype_level(self.foe, level)
 
     def play(self, match: PreviewMatch, timeout_s: float) -> Dict[str, Any]:
         import asyncio
