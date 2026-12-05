@@ -1725,6 +1725,134 @@ tres clases, para ver si aprendió a jugar contra el rival de entrenamiento.
   ser algo más débil que el nivel 4 que se usa de referencia.
 - Cada decisión cuesta una consulta a la calculadora, como el nivel 4.
 
+### 4.36 Diagnóstico del nivel 2: por qué el BC en la mezcla no mejora contra arquetipos, fijado el 05-12-2026 antes de medir
+
+Decisión del usuario tras §5.35. **No hay entrenamientos nuevos.** Se usan los 12 checkpoints del nivel 2 (con sus
+intermedios), sus logs y las 120 evaluaciones guardadas en `bc_nivel2/diag`. Las únicas partidas nuevas son las de
+D5 y D6, siempre con checkpoints que ya existen. El diagnóstico no cambia el tablero; dice qué causa pesa más para
+elegir la siguiente intervención.
+
+**Pistas previas (no son resultados del diagnóstico):**
+- en los logs, DDQN le gana al híbrido ~0,51 al empezar y ~0,55 al terminar;
+- PPO le gana ~0,76 en la fase 0 de BC5 (`series.wr_partida_1` a 40k pasos);
+- la vista previa está congelada en el entrenamiento;
+- PPO y DDQN no reciben el bloque de plan;
+- el rival de nivel 4 ya sobremuestrea equipos de clima y trick room (pesos 3 / 3), también en C5.
+
+#### D1. Dosis efectiva de arquetipos en el entrenamiento (sin partidas nuevas)
+
+- **Episodios por rival:** se toman de `train_meta.json` (`phase_log[].ep_counts`) de los 12 entrenamientos.
+- **Clase del equipo rival en el entrenamiento** (`_plan_class`), según cómo se elige:
+  - `human_bc`: 50 % equipos humanos (`human_teams()`) y 50 % el pool de entrenamiento, uniforme;
+  - `greedy_joint_arq4`: el pool con `arq4_weights`;
+  - los demás: el pool, uniforme.
+- **Activación del plan por clase:**
+  - `k_tr_arq`: sus partidas de §5.34 (`fase_b_v7`) y las descriptivas de §5.35;
+  - nivel 4: su referencia de la fase B;
+  - nivel 3 y los demás rivales: lo que esté medido; si no hay medición, se reporta como desconocido.
+- **Salida:** partidas de entrenamiento con el plan activo por clase (clima, trick room, tailwind) en C5 y en BC5, y
+  el incremento de BC5.
+- **Regla:** «dosis insuficiente» si el incremento de partidas con el plan activo de BC5 sobre C5 es < 25 % en las
+  tres clases, o < 5 % de los episodios totales.
+
+#### D2. Contrajuego: ¿cambió cómo juega contra el plan? (partidas guardadas)
+
+Se usan las partidas N2a (H 2.3 y `htr_arq`) y, como descriptivo, las de `k_tr_arq`. Se compara BC5 con C5 por
+familia, con pares por semilla, clase, rival e índice.
+- **D2a, el rival activa su plan:** % de partidas con `trick_room_activado` (clase trick room), `tailwind_activado`
+  (tailwind) o `clima_activado` (clima). Menos es mejor.
+- **D2b, foco en quien pone trick room:** razón `al_que_activa_trick_room` / `esperado_trick_room` en los contextos
+  `rival_puede_trick_room` y `turno_1`. Más es mejor.
+- **D2c, Protect con el trick room rival activo:** `protect` / `decisiones` en el contexto `rival_trick_room`.
+- **D2d:** victoria con y sin el plan rival activado, por brazo.
+- **Estadística:** diferencia pareada con IC 95 % en D2a (n₁₀, n₀₁). En D2b–D2c, IC 95 % por bootstrap sobre
+  partidas (2 000 remuestreos, semilla 0).
+- **Regla:** «hubo contrajuego» si D2a, D2b o D2c se mueven en la dirección buena con el IC 95 % fuera de 0, en
+  alguna familia.
+
+#### D3. Vista previa frente a combate (partidas guardadas)
+
+- **D3a:** % de pares C5 / BC5 con la misma formación (`formacion`). Con la vista previa congelada se espera ~100 %.
+  Si es así, el brazo BC no pudo cambiar nada en la vista previa.
+- **D3b, ¿la vista previa se adapta al arquetipo?** Distribución del par de abridores (las 2 primeras cifras de
+  `formacion`) por clase del rival, con información mutua y χ² de independencia clase × abridores.
+- **D3c, ¿importa la elección?** Por clase y familia, victoria según el par de abridores (solo pares con ≥ 30
+  partidas), con χ² abridores × resultado.
+- **Regla:** «la vista previa es candidata» si en alguna clase D3c da p < 0,05 y el mejor par de abridores supera al
+  más usado por ≥ 10 pts.
+- **Limitación:** es observacional; el par de abridores depende del equipo rival.
+
+#### D5. Curva de aprendizaje contra el compañero (checkpoints existentes, partidas nuevas solo de evaluación)
+
+- **Checkpoints:**
+  - el de partida, PPO v4 o DDQN v3 de la misma semilla, compartido por C5 y BC5;
+  - de BC5: `phase_0_human_bc.pt` (50k pasos);
+  - de los dos brazos: `step_250000`, `step_500000`, `step_750001` y `final`.
+- **Rival:** `k_tr_arq` en clima, trick room y tailwind, 30 partidas por clase, en `eval`, `--paired` con la semilla
+  de la corrida. Son 198 trabajos cortos (~1 h con 6 en paralelo).
+- **Salidas:**
+  - victoria contra el compañero por paso y brazo, con la ganancia final − inicio de cada brazo y la diferencia de
+    ganancias BC5 − C5 (pareada, IC 95 %);
+  - los logs: `wr_human_` de DDQN durante el entrenamiento y la victoria de PPO en la fase 0.
+- **Reglas:**
+  - «no aprende del compañero» si la ganancia de BC5 no supera a la de C5 (IC 95 % que incluye 0);
+  - «aprende pero no transfiere» si la supera y aun así N2a sigue en ❌;
+  - «compañero fácil» si la victoria de partida contra él es ≥ 70 %.
+
+#### D6. Qué ve el agente (código y una comprobación en vivo corta)
+
+- **Lista del código (`observation.py`):**
+  - clima, terreno y trick room con sus turnos;
+  - tailwind de los dos lados con sus turnos;
+  - la hoja abierta del rival con banderas de utilidad (`trickroom`, `tailwind`, redirección, Fake Out…);
+  - la velocidad efectiva.
+  Se marca lo que falta respecto del bloque de plan del BC (11 features: clase, encaje, quién activa…).
+- **En vivo:** 10 partidas por clase con `ppo_BC5_s0/final.pt` contra `k_tr_arq`. Se comprueba que el bit de trick
+  room, el de tailwind y el clima se encienden en los turnos en que el evento ocurrió (coincidencia ≥ 99 %), y que la
+  bandera de utilidad del rival está encendida para quien activa el plan.
+- **Regla:** «falta observación» si alguna comprobación falla, o si falta en la obs una señal del plan que el BC sí
+  tiene y que no se puede reconstruir desde la hoja y el campo. Lo segundo es un juicio declarado.
+
+#### D7. Poder estadístico (cálculo sobre §5.35)
+
+- **Efecto mínimo detectable** (α = 0,05 unilateral, potencia 0,8) de N2a, N2b y N2c con las tasas de pares
+  discordantes observadas.
+- **n necesario** para detectar 2 y 3 pts en N2a.
+- **IC 95 % de los efectos observados.**
+- **Regla:** «falta poder» si el IC 95 % de N2a incluye +3 pts. En ese caso una mejora de tamaño práctico no está
+  descartada y conviene más partidas antes de cambiar la receta.
+
+**Síntesis (pre-registrada):**
+
+| Causa | Se declara si | Intervención que se propondría |
+|---|---|---|
+| Dosis insuficiente | D1 | equipos de arquetipo forzados para el híbrido en el entrenamiento y más peso |
+| Compañero fácil o sin aprendizaje | D5 «compañero fácil» o «no aprende» | un compañero más difícil o pasos solo contra él |
+| Aprende y no transfiere | D5 | variedad de compañeros de arquetipo (H, nivel 4 y BC) |
+| Vista previa | D3 | entrenar o descongelar la vista previa contra arquetipos |
+| Observación | D6 | agregar el bloque de plan a PPO / DDQN |
+| Falta de poder | D7 | más partidas de evaluación antes de cambiar nada |
+
+Si se declaran varias causas, se ordenan por la evidencia (IC más alejado de 0) y el usuario elige.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-D1 | Dosis insuficiente | ~55 % |
+| H-D2 | Hubo contrajuego en alguna familia | ~30 % |
+| H-D3 | La vista previa es candidata | ~45 % |
+| H-D5a | Compañero fácil para PPO | ~85 % |
+| H-D5b | DDQN no aprende del compañero | ~70 % |
+| H-D6 | Falta observación | ~35 % |
+| H-D7 | Falta poder | ~40 % |
+
+**Limitaciones:**
+- D1 usa la activación medida en `eval` para estimar la de entrenamiento, que usa equipos distintos.
+- D3 es observacional.
+- D5 mide contra el compañero, no contra personas.
+- El punto 4 (partidas en la web) queda fuera hasta el OK del usuario.
+
 
 ## 5. Plantilla de reporte
 
@@ -3401,3 +3529,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Nivel 2 pre-registrado con `k_tr_arq` (§4.35, decisión del usuario; desvío declarado: el nivel 1 está en 14 de 20). Brazos C5 / BC5 desde PPO v4 y DDQN v3, +1M pasos, el híbrido en el 25 % de los pasos; evaluación contra H 2.3 y `htr_arq` (no vistos), no inferioridad y series; N2d pendiente del OK del usuario. |
 | 2026-12-04 | §4.35 implementado y encolado: H 2.3 como rival de evaluación (`mcts_h`), `level2_report.py`, cola `human_bc_level2_queue.sh` (humos de entrenamiento con el híbrido y contra H antes de los 12 entrenamientos). |
 | 2026-12-05 | Resultados del nivel 2 (§5.35). Con el híbrido `k_tr_arq` en el 25 % de los pasos, ni PPO ni DDQN mejoran contra arquetipos no vistos (N2a: +0,5 / −0,8 pts, p = 0,41 / 0,69). PPO cumple N2b y N2c (inocuo); DDQN no (cotas −2,60 y −7,59). Tablero 16 de 27: no se cierra el baseline 5. Vigía de la caché (`cache_watchdog.sh`) para la evaluación en paralelo; no tuvo que actuar. |
+| 2026-12-05 | Diagnóstico del nivel 2 pre-registrado (§4.36, decisión del usuario), sin entrenamientos nuevos: D1 dosis efectiva de arquetipos (C5 y BC5), D2 contrajuego en las partidas guardadas, D3 vista previa frente a combate, D5 curva contra `k_tr_arq` con checkpoints intermedios, D6 qué ve el agente, D7 poder estadístico; síntesis con la intervención que corresponde a cada causa. |
