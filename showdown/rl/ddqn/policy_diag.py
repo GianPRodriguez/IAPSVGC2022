@@ -84,7 +84,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
-        foe_class: str = '', paired: bool = False, obs_check: bool = False) -> Dict[str, object]:
+        foe_class: str = '', paired: bool = False, obs_check: bool = False,
+        save_replays: str = '') -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
@@ -281,6 +282,14 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     if getattr(pp, 'last_foe_keep', None):
                         rec['preview_vio'] = list(pp.last_foe_keep)
                 games_log.append(rec)
+                if save_replays:  # §4.38: log de Showdown de la partida (una línea JSON por partida)
+                    _b = env.backend._battle
+                    with open(save_replays, 'a', encoding='utf-8') as _fh:
+                        _fh.write(json.dumps({'rival': foe, 'g': g, 'res': res, 'equipo': rec.get('equipo'),
+                                              'formacion': rec.get('formacion'),
+                                              'rol': getattr(_b, 'player_role', None) or 'p1',
+                                              'msgs': [list(m) for m in (getattr(_b, '_replay_data', None) or [])]},
+                                             ensure_ascii=False) + chr(10))
         finally:
             ds = getattr(getattr(backend, '_foe', None), 'decision_stats', None)
             if ds is not None:  # rivales con red (ppo_v1, human_bc): excepciones en sus decisiones
@@ -384,6 +393,7 @@ def main(argv=None) -> int:
     ap.add_argument('--foe-class', default='', help='equipos rivales de una sola clase de arquetipo (fase B del BC)')
     ap.add_argument('--paired', action='store_true', help='misma semilla por partida para todos los rivales')
     ap.add_argument('--obs-check', action='store_true', help='§4.36 D6: obs frente al estado crudo de poke-env')
+    ap.add_argument('--save-replays', default='', help='§4.38: jsonl con el log de Showdown de cada partida')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
               agent_team=args.agent_team, preview_checkpoint=args.preview_checkpoint,
@@ -391,7 +401,7 @@ def main(argv=None) -> int:
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
               mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, paired=bool(args.paired),
-              obs_check=bool(args.obs_check))
+              obs_check=bool(args.obs_check), save_replays=args.save_replays)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
     print(format_table(rep))
