@@ -1934,6 +1934,61 @@ objetivo no cambia: que PPO / DDQN dejen de perder contra arquetipos, con el BC 
   `htr_arq` siguen sin verse.
 
 
+### 4.38 Por qué falló BC6: hipótesis A (vista previa sobreajustada) y B (contrajuego inútil en clima), fijado el 05-12-2026 antes de medir
+
+Decisión del usuario tras §5.37: confirmar o descartar A y B. Sin entrenamientos nuevos; solo partidas de evaluación
+con los checkpoints de §5.35 / §5.37, en `eval`, con las mismas semillas pareadas.
+
+**Partidas nuevas:**
+- **B:** se repite N2a (H 2.3 y `htr_arq`, 60 partidas × 3 semillas) para BC5 y para BC6 con la v2.1b (`BC6v21`), en
+  las 3 clases. Esta vez se guarda el log de Showdown de cada partida (`policy_diag --save-replays`). Son 18 archivos,
+  2 160 partidas. La clase clima es la prueba; trick room y tailwind son control de especificidad.
+- **A:** BC6 con la v2.1b contra el nivel 4 (`greedy_joint_arq4`), 30 partidas × 3 clases × 3 semillas. Es el mismo
+  diseño que las partidas descriptivas de BC6 con `pv6` que ya existen.
+
+**B. Medidas por partida** (desde el log; "el que pone el plan" = rival con habilidad o movimiento de clima en su hoja,
+o el movimiento del plan en trick room / tailwind; si la hoja no se encuentra, el que lo puso en el log):
+- **B1:** fracción de nuestros ataques a un solo rival, en los turnos 1–3, dirigidos al que pone el plan.
+- **B2:** daño (% de PS) a los rivales que no ponen el plan, por partida.
+- **B3:** fracción de nuestras acciones que son Protect mientras el plan del rival está activo.
+- Descriptivas: daño al que pone el plan, KO rivales hasta el turno 3, turnos con el plan rival activo.
+- Comparación BC6v21 − BC5 pareada por (semilla, rival, partida). IC 95 % por bootstrap sobre los pares, 2 000
+  remuestreos, semilla 0.
+
+**Regla B: se confirma si en clima se cumplen las dos:**
+- B1 sube al menos 5 pts y su IC 95 % queda por encima de 0;
+- B2 baja con IC 95 % por debajo de 0, **o** B3 sube con IC 95 % por encima de 0.
+
+Si se confirma en clima y no en trick room / tailwind, B es específica de clima. Si no se cumple, B se descarta.
+
+**A. Sobreajuste de la vista previa:**
+- Efecto de la vista previa = victoria de BC6 con `pv6` − victoria de BC6 con la v2.1b, pareado por (semilla, clase,
+  partida).
+- Se mide contra el nivel 4 (rival de su entrenamiento) y contra los rivales no vistos (las partidas N2a que ya
+  existen: −3,8 pts).
+- **Regla A: se confirma si se cumplen las dos:**
+  - el efecto contra los no vistos es negativo con IC 95 % por debajo de 0;
+  - la interacción (efecto contra el nivel 4 − efecto contra los no vistos) es positiva con IC 95 % por encima de 0.
+- Descriptivos (no cuentan):
+  - el efecto en la semilla 0 (el piloto de `pv6`) frente a las semillas 1–2, para ver si además hay desajuste de
+    piloto;
+  - en clima, las formaciones que cambió `pv6` y cómo le va a cada una contra el nivel 4 y contra los no vistos.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-A | Se confirma A | ~60 % |
+| H-B | Se confirma B en clima | ~45 % |
+| H-B' | B es específica de clima (no se cumple en trick room ni en tailwind) | ~35 % |
+
+**Limitaciones:**
+- Las partidas repetidas no son idénticas a las de §5.37, aunque usen las mismas semillas: la victoria puede moverse
+  algo, y se reporta.
+- B mide conducta, no causalidad: una conducta distinta que coincide con perder no prueba que sea la causa.
+- La hoja del rival se busca por el nombre del equipo; si falta, el que pone el plan sale del log, y eso solo
+  identifica al que llegó a ponerlo.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -3795,3 +3850,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | §4.37 implementado y encolado (`human_bc_bc6_queue.sh`, salida `bc6`). Detalles operativos sin cambiar criterios: los turnos restantes salen del turno de inicio que guarda poke-env; el bloque del rival usa la hoja abierta (la clase puede cambiar al revelarse más); el humo cubre PPO, DDQN, la vista previa y la evaluación con `--obs-check`; las partidas de C5 / BC5 de §5.35 se reutilizan por enlace (mismos índices pareados); el corte de vista previa usa `BC6v21` (BC6 con la v2.1b) en N2a; D5 de BC6 se juega con la v2.1b, como el inicio y C5; D6 se repite en las dos familias (s0, 10 partidas por clase) y agrega la coincidencia de la clase del bloque con la clase del equipo rival; el tablero de BC6 se escribe en `bc6/tablero` y el de §5.35 queda igual. |
 | 2026-12-05 | **Desvío declarado de §4.37 (decisión del usuario, para ahorrar cómputo): BC6 por etapas.** Fijado antes de ver resultados. Etapa 1: solo PPO (3 entrenamientos, `pv6_ppo`, evaluación y cortes de PPO). Regla para pasar a DDQN: N2a de PPO confirmado (BC6 > C5, McNemar unilateral p < 0,05) **y** N2b de PPO no inferior (cota del 95 % > −1,5 pts). Si cumple, la cola corre DDQN con la misma receta y criterios (etapa 2). Si no, DDQN no se corre y sus indicadores quedan como en §5.35. Cada familia se prueba una vez con su α, así que el escalonamiento no infla el error. Costos: el tablero no puede cerrarse en la etapa 1, y no se observaría el caso «BC6 sirve a DDQN pero no a PPO». La etapa 1 se guarda en `bc6/etapa1_*`. Cola `FAMS` (por defecto `ppo`). |
 | 2026-12-05 | Resultado de BC6, etapa 1 (§5.37). PPO no pasa la regla: BC6 queda por debajo de C5 en N2a (−7,1 pts, p = 0,9999), N2b (cota −3,76) y N2c (cota −9,42). DDQN no se corre. Los dos cortes restan unos 4 pts cada uno: la vista previa se sobreajustó al nivel 4, y la observación + mezcla cuesta 8,4 pts en clima. D6 confirma que la observación llega bien y D2 muestra contrajuego, pero BC6 gana menos con el plan rival activo. Tablero de la etapa 1: 14 de 27; el oficial sigue en 16 de 27 (§5.35). Ajuste cosmético en `level2_diag` (D6 ya no lista los turnos como señal faltante cuando solo falla terreno). |
+| 2026-12-05 | Pre-registro de §4.38 (decisión del usuario): confirmar o descartar las hipótesis A (la vista previa de BC6 se sobreajustó al nivel 4) y B (en clima, el contrajuego de BC6 es inútil y le quita daño). Sin entrenar: se repite N2a de BC5 y BC6v21 guardando logs, y se juegan partidas de BC6v21 contra el nivel 4. Reglas B1/B2/B3 y A (efecto contra no vistos < 0 e interacción > 0), con IC por bootstrap. |
