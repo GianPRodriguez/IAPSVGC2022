@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.26** (diagnóstico del nivel 2 pre-registrado y encolado) |
+| **Versión** | **0.27** (resultado del diagnóstico del nivel 2) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -323,11 +323,17 @@ niveles completo.
 - `obs_check.py` (`policy_diag --obs-check`) compara el bloque de campo con el estado crudo de poke-env, los contadores de
   turnos y las banderas de utilidad del rival.
 - Cola `human_bc_level2_diag_queue.sh`: reanudable, marca `DIAG_DONE`.
+- **Resultado (§5.36):**
+  - la dosis alcanza;
+  - no hubo contrajuego;
+  - causas, por evidencia: observación (turnos del campo en 0, sin señal del plan), vista previa congelada (los
+    abridores pesan 20–49 pts), PPO aprende contra el compañero (+9,3) sin transferir, DDQN no aprende.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.27** | 2026-12-05 | Resultado del diagnóstico (protocolo §5.36): observación (turnos del campo en 0), vista previa congelada y decisiva, PPO aprende sin transferir, DDQN no aprende; la dosis no es el problema |
 | **0.26** | 2026-12-05 | Diagnóstico del nivel 2 (§13, protocolo §4.36): `level2_diag.py`, `obs_check.py`, `policy_diag --obs-check`, cola `human_bc_level2_diag_queue.sh` |
 | **0.25** | 2026-12-05 | Resultado del nivel 2 (protocolo §5.35): el híbrido en la mezcla no mejora a PPO ni a DDQN contra arquetipos no vistos (N2a ❌ en las dos); PPO cumple N2b / N2c, DDQN no. Tablero 16 de 27 |
 | **0.24** | 2026-12-04 | Nivel 2 con `k_tr_arq` (§12, protocolo §4.35): implementado y encolado |

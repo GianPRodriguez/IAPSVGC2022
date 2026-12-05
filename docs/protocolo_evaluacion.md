@@ -2913,6 +2913,117 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.36 Diagnóstico del nivel 2 (05-12-2026, código `f25dba3`)
+
+Pre-registro: §4.36. Cola `human_bc_level2_diag_queue.sh` (worktree bc19): pruebas rc = 0; 183 trabajos de partidas
+con rc = 0 (3 de D6 y 180 de D5); informe rc = 0. Sin entrenamientos nuevos. Informe completo en
+`bc_nivel2/diagnostico.md`.
+
+**D1. Dosis efectiva** (partidas de entrenamiento con el plan rival activo, por corrida). Las cotas dependen del
+nivel 3, que no tiene medición propia:
+
+| Familia | Brazo | Episodios | Clima | Trick room | Tailwind |
+|---|---|---|---|---|---|
+| PPO | C5 | 187 250 | 4 191–7 604 | 1 216–2 206 | 2 348–8 085 |
+| PPO | BC5 | 159 509 | 10 438–12 977 | 5 325–6 062 | 10 486–14 755 |
+| DDQN | C5 | 152 284 | 3 662–6 564 | 1 062–1 904 | 2 051–6 930 |
+| DDQN | BC5 | 129 756 | 8 562–10 698 | 4 340–4 959 | 8 544–12 133 |
+
+- BC5 multiplica entre 1,7 y 4,4 las partidas con el plan activo.
+- El incremento es el 10–12 % de los episodios.
+- El híbrido activa clima el 99 %, trick room el 93 % y tailwind el 49 %. El nivel 4 los activa el 100, 65 y 46 %.
+- **La dosis no es insuficiente** en ninguna familia.
+
+**D2. Contrajuego** (BC5 − C5 en las partidas N2a). **No hubo contrajuego en ninguna familia.**
+
+| Familia | Métrica | Diferencia | IC 95 % |
+|---|---|---|---|
+| PPO | El rival activa su plan | −0,9 pts | [−2,6, +0,7] |
+| PPO | Foco en quien pone trick room (turno 1) | +0,13 | [−0,27, +0,43] |
+| PPO | Protect con el trick room rival | −2,3 pts | [−7,3, +3,8] |
+| DDQN | El rival activa su plan | **+2,2 pts** (peor) | [+0,3, +4,2] |
+| DDQN | Foco en quien pone trick room (turno 1) | −0,52 | [−0,88, +0,20] |
+| DDQN | Protect con el trick room rival | −0,3 pts | [−3,2, +3,7] |
+
+Con el plan rival activo, PPO gana el 67,7 % (C5) y el 66,0 % (BC5); sin él, el 71,8 y el 74,9 %. DDQN gana el 38,9 y el
+41,4 % con el plan activo, y el 48,1 y el 43,0 % sin él.
+
+**D3. Vista previa.**
+- Las formaciones de C5 y BC5 coinciden en el 100 % de 2 160 pares: la vista previa congelada es la misma en los dos
+  brazos.
+- Se adapta algo a la clase (χ² p < 0,0001, información mutua 0,31 bits).
+- **La elección de abridores importa mucho:**
+
+| Familia y clase | Más usado (victoria, n) | Mejor con n ≥ 30 (victoria, n) | Brecha | p |
+|---|---|---|---|---|
+| PPO clima | 56 (78,5 %, 228) | 25 (100 %, 48) | +21,5 pts | < 0,0001 |
+| PPO trick room | 16 (62,5 %, 288) | 56 (86,1 %, 72) | +23,6 pts | < 0,0001 |
+| PPO tailwind | 16 (66,3 %, 252) | 14 (71,4 %, 168) | +5,2 pts | 0,0095 |
+| DDQN clima | 56 (32,0 %, 228) | 25 (81,2 %, 48) | +49,2 pts | < 0,0001 |
+| DDQN trick room | 16 (37,5 %, 288) | 56 (56,9 %, 72) | +19,4 pts | 0,0018 |
+| DDQN tailwind | 16 (48,0 %, 252) | — | 0 | 0,0225 |
+
+**La vista previa es candidata.** Es observacional: los abridores dependen del equipo rival.
+
+**D5. Curva contra el compañero** (`k_tr_arq`, victoria por checkpoint, 270 partidas cada una):
+
+| Familia | Brazo | Inicio | Fase 0 (50k) | ~250k | ~500k | ~750k | Final |
+|---|---|---|---|---|---|---|---|
+| PPO | C5 | 76,3 % | — | 75,6 % | 75,6 % | 76,7 % | 74,8 % |
+| PPO | BC5 | 76,3 % | 76,3 % | 75,9 % | 76,7 % | 81,5 % | 84,1 % |
+| DDQN | C5 | 51,5 % | — | 51,5 % | 51,1 % | 50,4 % | 50,7 % |
+| DDQN | BC5 | 51,5 % | 38,9 % | 44,1 % | 47,0 % | 51,1 % | 46,3 % |
+
+- **PPO aprende a ganarle al compañero:** +9,3 pts sobre C5, IC [+3,2, +15,3]. **No lo transfiere** a H 2.3 ni a
+  `htr_arq` (N2a ❌).
+- **El compañero es fácil para PPO:** 76 % desde el inicio.
+- **DDQN no aprende de él:** −4,4 pts, IC [−11,8, +2,9]. Además se hunde en la fase 0, cuando solo juega contra el
+  híbrido (38,9 %). Su `wr_human_` en el entrenamiento sube de ~0,48 a ~0,57, pero eso no se mantiene en `eval`.
+
+**D6. Observación** (252 decisiones en vivo):
+- Lo que coincide al 100 %: trick room, clima, tailwind de los dos lados y las banderas de utilidad del rival
+  (`trickroom`, `tailwind`).
+- **Los contadores de turnos llegan en 0 en el 100 % de las decisiones con el efecto activo** (trick room, clima,
+  terreno y tailwind). `field_from_pe` no los llena; solo el simulador de MCTS los usa.
+- El agente sabe que hay trick room, pero no cuántos turnos quedan.
+- Tampoco recibe la clase de plan del rival ni quién lo activa (el BC sí).
+- **Falta observación.**
+
+**D7. Poder:**
+
+| Familia | Prueba | Diferencia | IC 95 % | Efecto mínimo detectable | n para 3 pts |
+|---|---|---|---|---|---|
+| PPO | N2a | +0,5 pts | [−2,8, +3,7] | 4,1 pts | 2 055 |
+| DDQN | N2a | −0,8 pts | [−4,6, +2,9] | 4,7 pts | 2 691 |
+
+**Falta poder solo en PPO**: no descarta un efecto de +3 pts. En DDQN un efecto de 3 pts o más queda descartado.
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-D1, dosis insuficiente | ~55 % | ❌ |
+| H-D2, hubo contrajuego | ~30 % | ❌ (DDQN deja activar más) |
+| H-D3, la vista previa es candidata | ~45 % | ✅ |
+| H-D5a, compañero fácil para PPO | ~85 % | ✅ |
+| H-D5b, DDQN no aprende | ~70 % | ✅ |
+| H-D6, falta observación | ~35 % | ✅ |
+| H-D7, falta poder | ~40 % | PPO ✅, DDQN ❌ |
+
+**Síntesis** (orden por evidencia, como pide §4.36):
+
+| # | Causa | Evidencia | Intervención propuesta |
+|---|---|---|---|
+| 1 | **Observación**: turnos del campo en 0 y sin señal del plan | determinista: 0 % de 252 decisiones | llenar los turnos en `field_from_pe` (corrección de código) y evaluar el bloque de plan para PPO / DDQN; requiere ajuste fino, porque las redes se entrenaron con esas entradas en 0 |
+| 2 | **Vista previa**: congelada, igual en los dos brazos, y la elección pesa 20–49 pts | p < 0,0001 en 4 de 6 cortes | entrenar o descongelar la vista previa contra arquetipos |
+| 3 | **PPO aprende y no transfiere; compañero fácil** | +9,3 pts contra `k_tr_arq`, IC [3,2, 15,3]; N2a +0,5 | variedad de compañeros de arquetipo o uno más difícil |
+| 4 | **DDQN no aprende del compañero** | −4,4 pts, IC [−11,8, +2,9]; cae en la fase 0 | revisar la receta de DDQN con el híbrido (sin fase 0 exclusiva) |
+| 5 | Falta poder en PPO | IC de N2a hasta +3,7 | más partidas si se repite la comparación |
+
+**Lectura.** El agente no cambió su forma de jugar contra el plan aunque vio de 2 a 4 veces más partidas con el plan
+activo. Lo más probable es que no pueda: no ve cuánto dura el efecto, y la vista previa, que decide con qué abre y
+pesa hasta 49 pts, no aprende. PPO solo aprendió a ganarle a su compañero.
+
 ### 5.35 Nivel 2 del baseline 5 con el híbrido `k_tr_arq` (05-12-2026, código `6c7069a`)
 
 Pre-registro: §4.35, un desvío declarado porque el nivel 1 estaba en 14 de 20. Cola `human_bc_level2_queue.sh`:
@@ -3531,3 +3642,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Resultados del nivel 2 (§5.35). Con el híbrido `k_tr_arq` en el 25 % de los pasos, ni PPO ni DDQN mejoran contra arquetipos no vistos (N2a: +0,5 / −0,8 pts, p = 0,41 / 0,69). PPO cumple N2b y N2c (inocuo); DDQN no (cotas −2,60 y −7,59). Tablero 16 de 27: no se cierra el baseline 5. Vigía de la caché (`cache_watchdog.sh`) para la evaluación en paralelo; no tuvo que actuar. |
 | 2026-12-05 | Diagnóstico del nivel 2 pre-registrado (§4.36, decisión del usuario), sin entrenamientos nuevos: D1 dosis efectiva de arquetipos (C5 y BC5), D2 contrajuego en las partidas guardadas, D3 vista previa frente a combate, D5 curva contra `k_tr_arq` con checkpoints intermedios, D6 qué ve el agente, D7 poder estadístico; síntesis con la intervención que corresponde a cada causa. |
 | 2026-12-05 | §4.36 implementado y encolado: `level2_diag.py` (D1–D3, D5–D7), `obs_check.py` y `policy_diag --obs-check` (D6), cola `human_bc_level2_diag_queue.sh` (reanudable, con el vigía de la caché). Detalles operativos sin cambiar criterios: D5 son 180 trabajos y no 198, porque C5 no tiene `phase_0_human_bc`; los pasos ~250k / ~500k / ~750k son el `step_*.pt` más cercano; en D2b–D2c el bootstrap es sobre unidades (semilla, clase), porque el bloque de contexto se guarda agregado por archivo y no por partida; D6 también mira si los contadores de turnos se llenan con el efecto activo. Hallazgo previo al lanzar, al leer el código: `field_from_pe` no llena los turnos de clima, terreno, trick room ni tailwind, así que en partidas reales esas 5 entradas de la obs valen 0. |
+| 2026-12-05 | Resultados del diagnóstico del nivel 2 (§5.36). La dosis no es insuficiente (BC5 multiplica entre 1,7 y 4,4 las partidas con el plan activo) y no hubo contrajuego. La vista previa es candidata: congelada e igual en los dos brazos, y los abridores pesan 20–49 pts en clima / trick room. PPO aprende contra `k_tr_arq` (+9,3 pts) pero no transfiere, y el compañero le es fácil (76 %). DDQN no aprende de él. Falta observación: los turnos del campo llegan en 0 y no hay señal del plan. Falta poder solo en PPO. |
