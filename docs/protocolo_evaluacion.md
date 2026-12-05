@@ -2785,6 +2785,73 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.35 Nivel 2 del baseline 5 con el híbrido `k_tr_arq` (05-12-2026, código `6c7069a`)
+
+Pre-registro: §4.35, un desvío declarado porque el nivel 1 estaba en 14 de 20. Cola `human_bc_level2_queue.sh`:
+- pruebas y humos con rc = 0 (humo contra H 2.3: 2 de 2);
+- 12 entrenamientos con rc = 0 (PPO 54–59 min, DDQN 79–80 min);
+- 120 evaluaciones con rc = 0;
+- caché borrada 5 veces entre entrenamientos (131–154 GB); el vigía de 220 GB (`cache_watchdog.sh`, 0514295) no tuvo que actuar.
+
+| Indicador | Familia | Pares | C5 | BC5 | Diferencia | Prueba | Cumple |
+|---|---|---|---|---|---|---|---|
+| N2a, rivales no vistos | PPO | 1 080 | 69,4 % | 69,9 % | +0,5 pts | McNemar b / c = 159 / 164, p = 0,41 | ❌ |
+| N2b, sin retroceso | PPO | 2 400 | 84,5 % | 85,4 % | +0,9 pts | cota 95 % −0,49 > −1,5 | ✅ |
+| N2c, series BO3 | PPO | 360 | 69,2 % | 72,8 % | +3,6 pts | cota 95 % −0,88 > −1,5 | ✅ |
+| N2a, rivales no vistos | DDQN | 1 080 | 42,9 % | 42,0 % | −0,8 pts | McNemar b / c = 216 / 207, p = 0,69 | ❌ |
+| N2b, sin retroceso | DDQN | 2 400 | 59,1 % | 58,5 % | −0,5 pts | cota 95 % −2,60 > −1,5 | ❌ |
+| N2c, series BO3 | DDQN | 360 | 39,2 % | 36,1 % | −3,1 pts | cota 95 % −7,59 > −1,5 | ❌ |
+| N2d, web | — | — | — | — | — | sin datos (falta el OK del usuario) | ⚪ |
+
+**Detalle de N2a** (ningún corte es significativo):
+
+| Familia | Corte | C5 | BC5 | b / c | p |
+|---|---|---|---|---|---|
+| PPO | H 2.3 | 75,9 % | 75,6 % | 74 / 72 | 0,60 |
+| PPO | `htr_arq` | 63,0 % | 64,3 % | 85 / 92 | 0,33 |
+| PPO | clima | 77,5 % | 75,6 % | 57 / 50 | 0,78 |
+| PPO | trick room | 65,6 % | 68,6 % | 50 / 61 | 0,17 |
+| PPO | tailwind | 65,3 % | 65,6 % | 52 / 53 | 0,50 |
+| DDQN | H 2.3 | 47,4 % | 47,8 % | 109 / 111 | 0,47 |
+| DDQN | `htr_arq` | 38,3 % | 36,3 % | 107 / 96 | 0,80 |
+| DDQN | clima | 43,3 % | 41,4 % | 73 / 66 | 0,75 |
+| DDQN | trick room | 48,6 % | 44,2 % | 71 / 55 | 0,94 |
+| DDQN | tailwind | 36,7 % | 40,6 % | 72 / 86 | 0,15 |
+
+**Descriptivo** (no cuenta; 270 pares por fila):
+
+| Familia | Rival | C5 | BC5 | Diferencia |
+|---|---|---|---|---|
+| PPO | nivel 4 | 75,9 % | 80,4 % | +4,4 pts |
+| PPO | `k_tr_arq` (el de entrenamiento) | 79,3 % | 81,9 % | +2,6 pts |
+| DDQN | nivel 4 | 49,6 % | 50,7 % | +1,1 pts |
+| DDQN | `k_tr_arq` | 51,9 % | 48,9 % | −3,0 pts |
+
+**Tablero de cierre: cumplen 16 de 27 indicadores** (nivel 1: 14 de 20, sin cambios desde §5.34; nivel 2: 2 de 7,
+N2b y N2c de PPO). **El baseline 5 no se cierra.**
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-N1, N2a PPO | ~40 % | ❌ +0,5 pts, p = 0,41 |
+| H-N2, N2a DDQN | ~35 % | ❌ −0,8 pts |
+| H-N3, N2b en las dos familias | ~70 % | ❌ solo PPO; en DDQN la cota es −2,60 |
+| H-N4, N2c en las dos familias | ~50 % | ❌ solo PPO; en DDQN la cota es −7,59 |
+
+**Lectura:**
+1. **El híbrido en la mezcla no mejora a ninguna familia contra arquetipos no vistos.** Las diferencias de N2a
+   (+0,5 / −0,8 pts) están dentro del ruido, con 1 080 pares por familia.
+2. **En PPO es inocuo.** No retrocede contra las heurísticas, no empeora en series y le gana algo más al nivel 4
+   (+4,4 pts, descriptivo). La ganancia no se transfiere a H 2.3 ni a `htr_arq`.
+3. **En DDQN no se descarta un retroceso.** Las diferencias son pequeñas (−0,5 en N2b, −3,1 en series), pero las cotas
+   caen bajo −1,5. Ni siquiera mejora contra el propio `k_tr_arq` (−3,0 pts, descriptivo): con 250k pasos del
+   híbrido en +1M, DDQN no aprendió a jugarle.
+4. **Para la tesis:** un rival de entrenamiento que juega planes al estilo humano, en el 25 % de los pasos y con +1M
+   pasos de ajuste, no basta para que PPO / DDQN dejen de perder contra arquetipos que no vieron. El límite no está
+   solo en el realismo del rival: ni el realismo (§5.25–5.33) ni el plan forzado (§5.34) se trasladan al agente con
+   esta receta.
+
 ### 5.34 Baseline 5 híbrido: BC + regla de plan con el tablero (04-12-2026, código `f411244`)
 
 Pre-registro: §4.34. Humo estricto: 0 excepciones y 5 decisiones forzadas por la regla.
@@ -3333,3 +3400,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-04 | Resultados del híbrido (§5.34): elegido `k_tr_arq` (M3, top-p 0,95, regla `tr`, vista previa `arq`). Tablero 14 de 27, el mejor hasta ahora. H-BC1 confirmado en trick room (+10,2 pts) y tailwind (+5,2) contra PPO v4. Fallan hábitos (Protect 11,1 / 9,6 %), el plan de clima (99,8 frente a 100 %), H-BC1 en clima y DDQN v3 en trick room. Nivel 2 no encolado. |
 | 2026-12-04 | Nivel 2 pre-registrado con `k_tr_arq` (§4.35, decisión del usuario; desvío declarado: el nivel 1 está en 14 de 20). Brazos C5 / BC5 desde PPO v4 y DDQN v3, +1M pasos, el híbrido en el 25 % de los pasos; evaluación contra H 2.3 y `htr_arq` (no vistos), no inferioridad y series; N2d pendiente del OK del usuario. |
 | 2026-12-04 | §4.35 implementado y encolado: H 2.3 como rival de evaluación (`mcts_h`), `level2_report.py`, cola `human_bc_level2_queue.sh` (humos de entrenamiento con el híbrido y contra H antes de los 12 entrenamientos). |
+| 2026-12-05 | Resultados del nivel 2 (§5.35). Con el híbrido `k_tr_arq` en el 25 % de los pasos, ni PPO ni DDQN mejoran contra arquetipos no vistos (N2a: +0,5 / −0,8 pts, p = 0,41 / 0,69). PPO cumple N2b y N2c (inocuo); DDQN no (cotas −2,60 y −7,59). Tablero 16 de 27: no se cierra el baseline 5. Vigía de la caché (`cache_watchdog.sh`) para la evaluación en paralelo; no tuvo que actuar. |
