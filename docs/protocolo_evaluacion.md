@@ -3546,6 +3546,20 @@ misma corrida (126 evaluaciones, todas con rc = 0).
 - La victoria contra `htr_arq` en TR sube 7 pts sin una conducta clara detrás. Puede ser que el agente reconozca los
   equipos TR de entrenamiento (13), pero los de `eval` no se vieron.
 
+**Nota posterior sobre el mecanismo (06-12-2026, revisión de los equipos; descriptiva):** el 0 % de Fake Out al que
+pone el TR **no es una falla clara del agente**.
+- La mayoría de los que ponen el TR bloquean la prioridad:
+  - Farigiraf con Armor Tail bloquea la prioridad contra todo su bando;
+  - Indeedee-F con Psychic Surge bloquea la prioridad contra objetivos en tierra.
+- Equipos trick room con un bloqueador de prioridad: 9 de 13 en `train` y 7 de 10 en `eval`. En 8 / 13 y 4 / 10, todos
+  los que ponen el TR son bloqueadores.
+- La observación ya marca esa prioridad anulada (`observation.py`, `_PRIORITY_BLOCK`). Así, evitar Fake Out, Extreme
+  Speed y Grassy Glide en esos casos es correcto, y explica también la prioridad baja bajo TR (0–2 %).
+- **`tr_phase` contaba "si puede" sin descontar los bloqueos**, así que las medidas de Fake Out y de prioridad de §4.42
+  (y del anexo de §5.40) sobrestiman las oportunidades. La dirección "Protect ↓" también es discutible: con Protect y
+  cambios se gastan turnos de TR, que es una respuesta humana común.
+- Además, 11 de 13 equipos TR de `train` (8 de 10 en `eval`) llevan su propio Fake Out para proteger al que pone el TR.
+
 **Hipótesis:** H-D1 ❌, H-D2 ✅, H-D3 ❌, H-D4 ❌, H-D5 ✅.
 
 **Siguiente paso** (§4.42): R-D1 no se cumple, así que el currículo de exposición no basta para trick room y decide el
@@ -4743,3 +4757,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10), informe `bc11_report.py`. Encolada el mismo día a las 20:59 (worktree `bc28`, decisión del usuario). |
 | 2026-12-06 | Incidente de BC9 (§4.41): las 42 evaluaciones fallaron por la ruta del checkpoint (`$3`/`$4` tras `shift 7`); el informe sin datos no vale. Corrección `02a8b6b`; se repite solo la evaluación tras BC10 (worktree `bc29`, marca `BC9B_DONE`), y BC11 pasa a esperarla. |
 | 2026-12-06 | Resultados de BC9 (§5.41): BC6T > C5 en la réplica independiente queda en p = 0,0514, no se confirma; efecto estable de ~+2 pts. Resultados de BC10 (§5.42): R-D1 ❌ (TR +1,7, p = 0,137), R-D2 ✅, **R-D3 ✅ (C5 → BC6TR +2,2, p = 0,005; N2b +2,8)**; Fake Out al que pone sigue en 0 %. Informe rehecho tras corregir el desborde binomial (`90ca7b6`). |
+| 2026-12-06 | Nota a §5.42: el 0 % de Fake Out al que pone el TR se explica en buena parte por los bloqueadores de prioridad (Farigiraf con Armor Tail, Indeedee con Psychic Surge; 7 de 10 equipos TR de `eval`), que la observación ya marca; `tr_phase` no los descontaba. |
