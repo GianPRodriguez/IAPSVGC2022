@@ -172,11 +172,12 @@ def preview_mode() -> str:
     return m
 
 
-PLAN_MODES = ('', 'tr', 'plan')
+PLAN_MODES = ('', 'tr', 'trtw', 'plan')
 
 
 def plan_mode() -> str:
     """``HUMAN_BC_PLAN`` (protocolo §4.29). '' = BC puro; 'tr' = fuerza Trick Room si es el plan del equipo;
+    'trtw' (§4.43) = fuerza Trick Room o Tailwind si es el plan del equipo (clima y campo quedan al BC);
     'plan' = fuerza el movimiento que pone el plan (Trick Room, Tailwind, clima o campo por movimiento)."""
     v = os.environ.get('HUMAN_BC_PLAN', '').strip().lower()
     if v in ('0', 'off', 'no', 'none'):
@@ -203,6 +204,8 @@ def plan_move_needed(battle, fit, mode: str) -> set:
     from showdown.battle_bots.greedy_joint.pokeenv_player import _field_key, _terrain_str, _weather_str
     plan = fit.plan
     if mode == 'tr' and plan.name != 'trick_room':
+        return set()
+    if mode == 'trtw' and plan.name not in ('trick_room', 'tailwind'):
         return set()
     if plan.name == 'trick_room':
         fields = {_field_key(k) for k in (getattr(battle, 'fields', None) or {}).keys()}

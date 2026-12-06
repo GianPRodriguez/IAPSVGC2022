@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.36** (opción D pre-registrada, §4.42) |
+| **Versión** | **0.37** (regla de plan de tailwind pre-registrada, §4.43) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -407,10 +407,26 @@ niveles completo.
 - Cola `human_bc_bc10_queue.sh` (espera a BC9; salida `~/iapsvgc_runs/bc10`, puertos 8740–8745, marca `BC10_DONE`),
   informe `bc10_report.py`, pruebas `test_tr_curriculum.py` / `test_bc10.py`.
 
+## 19. BC11: regla de plan de tailwind en el compañero (protocolo §4.43)
+
+- Nuevo modo `HUMAN_BC_PLAN=trtw`: fuerza Trick Room o Tailwind si es el plan del equipo; clima y campo quedan al BC.
+  Con `tr` o sin variable, nada cambia.
+- BC6TW = receta BC6T con el compañero `k_tw_arq` (`k_tr_arq` con `trtw`), sin currículo de TR.
+- 6 corridas (semillas 0, 1, 2, 10, 11, 12) frente a BC6T y C5 de las mismas semillas, los 18 checkpoints evaluados de
+  nuevo. Nuevo rival de evaluación `htw_arq` (`htr_arq` con `trtw`) en la clase tailwind (N2tw).
+- Reglas:
+  - R-W1: tailwind en N2a o en N2tw, con Holm;
+  - R-W2: sin retroceso en N2a de 3 clases y en N2b;
+  - R-W3: C5 → BC6TW.
+  - Comprobación de la regla: tailwind rival activado ≥ 60 % contra `htw_arq`. El mecanismo se mide con `plan_phase`.
+- Cola `human_bc_bc11_queue.sh` (espera a BC10; salida `~/iapsvgc_runs/bc11`, marca `BC11_DONE`; no encolada),
+  informe `bc11_report.py`, pruebas `test_bc11.py` y `test_human_bc_hybrid.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.37** | 2026-12-05 | Regla de plan de tailwind pre-registrada (protocolo §4.43): modo `trtw`, BC6TW, rival `htw_arq` |
 | **0.36** | 2026-12-05 | Opción D pre-registrada (protocolo §4.42): currículo de trick room (BC6TR) |
 | **0.35** | 2026-12-05 | BC9 pre-registrado (protocolo §4.41): corridas nuevas de C5 y BC6T, réplica independiente |
 | **0.34** | 2026-12-05 | Resultado de BC8 (protocolo §5.40): BC6T > C5 no se confirma (+2,2, p = 0,10); BC6T > BC5 se replica; `pv7` resta; series sin retroceso |

@@ -2304,6 +2304,118 @@ ante arquetipos gracias a entrenar con el BC.
 - BC6T s0–s2 se entrenó en otro commit (misma receta; los cambios posteriores no tocan el entrenamiento con la variable
   apagada).
 
+### 4.43 BC11: regla de plan de tailwind en el compañero BC, fijado el 05-12-2026 antes de medir
+
+Pedido del usuario tras el anexo 2 de §5.40: preparar el pre-registro de la regla de plan de tailwind. Solo PPO. Mismo
+objetivo que §4.42: mejorar el BC como compañero de entrenamiento y validar que PPO juega mejor ante arquetipos gracias
+a entrenar con él. **Solo se prepara; se encola cuando el usuario lo pida.**
+
+**Por qué** (anexo 2 de §5.40 y §5.29):
+- **El BC casi no ejecuta su tailwind.**
+  - En evaluación, el tailwind rival se activa en ~1/3 de las partidas contra `htr_arq` y en < 10 % contra H 2.3.
+  - En §5.29, con la regla `tr`, el BC ejecuta el plan tailwind en el 46,7 % de las partidas (`val`); con la regla
+    `plan` (todos los planes), en el 95,6 %.
+  - El compañero `k_tr_arq` usa la regla `tr`, que solo fuerza Trick Room. Así, el agente casi no entrena contra un
+    tailwind bien ejecutado, aunque **tailwind es la clase más común**: 107 de los 200 equipos de entrenamiento y 57 de
+    los 100 de `eval`.
+- **Respuestas específicas poco usadas** contra `htr_arq`:
+  - Tailwind propio como respuesta: 4–7 % de las partidas;
+  - velocidades igualadas: ≤ 12 % de los turnos;
+  - Fake Out al que pone: 14–27 %.
+- C5 pierde ~12 pts de victoria cuando el rival logra el tailwind (58 frente a 70 %). BC6T no (68 frente a 67 %), pero
+  son solo 65 partidas.
+- **Por qué no la regla `plan` completa:** clima ya se juega bien (77–83 %, §5.40 anexo 2), y en §5.29 la regla `plan`
+  dejó al BC ~3 pts más fácil para PPO v4. Solo se suma tailwind, la clase con el hueco.
+
+**Intervención (una sola).**
+- **Nuevo modo `HUMAN_BC_PLAN=trtw`** (`showdown/human_bc/foe.py`):
+  - fuerza Trick Room si el plan del equipo es trick room (igual que `tr`);
+  - fuerza Tailwind si el plan es tailwind y no está activo de su lado;
+  - clima y campo quedan al BC, como en `tr`.
+  - Fuerza un hueco y el BC elige el otro, como en §4.29 / §4.34. Con `tr` o sin variable, nada cambia.
+- **BC6TW = receta BC6T con el compañero `k_tw_arq`** (= `k_tr_arq` con `HUMAN_BC_PLAN=trtw`).
+  - Sin currículo de TR: así se aísla la regla, y el resultado no depende de BC10. Combinar ambas es otro paso.
+  - Exposición: el BC juega el 25 % de los pasos, y ~53 % de sus equipos son de clase tailwind. Así, el agente ve un
+    tailwind forzado en ~13 % de los pasos.
+- **No se cambia:** recompensa, observación, fases, pasos (+1M), vista previa (v2.1b) ni los otros rivales.
+- **Atribución:** solo cambia el BC, así que una mejora frente a BC6T se debe al BC.
+
+**Corridas.**
+- BC6TW con semillas de entrenamiento 0, 1, 2, 10, 11 y 12 (arranque `ppo_M_s{k mod 10}`), de uno en uno.
+- Se compara con **BC6T** y **C5** de las mismas semillas (s0–s2 de §5.39 / §5.35, s10–s12 de BC9).
+- Los 18 checkpoints se evalúan de nuevo con partidas nuevas: semilla de partida 11000 + 1000·índice (N2tw: +500), sin
+  solaparse con corridas anteriores.
+  - N2a: H 2.3 y `htr_arq`, 3 clases × 120 partidas, con log;
+  - **N2tw:** clase tailwind contra **`htw_arq`** (= `htr_arq` con `HUMAN_BC_PLAN=trtw`: M0, τ = 0, el rival sí pone
+    su tailwind), 120 partidas pareadas, con log;
+  - N2b: 200 partidas;
+  - N2c: 20 series por clase.
+- La cola espera a que termine BC10 (de a un método en el servidor).
+
+**Por qué dos pruebas de tailwind:**
+- N2a es el indicador del tablero, pero su rival casi no pone el tailwind: una mejor respuesta al tailwind se diluye.
+- N2tw mide justo esa respuesta.
+- Se usan las dos con corrección de Holm, que vale con cualquier dependencia entre ellas.
+
+**Reglas (BC6T → BC6TW):**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-W1a** | N2a **solo tailwind** (H 2.3 + `htr_arq`, 6 corridas, 1 440 pares): McNemar unilateral | Con Holm |
+| **R-W1b** | N2tw (tailwind contra `htw_arq`, 720 pares): McNemar unilateral | Con Holm |
+| **R-W1** | Se cumple si R-W1a o R-W1b se rechaza con Holm (α = 0,05: la menor p < 0,025, la otra p < 0,05) | Sí |
+| **R-W2** | Sin retroceso: N2a de las 3 clases con cota inferior 95 % > −1,5 pts **y** N2b con cota > −1,5 pts | Sí |
+| | **BC6TW mejora si se cumplen R-W1 y R-W2** | |
+| **R-W3** | **Pregunta del baseline 5** (C5 → BC6TW): N2a de las 3 clases con McNemar unilateral p < 0,05 **y** N2b con cota > −1,5 pts | Sí: entrenar con el BC (mejorado) hace mejor a PPO ante arquetipos |
+| S1 | N2a de las 3 clases mejora frente a BC6T (p < 0,05) | No (secundaria) |
+| S2 | N2c con cota > −1,5 | No (secundaria) |
+
+**Comprobación de la regla** (antes de leer R-W1b):
+- Tailwind rival activado contra `htw_arq` en ≥ 60 % de las partidas, en los 3 brazos.
+- Decisiones forzadas > 0 (contador `plan` de `policy_diag`).
+- Si no se cumple, R-W1b se informa pero se declara poco informativa.
+
+**Mecanismo** (descriptivo, `plan_phase`, clase tailwind contra `htr_arq` y `htw_arq`), con direcciones fijadas de
+antemano para BC6TW frente a BC6T:
+- Fake Out en el turno 1 al que pone (si puede) ↑;
+- KO al que pone en t ≤ 2 ↑;
+- Tailwind propio con el tailwind rival activo ↑;
+- % de turnos de tailwind rival con velocidades igualadas ↑;
+- % de ataques a los que aprovechan durante el tailwind ↑;
+- la brecha de victoria con / sin tailwind rival ↓.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-W1 | R-W1: mejora en tailwind (alguna de las dos pruebas) | ~40 % (más probable en N2tw que en N2a) |
+| H-W2 | R-W2: sin retroceso | ~65 % |
+| H-W3 | Tailwind propio con el rival activo sube de ~5 % a > 10 % de las partidas contra `htw_arq` | ~35 % (Staraptor no siempre está en el campo) |
+| H-W4 | S1: mejora en las 3 clases frente a BC6T | ~20 % |
+| H-W5 | R-W3: BC6TW > C5 | ~35 % (BC6T frente a C5 dio +2,2 en §5.40) |
+
+**Siguiente paso fijado:**
+- Si BC6TW mejora (R-W1 y R-W2) y R-W3 se cumple, la validación del baseline 5 queda lograda para PPO con BC6TW.
+  - Si BC10 también mejoró, se propone combinar `trtw` y el currículo de TR (decide el usuario).
+  - Si no, BC6TW pasa a ser la receta y se propone medir DDQN (decide el usuario).
+- Si BC6TW mejora pero R-W3 no, el BC mejorado ayuda frente a BC6T pero no alcanza para superar a C5. Decide el usuario.
+- Si R-W1 se cumple pero R-W2 no, se informa el intercambio y decide el usuario.
+- Si R-W1 no se cumple, exponer a un tailwind bien ejecutado no basta. El hueco de la clase es de juego general
+  (§5.40, anexo 2).
+
+**Orden y costo:**
+- Espera a BC10 → pruebas → humo (3k pasos con `k_tw_arq`, y 4 partidas contra `htw_arq` que deben tener decisiones
+  forzadas) → 6 entrenamientos (~5,6 h) → evaluación de 18 checkpoints con N2tw (~3,5 h) → informe `bc11_report.py`.
+- Unas 9,5 h en total.
+- Cola `human_bc_bc11_queue.sh` (salida `~/iapsvgc_runs/bc11`, puertos 8740–8745, marca `BC11_DONE`).
+
+**Limitaciones:**
+- `htw_arq` es un rival nuevo, construido con la misma regla que el compañero de entrenamiento (aunque con M0 y τ = 0,
+  y equipos de `eval`). R-W1b puede favorecer a BC6TW por parecido de estilo. Por eso R-W1a, el indicador de siempre,
+  también cuenta, y N2b controla que no se pierda juego general.
+- La vista previa sigue siendo la v2.1b: si Staraptor no sale, el agente no puede responder con su propio Tailwind.
+- BC6T s0–s2 y C5 s0–s2 se entrenaron en otros commits (misma receta; con `HUMAN_BC_PLAN=tr` nada cambia).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -4529,3 +4641,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Pre-registro de §4.39 (BC7, decisión del usuario, solo PPO). Parte P: vista previa `pv7` contra greedy_joint, nivel 3, nivel 4 y expectimax en partes iguales, con piloto BC5 s0; BC5 con `pv7` frente a BC5 con la v2.1b, reglas N2a + N2b. Parte O: brazos BC6T (solo turnos) y BC6P (solo bloque del plan) frente a BC5, reglas «resta», «mejora» y «produce la espera con Protect» (B3). |
 | 2026-12-05 | §4.39 implementado y encolado (`human_bc_bc7_queue.sh`, salida `bc7`): `PREVIEW_FOE_PILOT` admite lista (un rival por trabajador, en rotación; con 28 trabajadores, 7 por rival) y el nivel 3 como rival del preview; `bc7_report.py`. Detalles operativos sin cambiar criterios: BC5 se reutiliza por enlace (partidas de §5.35 y logs de §5.38, mismos comandos); el descriptivo contra el nivel 4 usa las partidas `desc` (nivel 4 + `k_tr_arq`) y analiza solo el nivel 4. Limpieza previa del servidor (OK del usuario): 112 procesos `node` huérfanos de hace ~12 días (~20 GB de RAM). |
 | 2026-12-05 | BC7: modo opcional `TRAIN_PAR=2` en la cola (decisión del usuario, para ahorrar tiempo si la CPU lo permite). BC6T y BC6P de la misma semilla se entrenan a la vez, con puertos base 8000 y 8200, y la limpieza de servidores se hace después de cada par. Si un entrenamiento ya está corriendo, la cola lo espera en vez de repetirlo. No cambia la receta ni los criterios (mismos pasos, semillas y fases). Se activa solo si un entrenamiento solo deja más del ~40 % de la CPU libre. |
+| 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10, no encolada), informe `bc11_report.py`. |

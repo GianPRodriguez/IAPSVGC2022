@@ -48,6 +48,11 @@ def test_movimiento_que_falta():
     assert F.plan_move_needed(_battle(weather='RAINDANCE'), rain, 'plan') == set()
     assert F.plan_move_needed(_battle(), None, 'plan') == set()
     assert F.plan_move_needed(_battle(), tr, '') == set()
+    # 'trtw' (§4.43): Trick Room y Tailwind sí; clima/campo no.
+    assert F.plan_move_needed(_battle(), tr, 'trtw') == {'trickroom'}
+    assert F.plan_move_needed(_battle(), tw, 'trtw') == {'tailwind'}
+    assert F.plan_move_needed(_battle(side=['TAILWIND']), tw, 'trtw') == set()
+    assert F.plan_move_needed(_battle(), rain, 'trtw') == set()
 
 
 def test_accion_forzada():
