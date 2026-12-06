@@ -3198,6 +3198,72 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.40 BC8: la réplica no confirma BC6T > C5; BC6T > BC5 sí se replica; `pv7` no suma (05-12-2026, código `d554c2f`)
+
+Pre-registro: §4.40. Cola `human_bc_bc8_queue.sh` (worktree bc25, salida `~/iapsvgc_runs/bc8`):
+- pruebas: 21 pasan;
+- 66 trabajos con rc = 0 (36 N2a con log, 12 N2b, 18 N2c); informe rc = 0;
+- de 17:08 a 18:26 (1 h 18 min);
+- todas las partidas son nuevas y de esta corrida (semillas de partida s + 1000).
+
+| Pregunta | A → B | N2a A → B | Efecto (IC 95 %) | McNemar p | N2b A → B | N2b cota | Cumple |
+|---|---|---|---|---|---|---|---|
+| **Q1:** `pv7` suma sobre BC6T | BC6T → BC6Tpv7 | 74,2 → 71,7 % | −2,5 [−6,1, +0,9] | 0,93 | 84,9 → 85,0 % | −1,49 | ❌ |
+| **Q2:** BC6T > C5 | C5 → BC6T | 71,9 → 74,2 % | +2,2 [−1,0, +5,6] | 0,10 | 81,9 → 84,9 % | +1,56 | ❌ (N2a) |
+| Q2b *(secundaria)*: BC6T > BC5 | BC5 → BC6T | 70,5 → 74,2 % | +3,7 [+0,6, +6,9] | 0,012 | 84,5 → 84,9 % | −1,01 | ✅ |
+
+**Q3: series BO3 (C5 → BC6T):** 360 series, 70,6 → 73,6 % (+3,1 pts), cota −1,25 > −1,5 ✅.
+
+| Por semilla (N2a) | s0 | s1 | s2 |
+|---|---|---|---|
+| Q1 BC6T → BC6Tpv7 | 76,1 → 72,5 % | 75,8 → 73,1 % | 70,6 → 69,4 % |
+| Q2 C5 → BC6T | 72,8 → 76,1 % | 70,3 → 75,8 % (p = 0,027) | 72,8 → 70,6 % |
+| Q2b BC5 → BC6T | 73,3 → 76,1 % | 68,1 → 75,8 % (p = 0,004) | 70,0 → 70,6 % |
+
+| Por rival y clase (pts) | H 2.3 clima | H 2.3 TR | H 2.3 TW | `htr_arq` clima | `htr_arq` TR | `htr_arq` TW |
+|---|---|---|---|---|---|---|
+| Q1 BC6T → BC6Tpv7 | +2,8 | **−16,7** | −10,0 | 0,0 | +3,3 | +5,6 |
+| Q2 C5 → BC6T | −1,7 | +4,4 | −1,1 | −1,1 | **+11,1** | +1,7 |
+| Q2b BC5 → BC6T | −0,6 | +1,1 | +9,4 | +5,0 | +6,1 | +1,1 |
+
+Conducta (trick room + tailwind, logs de N2a):
+
+| Comparación | B3 Protect con plan activo | B2 daño a los demás |
+|---|---|---|
+| C5 → BC6T | 33,1 → 35,0 % [−0,4, +4,3] | 265 → 277 [+6,5, +18,1] |
+| BC5 → BC6T | 29,4 → 35,0 % [+3,2, +8,1] | 266 → 277 [+5,8, +17,0] |
+
+**Lectura.**
+- **BC6T es estable entre corridas** (74,3 % en §5.39, 74,2 % aquí). Lo que se movió fue C5: subió de 69,4 a 71,9 %
+  en N2a, y en N2b bajó de 84,5 a 81,9 %.
+  - Contra C5, la ventaja de BC6T en N2a baja de +4,8 a +2,2, y su IC incluye 0.
+  - En N2b, BC6T queda por encima de C5 (cota +1,56).
+- **La mejora de BC6T sobre BC5 se replica:**
+  - +3,7 aquí frente a +4,4 en §5.39;
+  - es la semilla s1 la que la sostiene en las dos corridas, y s2 sigue sin efecto;
+  - BC6T hace más daño a los demás que C5 y BC5 (+12 en las dos comparaciones). Es lo que A3 asociaba con ganar
+    bajo TR.
+- **BC5 vuelve a quedar por debajo de C5 en N2a** (70,5 frente a 71,9 %), igual que en §5.35. BC6T recupera esa
+  pérdida y suma algo más, pero no lo suficiente para confirmar que supera a C5.
+- **`pv7` sobre BC6T resta**, con el patrón que anticipó A2: pierde contra H 2.3 en trick room (−16,7) y tailwind
+  (−10,0), y gana poco contra `htr_arq`.
+
+**Hipótesis de §4.40:**
+
+| Id | Hipótesis | Expectativa | Resultado |
+|---|---|---|---|
+| H-Q1 | BC6Tpv7 mejora a BC6T | ~25 % | ❌ |
+| H-Q2 | BC6T supera a C5 en la réplica | ~55 % | ❌ (+2,2, p = 0,10) |
+| H-Q2b | BC6T supera a BC5 en la réplica | ~45 % | ✅ |
+| H-Q3 | Las series de BC6T no retroceden | ~70 % | ✅ |
+
+**Conclusión (paso fijado en §4.40):**
+- Q2 no se cumple, así que la ventaja de BC6T sobre C5 de §5.39 se toma como no confirmada (en parte, ruido de
+  corrida de C5). Decide el usuario.
+- `pv7` queda descartada como vista previa del baseline 5.
+- BC6T sí es una mejora replicada sobre la receta BC5, la oficial del baseline 5 en §5.35.
+- Tablero oficial: sigue 16 de 27.
+
 ### 5.39 BC7: `pv7` no pasa la regla P por 0,014 pts; BC6T sí mejora a BC5 (05-12-2026, código `0363c35`)
 
 Pre-registro: §4.39. Cola `human_bc_bc7_queue.sh` (worktree bc24, salida `~/iapsvgc_runs/bc7`):

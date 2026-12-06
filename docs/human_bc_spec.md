@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.33** (BC8 pre-registrado, §4.40) |
+| **Versión** | **0.34** (resultado de BC8, §5.40) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -374,11 +374,18 @@ niveles completo.
 - Reglas: Q1 (BC6Tpv7 > BC6T), Q2 (BC6T > C5), Q3 (N2c de BC6T sin retroceso); Q2b secundaria (BC6T > BC5).
 - Cola `human_bc_bc8_queue.sh` (salida `~/iapsvgc_runs/bc8`, puertos 8720–8725, marca `BC8_DONE`), informe
   `bc8_report.py`, prueba `tests/test_bc8.py`.
+- **Resultado (§5.40):**
+  - Q1 ❌: `pv7` resta sobre BC6T (−2,5; −16,7 contra H 2.3 en trick room).
+  - Q2 ❌: BC6T frente a C5 da +2,2 (p = 0,10). BC6T es estable entre corridas (74,2 %); C5 subió de 69,4 a 71,9 %.
+  - Q2b ✅: BC6T > BC5 se replica (+3,7, p = 0,012).
+  - Q3 ✅: series +3,1, cota −1,25.
+  - Tablero: sigue 16 de 27.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.34** | 2026-12-05 | Resultado de BC8 (protocolo §5.40): BC6T > C5 no se confirma (+2,2, p = 0,10); BC6T > BC5 se replica; `pv7` resta; series sin retroceso |
 | **0.33** | 2026-12-05 | BC8 pre-registrado y encolable (protocolo §4.40): análisis A1–A3, Q1–Q3 sin entrenar |
 | **0.32** | 2026-12-05 | Resultado de BC7 (protocolo §5.39): `pv7` no pasa la regla P (N2b por 0,014 pts); BC6T mejora a BC5 y, en lo descriptivo, a C5; BC6P resta |
 | **0.31** | 2026-12-05 | BC7 (protocolo §4.39): vista previa `pv7` contra rivales variados y brazos BC6T / BC6P; cola `human_bc_bc7_queue.sh`, informe `bc7_report.py` |
