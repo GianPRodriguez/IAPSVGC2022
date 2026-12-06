@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.34** (resultado de BC8, §5.40) |
+| **Versión** | **0.35** (BC9 pre-registrado, §4.41) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -381,10 +381,21 @@ niveles completo.
   - Q3 ✅: series +3,1, cota −1,25.
   - Tablero: sigue 16 de 27.
 
+## 17. BC9: BC6T frente a C5 con corridas nuevas (protocolo §4.41)
+
+- C5 y BC6T con semillas de entrenamiento 10–12, arrancando desde PPO v4 s0–s2 (no hay bases s3 / s4); +1M pasos con
+  las recetas de §4.35 y §4.39.
+- Evaluación con partidas nuevas: N2a con 120 partidas por celda, N2b, N2c.
+- Regla R1 (réplica independiente): N2a p < 0,05 y N2b cota > −1,5. R2: N2c cota > −1,5. Las 6 corridas agrupadas son
+  descriptivo. Es la última mirada de BC6T frente a C5.
+- Cola `human_bc_bc9_queue.sh` (salida `~/iapsvgc_runs/bc9`, puertos 8730–8735, marca `BC9_DONE`), informe
+  `bc9_report.py`, prueba `tests/test_bc9.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.35** | 2026-12-05 | BC9 pre-registrado (protocolo §4.41): corridas nuevas de C5 y BC6T, réplica independiente |
 | **0.34** | 2026-12-05 | Resultado de BC8 (protocolo §5.40): BC6T > C5 no se confirma (+2,2, p = 0,10); BC6T > BC5 se replica; `pv7` resta; series sin retroceso |
 | **0.33** | 2026-12-05 | BC8 pre-registrado y encolable (protocolo §4.40): análisis A1–A3, Q1–Q3 sin entrenar |
 | **0.32** | 2026-12-05 | Resultado de BC7 (protocolo §5.39): `pv7` no pasa la regla P (N2b por 0,014 pts); BC6T mejora a BC5 y, en lo descriptivo, a C5; BC6P resta |

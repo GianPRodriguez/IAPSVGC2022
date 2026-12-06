@@ -2139,6 +2139,72 @@ entrenar.
 - Q1, Q2 y Q3 no se corrigen por multiplicidad entre sí (preguntas distintas, como en §4.39).
 - Las partidas siguen siendo `eval` con el equipo fijo del agente (`ddqn_team.txt`).
 
+### 4.41 BC9: BC6T frente a C5 con corridas de entrenamiento nuevas, fijado el 05-12-2026 antes de medir
+
+Decisión del usuario tras §5.40: opción A (más semillas). Solo PPO.
+
+**Por qué.**
+- En §5.40 la ventaja de BC6T sobre C5 no se confirmó (+2,2, p = 0,10).
+- La semilla s2 no mejora en ninguna de las dos corridas, así que la variación entre corridas de entrenamiento pesa
+  más que el ruido de partidas.
+
+**Ajuste de diseño declarado:**
+- **Semillas:** PPO v4 solo existe en s0–s2, y no hay bases s3 / s4 sin reentrenar toda la cadena. Las corridas
+  nuevas usan semillas de entrenamiento 10, 11 y 12, con arranque desde `ppo_M_s0`, `ppo_M_s1` y `ppo_M_s2`:
+  - el diseño queda balanceado (cada base tiene dos corridas de cada brazo);
+  - mide la variación del tramo de +1M pasos, no la de la base;
+  - la corrida 12 dice si lo de s2 viene de la base o del azar del entrenamiento.
+- **Prueba:** la primera mirada (§5.40) ya gastó α = 0,05. Por eso la prueba que decide es una **réplica
+  independiente**: solo corridas y partidas nuevas, con α = 0,05. Las 6 corridas juntas quedan como descriptivo y
+  no deciden.
+- **Partidas:** N2a con **120 partidas por celda** (antes 60), para tener potencia. Con N2a = 2 160 pares, la potencia
+  aproximada es ~80 % si el efecto real es +3 pts y ~60 % si es +2,2.
+
+**Brazos y recetas** (sin cambios, +1M pasos cada uno):
+- **C5:** receta de §4.35, fases sin `human_bc`.
+- **BC6T:** receta de §4.39: `k_tr_arq` al 25 % (fase 0 incluida), `--obs-field-turns 1 --obs-foe-plan 0`.
+- Vista previa v2.1b en entrenamiento y evaluación.
+- Entrenamientos de uno en uno, intercalados (C5 10, BC6T 10, C5 11…). Con un solo entrenamiento queda ~36 % de CPU
+  libre, así que no da para dos a la vez.
+
+**Evaluación** (en `eval`, partidas nuevas: semilla de partida 2000 + 1000·(k − 10), sin solaparse con §5.35, §5.39 ni
+§5.40):
+- N2a: H 2.3 y `htr_arq`, 3 clases × 120 partidas × 3 corridas, con log;
+- N2b: 3 heurísticas + nivel 3, 200 × 3;
+- N2c: 20 series por clase × 3.
+
+**Reglas:**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R1** | Corridas nuevas: N2a McNemar unilateral p < 0,05 **y** N2b cota inferior 95 % > −1,5 pts | Sí: BC6T > C5 |
+| R2 | Corridas nuevas: N2c cota > −1,5 pts | Sí: series sin retroceso |
+| D1 | Las 6 corridas agrupadas (N2a, N2b, N2c), efecto por corrida, cuántas de 6 a favor, rival × clase, B2 / B3 | No (descriptivo) |
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-R1 | BC6T > C5 en la réplica (R1) | ~45 % |
+| H-R2 | Las series no retroceden (R2) | ~70 % |
+| H-12 | La corrida 12 (base s2) tampoco mejora | ~50 % |
+
+**Última mirada.** Esta es la última prueba de BC6T frente a C5. Pase o no, no se repite. Siguiente paso fijado:
+- si R1 y R2 se cumplen, BC6T es la receta del baseline 5 para PPO, y se propone medirla con DDQN para el tablero
+  (decide el usuario);
+- si no, BC6T queda como mejora sobre BC5 sin ventaja confirmada sobre C5, y el usuario decide entre adoptar BC6T
+  igual, la opción D (jugar bajo trick room) u otra.
+
+**Orden y costo:**
+- Pruebas → humo → 6 entrenamientos (~5,6 h) → evaluación (~1–1,2 h) → informe `bc9_report.py`.
+- Cola `human_bc_bc9_queue.sh` (salida `~/iapsvgc_runs/bc9`, puertos 8730–8735, marca `BC9_DONE`).
+- Unas 7 h en total.
+
+**Limitaciones:**
+- Las corridas nuevas comparten base con las viejas.
+- Un N2a de 120 partidas no es el mismo tamaño que en el tablero (60). Es un desvío declarado, solo para esta réplica.
+- Equipo del agente fijo (`ddqn_team.txt`).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
