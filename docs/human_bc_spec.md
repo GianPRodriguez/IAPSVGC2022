@@ -393,12 +393,17 @@ niveles completo.
 
 ## 18. BC10, opción D: currículo de trick room (protocolo §4.42)
 
-- BC6TR = BC6T + `RL_TR_CURRICULUM=0.4`: el equipo rival es de clase trick room con probabilidad 0,4 para `human_bc`
-  y `greedy_joint` de nivel 3 / 4 (solo en entrenamiento). La exposición a TR pasa de ~3–5 % a ~18–20 % de los pasos.
-- 6 corridas (semillas 0, 1, 2, 10, 11, 12) frente a BC6T de las mismas semillas; los 12 checkpoints se evalúan de
-  nuevo (N2a con 120 partidas por celda, N2b, N2c).
-- Reglas: R-D1 (N2a trick room, p < 0,05) y R-D2 (sin retroceso en N2a de 3 clases y en N2b); mecanismo con
-  `tr_phase`.
+- BC6TR = BC6T + `RL_TR_CURRICULUM=0.6` y `RL_TR_CURRICULUM_FOES=human_bc`: solo en las partidas contra el BC, el
+  equipo rival es de clase trick room con probabilidad 0,6 (solo en entrenamiento; ~15 % de los pasos). Así la mejora
+  es atribuible al BC. Correcciones declaradas antes de medir: la primera versión incluía también el nivel 3 / 4, con
+  p = 0,4, y no comparaba con C5.
+- 6 corridas (semillas 0, 1, 2, 10, 11, 12) frente a BC6T y C5 de las mismas semillas; los 18 checkpoints se evalúan
+  de nuevo (N2a con 120 partidas por celda, N2b, N2c).
+- Reglas:
+  - R-D1: N2a trick room, p < 0,05;
+  - R-D2: sin retroceso en N2a de 3 clases y en N2b;
+  - **R-D3: C5 → BC6TR** (¿entrenar con el BC mejora a PPO ante arquetipos?).
+  - El mecanismo se mide con `tr_phase`.
 - Cola `human_bc_bc10_queue.sh` (espera a BC9; salida `~/iapsvgc_runs/bc10`, puertos 8740–8745, marca `BC10_DONE`),
   informe `bc10_report.py`, pruebas `test_tr_curriculum.py` / `test_bc10.py`.
 

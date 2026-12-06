@@ -4,6 +4,8 @@
 - **R-D1 (objetivo):** N2a solo en la clase trick room: McNemar unilateral p < 0,05.
 - **R-D2 (sin retroceso):** N2a en las 3 clases, cota inferior 95 % > −1,5 pts, **y** N2b cota > −1,5 pts.
 - BC6TR mejora si se cumplen R-D1 y R-D2. Secundarias: N2a 3 clases (p < 0,05), N2c (cota > −1,5), por clase.
+- **R-D3 (pregunta del baseline 5: ¿entrenar con el BC mejora a PPO ante arquetipos?):** C5 → BC6TR, N2a 3 clases
+  McNemar unilateral p < 0,05 **y** N2b cota > −1,5 pts; también por clase y N2c.
 - Mecanismo (descriptivo, contra `htr_arq` en trick room): ``tr_phase``.
 
 ``python -m showdown.human_bc.bc10_report <root>`` → ``bc10.md`` / ``bc10.json``
@@ -46,6 +48,23 @@ def mechanism(root: Path) -> dict:
     return res
 
 
+def vs_c5(diag: Path) -> dict:
+    pr = win_pairs(diag, 'n2a', 'C5', B, UNSEEN, CLASSES, SEEDS)
+    m = mcnemar_better(pr)
+    eff, _ = AB.boot_effect(pr)
+    nb = paired_lower(win_pairs(diag, 'n2b', 'C5', B, NI_FOES, ('',), SEEDS))
+    sc = []
+    for s in SEEDS:
+        for c in CLASSES:
+            ga = L2.series(L2._load(diag / f'n2c_ppo_C5_s{s}_{c}.json'))
+            gb = L2.series(L2._load(diag / f'n2c_ppo_{B}_s{s}_{c}.json'))
+            sc += [(ga[k], gb[k]) for k in sorted(set(ga) & set(gb), key=str) if k[0] in UNSEEN]
+    return {'N2a': m, 'efecto': eff, 'N2b': nb, 'N2c': paired_lower(sc),
+            'cumple': bool(m['pares'] and m['p'] < ALPHA and nb['pares'] and nb['cota'] > MARGIN),
+            'por_clase': {c: AB.boot_effect(win_pairs(diag, 'n2a', 'C5', B, UNSEEN, (c,), SEEDS))[0] for c in CLASSES},
+            'BC6T_vs_C5': AB.boot_effect(win_pairs(diag, 'n2a', 'C5', A, UNSEEN, CLASSES, SEEDS))[0]}
+
+
 def build(root: Path) -> Tuple[str, dict]:
     diag = root / 'diag'
     tr_pairs = win_pairs(diag, 'n2a', A, B, UNSEEN, ('trick_room',), SEEDS)
@@ -63,7 +82,8 @@ def build(root: Path) -> Tuple[str, dict]:
     cells = {f'{f}|{c}': mcnemar_better(win_pairs(diag, 'n2a', A, B, (f,), (c,), SEEDS)) for f in UNSEEN for c in CLASSES}
     per_run = {s: mcnemar_better(win_pairs(diag, 'n2a', A, B, UNSEEN, ('trick_room',), (s,))) for s in SEEDS}
     mech = mechanism(root)
-    res = {'R_D1': {**d1, 'efecto': d1_eff, 'cumple': ok1}, 'R_D2': {'N2a_3_clases': d2a, 'N2b': d2b, 'cumple': ok2},
+    d3 = vs_c5(diag)
+    res = {'R_D3': d3, 'R_D1': {**d1, 'efecto': d1_eff, 'cumple': ok1}, 'R_D2': {'N2a_3_clases': d2a, 'N2b': d2b, 'cumple': ok2},
            'mejora': ok1 and ok2, 'N2a_3_clases': {**allm, 'efecto': all_eff, 'cumple': bool(allm['pares'] and allm['p'] < ALPHA)},
            'N2c': {**n2c, 'cumple': bool(n2c['pares'] and n2c['cota'] > MARGIN)}, 'por_clase': per_class,
            'por_celda': cells, 'trick_room_por_corrida': per_run, 'mecanismo': mech}
@@ -87,6 +107,20 @@ def build(root: Path) -> Tuple[str, dict]:
          f"{pc(n2c.get('wr_bc5', float('nan')))} | {f1(n2c['diff'])} | cota {f1(n2c['cota'])} > −1,5 | "
          f"{mk(res['N2c']['cumple'])} |", '',
          f"**BC6TR mejora (R-D1 y R-D2): {'sí' if res['mejora'] else 'no'}.**", '',
+         '## R-D3: C5 → BC6TR (¿entrenar con el BC mejora a PPO ante arquetipos?)', '',
+         '| Indicador | Pares | C5 | BC6TR | Diferencia (IC 95 %) | Prueba | Cumple |', '|---|---|---|---|---|---|---|',
+         f"| N2a 3 clases | {d3['N2a']['pares']} | {pc(d3['N2a']['wr_c5'])} | {pc(d3['N2a']['wr_bc5'])} | "
+         f"{f1(d3['efecto']['diff'])} [{f1(d3['efecto']['lo'])}, {f1(d3['efecto']['hi'])}] | p = {d3['N2a']['p']:.4f} | "
+         f"{mk(d3['N2a']['pares'] and d3['N2a']['p'] < ALPHA)} |",
+         f"| N2b | {d3['N2b']['pares']} | {pc(d3['N2b'].get('wr_c5', float('nan')))} | "
+         f"{pc(d3['N2b'].get('wr_bc5', float('nan')))} | {f1(d3['N2b']['diff'])} | cota {f1(d3['N2b']['cota'])} > −1,5 | "
+         f"{mk(d3['N2b']['pares'] and d3['N2b']['cota'] > MARGIN)} |",
+         f"| N2c (descriptivo) | {d3['N2c']['pares']} | {pc(d3['N2c'].get('wr_c5', float('nan')))} | "
+         f"{pc(d3['N2c'].get('wr_bc5', float('nan')))} | {f1(d3['N2c']['diff'])} | cota {f1(d3['N2c']['cota'])} | — |", '',
+         f"**R-D3: {'se cumple' if d3['cumple'] else 'no se cumple'}.** Por clase (C5 → BC6TR): " +
+         '; '.join(f"{c} {f1(e['diff'])} [{f1(e['lo'])}, {f1(e['hi'])}]" for c, e in d3['por_clase'].items()) +
+         f". Referencia C5 → BC6T (misma corrida): {f1(d3['BC6T_vs_C5']['diff'])} "
+         f"[{f1(d3['BC6T_vs_C5']['lo'])}, {f1(d3['BC6T_vs_C5']['hi'])}].", '',
          '| Clase | Efecto (IC 95 %) |', '|---|---|']
     for c, e in per_class.items():
         L.append(f"| {c} | {f1(e['diff'])} [{f1(e['lo'])}, {f1(e['hi'])}] |")
