@@ -51,22 +51,50 @@ def load_dataset(data: Path) -> Dict[str, np.ndarray]:
         for k in ('y0', 'y1', 'rating', 'split', 'tipo', 'turno', 'clase', 'partida_serie'):
             parts[k].append(z[k][keep])
         parts['jugador'].append(names[z['jugador'][keep]])
+        parts['reg'].append(z['reg'][keep] if 'reg' in z.files else np.zeros(int(keep.sum()), dtype=np.int8))
     if not parts:
         raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
     return {k: np.concatenate(v) for k, v in parts.items()}
 
 
+def md_share() -> float:
+    """Cuota de peso de Reg M-D en el entrenamiento del BC (env ``HUMAN_BC_MD_SHARE``; 0 = peso natural)."""
+    v = float(os.environ.get('HUMAN_BC_MD_SHARE', '0') or 0)
+    if not 0.0 <= v < 1.0:
+        raise ValueError(f'HUMAN_BC_MD_SHARE debe estar en [0, 1): {v}')
+    return v
+
+
+def _apply_share(w: np.ndarray, reg: np.ndarray, share: float) -> None:
+    md = reg == 1
+    s_md, s_mc = float(w[md].sum()), float(w[~md].sum())
+    if share > 0.0 and s_md > 0.0 and s_mc > 0.0:
+        tot = s_md + s_mc
+        w[md] *= share * tot / s_md
+        w[~md] *= (1.0 - share) * tot / s_mc
+
+
 def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYER_CAP) -> np.ndarray:
-    """Peso por rating × balance de arquetipos, con tope de peso por jugador (solo sobre ``idx``)."""
+    """Peso por rating × balance de arquetipos, con tope de peso por jugador (solo sobre ``idx``).
+
+    Con ``reg`` (0 = M-C, 1 = M-D) el peso por rating se normaliza dentro de cada regulación (la escalera M-D es más
+    joven y tiene ratings más bajos) y, con ``HUMAN_BC_MD_SHARE`` = s, M-D suma la fracción s del peso total
+    (human_bc_spec 0.43). Sin M-D en ``idx`` el resultado es el de antes."""
     r = d['rating'][idx].astype(np.float64)
-    lo, hi = float(r.min()), float(r.max())
-    w = 1.0 + (r - lo) / max(1.0, hi - lo)
+    reg = d['reg'][idx] if 'reg' in d else np.zeros(len(idx), dtype=np.int8)
+    w = np.ones(len(idx), dtype=np.float64)
+    for g in np.unique(reg):
+        sel = reg == g
+        lo, hi = float(r[sel].min()), float(r[sel].max())
+        w[sel] = 1.0 + (r[sel] - lo) / max(1.0, hi - lo)
     cls = d['clase'][idx]
     freq = {c: max(1, int((cls == c).sum())) for c in np.unique(cls)}
     cw = np.array([1.0 / math.sqrt(freq[c]) for c in cls])
     w *= cw / cw.mean()
     players = d['jugador'][idx]
-    for _ in range(5):  # el reescalado de uno cambia el total: unas pocas pasadas bastan
+    mds = md_share()
+    for _ in range(8 if mds > 0 else 5):  # el reescalado de uno cambia el total: unas pocas pasadas bastan
+        _apply_share(w, reg, mds)
         tot = w.sum()
         share = defaultdict(float)
         for p, x in zip(players, w):

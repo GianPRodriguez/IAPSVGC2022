@@ -35,6 +35,11 @@ KINDS = {'turno': 0, 'forzado': 1}
 SPLITS = ('train', 'val', 'test')
 
 
+def regulation_of(rec: dict) -> int:
+    """0 = Reg M-C, 1 = Reg M-D (por el formato de la repetición)."""
+    return int('regmd' in str(rec.get('formato') or ''))
+
+
 def split_of(pid: str) -> int:
     """0 = train, 1 = val, 2 = test (80 / 10 / 10 por jugador)."""
     h = zlib.crc32(str(pid).encode()) % 10
@@ -97,6 +102,7 @@ def convert_unit(args) -> dict:
             rating = int((rec.get('ratings') or {}).get(role) or rec.get('rating_serie') or rec.get('rating') or 0)
             cls = plan_class(tms.get(role) or [])
             sp = split_of(pid)
+            reg = regulation_of(rec)
             for s in res['samples']:
                 out['obs'].append(s.obs.astype(np.float16))
                 out['m0'].append(s.mask0 > 0)
@@ -104,7 +110,7 @@ def convert_unit(args) -> dict:
                 out['y0'].append(s.y0)
                 out['y1'].append(s.y1)
                 out['meta'].append((pid, rating, sp, KINDS[s.kind], s.turn, rec['id'], cls,
-                                    int(rec.get('partida') or 0), int(rec.get('uploadtime') or 0)))
+                                    int(rec.get('partida') or 0), int(rec.get('uploadtime') or 0), reg))
                 st['muestras'] += 1
                 for slot, (lg, y, why) in enumerate(((s.legal0, s.y0, s.why[0]), (s.legal1, s.y1, s.why[1]))):
                     if y.any() or not lg:
@@ -112,7 +118,7 @@ def convert_unit(args) -> dict:
                         st[f'legales_s{slot}'] += int(lg)
             pv = res.get('preview')
             if pv:
-                out['preview'].append({**pv, 'jugador': pid, 'rating': rating, 'split': sp, 'clase': cls,
+                out['preview'].append({**pv, 'jugador': pid, 'rating': rating, 'split': sp, 'clase': cls, 'reg': reg,
                                        'partida': rec.get('partida') or 0, 'id': rec['id']})
     for k, v in calc_stats().items():
         st['calc:' + k] += int(v) - int(calc0.get(k, 0))
@@ -137,7 +143,7 @@ def write_shard(out: Path, idx: int, buf: dict) -> None:
         tipo=np.array([m[3] for m in meta], dtype=np.int8), turno=np.array([m[4] for m in meta], dtype=np.int16),
         partida_id=np.array([m[5] for m in meta]), clase=np.array([m[6] for m in meta]),
         partida_serie=np.array([m[7] for m in meta], dtype=np.int8),
-        fecha=np.array([m[8] for m in meta], dtype=np.int64))
+        fecha=np.array([m[8] for m in meta], dtype=np.int64), reg=np.array([m[9] for m in meta], dtype=np.int8))
 
 
 def report(stats: Counter, out: Path, n_shards: int, secs: float, obs_dim: int) -> str:

@@ -58,11 +58,34 @@ def prior_split(default: str = 'all') -> str:
     return 'all' if current_split(default) == 'all' else 'train'
 
 
-@lru_cache(maxsize=1)
+def team_pool() -> str:
+    """Versión del pool (env ``PS_TEAM_POOL``): ``v1`` (default, 300 M-C) o ``v2`` (M-C + M-D, ``pool_v2``)."""
+    v = os.environ.get('PS_TEAM_POOL', 'v1').strip().lower() or 'v1'
+    if v not in ('v1', 'v2'):
+        raise ValueError(f'PS_TEAM_POOL inválido: {v!r} (v1 o v2)')
+    return v
+
+
+def split_path() -> Path:
+    if team_pool() == 'v2':
+        from showdown.inference_sim.pool_v2 import SPLIT_V2_PATH
+        return SPLIT_V2_PATH
+    return SPLIT_PATH
+
+
 def _load() -> Dict[str, List[str]]:
-    if not SPLIT_PATH.is_file():
+    return _load_path(str(split_path()))
+
+
+@lru_cache(maxsize=4)
+def _load_path(path: str) -> Dict[str, List[str]]:
+    p = Path(path)
+    if not p.is_file():
         return {}
-    return json.loads(SPLIT_PATH.read_text(encoding='utf-8'))
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
+_load.cache_clear = _load_path.cache_clear  # compatibilidad con llamadas existentes
 
 
 def split_keys(which: str) -> Optional[Set[str]]:
@@ -71,7 +94,7 @@ def split_keys(which: str) -> Optional[Set[str]]:
         return None
     data = _load()
     if not data:
-        raise RuntimeError(f'Falta {SPLIT_PATH.name}: genera la separación con --make')
+        raise RuntimeError(f'Falta {split_path().name}: genera la separación con --make')
     if which in ('fit', 'val'):
         if 'val' not in data:
             raise RuntimeError(f'{SPLIT_PATH.name} no tiene el subgrupo val: genéralo con --make-val')

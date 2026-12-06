@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 import os
 import re
 from dataclasses import dataclass, field
@@ -406,8 +407,39 @@ def active_teams(split: Optional[str] = None) -> List[TeamMeta]:
     return filter_teams(_active_teams_all(), split)
 
 
+def team_regulation(team) -> str:
+    """``mc`` o ``md`` según el pool v2 (en v1 todo es ``mc``)."""
+    from showdown.inference_sim.team_split import team_key, team_pool
+    if team_pool() != 'v2':
+        return 'mc'
+    return _pool_v2_regs().get(team_key(team), 'mc')
+
+
+@lru_cache(maxsize=1)
+def _pool_v2_regs() -> Dict[str, str]:
+    from showdown.inference_sim.pool_v2 import POOL_PATH
+    if not POOL_PATH.is_file():
+        raise RuntimeError(f'PS_TEAM_POOL=v2 pero falta {POOL_PATH.name} (python -m showdown.inference_sim.pool_v2 --make)')
+    return json.loads(POOL_PATH.read_text(encoding='utf-8'))['regulacion']
+
+
+def _pool_teams() -> List[TeamMeta]:
+    from showdown.inference_sim.team_split import team_key, team_pool
+    if team_pool() != 'v2':
+        return load_scraped_teams()
+    from showdown.inference_sim.pool_v2 import MD_JSON
+    regs = _pool_v2_regs()
+    out, seen = [], set()
+    for t in load_scraped_teams() + load_scraped_teams(MD_JSON):
+        k = team_key(t)
+        if k in regs and k not in seen:
+            seen.add(k)
+            out.append(t)
+    return out
+
+
 def _active_teams_all() -> List[TeamMeta]:
-    scraped = load_scraped_teams()
+    scraped = _pool_teams()
     pool = scraped if len(scraped) >= 2 else list(METAVGC_TEAMS)
     ok: List[TeamMeta] = []
     for t in pool:

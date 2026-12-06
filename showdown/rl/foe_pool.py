@@ -28,6 +28,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
+import numpy as np
 
 SYNTH_DEFAULT = Path(__file__).resolve().parent / 'data' / 'synth_teams.json'
 TRAINING_SPLITS = ('train', 'fit')
@@ -76,6 +77,37 @@ def synth_prob() -> float:
     if not 0.0 <= p <= 1.0:
         raise ValueError(f'RL_FOE_SYNTH debe estar en [0, 1]: {p}')
     return p
+
+
+def md_prob() -> float:
+    """Probabilidad de que el rival de entrenamiento sea un equipo Reg M-D (env ``PS_TEAM_MD_PROB``, pool v2)."""
+    try:
+        p = float(os.environ.get('PS_TEAM_MD_PROB', '0') or 0)
+    except ValueError:
+        raise ValueError(f"PS_TEAM_MD_PROB inválido: {os.environ.get('PS_TEAM_MD_PROB')!r}")
+    if not 0.0 <= p <= 1.0:
+        raise ValueError(f'PS_TEAM_MD_PROB debe estar en [0, 1]: {p}')
+    return p
+
+
+def regulation_foe(rng, pool: List, i: int, j: int, split: str, weights=None) -> int:
+    """Con ``PS_TEAM_MD_PROB`` = p > 0 (solo grupos de entrenamiento): el rival sale de los equipos M-D del grupo
+    con probabilidad p y de los M-C con 1 − p (uniforme, o con ``weights`` si se pasan); ``i`` (equipo propio)
+    queda fuera. ``rng`` debe ser un generador propio: con p = 0 no se consume nada y el sorteo no cambia."""
+    p = md_prob()
+    if p <= 0.0 or split not in TRAINING_SPLITS:
+        return j
+    from showdown.inference_sim.team_factory import team_regulation
+    want = 'md' if rng.random() < p else 'mc'
+    cand = [k for k, t in enumerate(pool) if k != i and team_regulation(t) == want]
+    if not cand:
+        return j
+    if weights is None:
+        return int(cand[int(rng.integers(0, len(cand)))])
+    w = np.array([float(weights[k]) for k in cand], dtype=np.float64)
+    if w.sum() <= 0:
+        return int(cand[int(rng.integers(0, len(cand)))])
+    return int(cand[int(rng.choice(len(cand), p=w / w.sum()))])
 
 
 def training_split() -> str:

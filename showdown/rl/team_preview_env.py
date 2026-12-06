@@ -163,6 +163,13 @@ class TeamPreviewEnv:
                 cand = [k for k in self._tr_idx if k != i]
                 if cand:
                     j = int(cand[int(self._tr_rng.integers(0, len(cand)))])
+        from showdown.rl.foe_pool import md_prob, regulation_foe
+        if md_prob() > 0.0:
+            # Pool v2: rival M-D con prob. p (generador propio, como el currículo de TR).
+            if getattr(self, '_md_rng', None) is None:
+                self._md_rng = np.random.default_rng(int(self._rng.integers(0, 2**31 - 1)) + 7919)
+            from showdown.rl.pokeenv_backend import rl_team_split
+            j = regulation_foe(self._md_rng, teams, i, j, rl_team_split())
         ours, foes = teams[i], teams[j]
         own = _fixed_own_team()
         if own is not None:

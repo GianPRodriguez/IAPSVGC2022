@@ -63,12 +63,18 @@ def _default_team_metas(seed: Optional[int] = None, split: Optional[str] = None,
     i, j = int(rng.integers(0, len(pool))), int(rng.integers(0, len(pool) - 1))
     if j >= i:
         j += 1
+    w = None
     if foe_weighted:
         # Nivel 4 (G, §4.23): el rival sobremuestrea equipos con plan de clima / Trick Room / campo.
         from showdown.rl.foe_pool import arq4_weights
         w = np.array(arq4_weights(pool), dtype=np.float64)
         w[i] = 0.0
         j = int(rng.choice(len(pool), p=w / w.sum()))
+    from showdown.rl.foe_pool import md_prob, regulation_foe
+    if md_prob() > 0.0:
+        # Pool v2 (human_bc_spec 0.43): rival M-D con prob. p; generador propio para no mover el resto del sorteo.
+        reg_rng = np.random.default_rng(None if seed is None else int(seed) + 7919)
+        j = regulation_foe(reg_rng, pool, i, j, split, weights=w)
     return pool[i], maybe_synthetic_foe(rng, split, pool[j])
 
 

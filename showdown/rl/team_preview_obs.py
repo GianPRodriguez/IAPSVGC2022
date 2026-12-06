@@ -73,7 +73,21 @@ def dex_regulation() -> str:
 
 
 DEX_PATH = _REPO_ROOT / 'API' / 'JSONs' / DEX_FILES[dex_regulation()]
-VOCAB_PATH = Path(__file__).resolve().parent / 'data' / 'preview_vocab.json'
+VOCAB_FILES = {'mc': 'preview_vocab.json', 'md': 'preview_vocab_md.json'}
+
+
+def vocab_version() -> str:
+    """Vocabulario de identidad (env ``PREVIEW_VOCAB``): ``mc`` (default, pool v1) o ``md`` (pool v2 + dex M-D).
+
+    Cambia el tamaño de los embeddings: los modelos de vista previa entrenados con un vocabulario no cargan con el otro.
+    """
+    v = os.environ.get('PREVIEW_VOCAB', 'mc').strip().lower() or 'mc'
+    if v not in VOCAB_FILES:
+        raise ValueError(f'PREVIEW_VOCAB={v!r}: usar uno de {sorted(VOCAB_FILES)}')
+    return v
+
+
+VOCAB_PATH = Path(__file__).resolve().parent / 'data' / VOCAB_FILES[vocab_version()]
 
 
 def to_id(text: Any) -> str:

@@ -24,6 +24,19 @@ REG = 'mc'
 OUT = _HERE / REGS['mc']['out']
 
 
+# MetaVGC etiqueta como ``pokemonchampions-regd`` equipos de torneos jugados en M-C (p. ej. regionales de 2027 que
+# se cargaron después del cambio de regulación; medido el 06-12-2026: 534 de Las Vegas, todos legales en M-C y ninguno
+# con contenido exclusivo de M-D). En M-D se exige además que el torneo diga M-D en el título o el slug.
+_MD_EVIDENCE = re.compile(r'reg(?:ulation)?[\s._-]*m[\s._-]*d(?![a-z])', re.I)
+
+
+def has_reg_evidence(team: dict) -> bool:
+    """M-C: siempre. M-D: el título o el slug del torneo nombra la regulación (Reg M-D, REG MD, regulation-m-d…)."""
+    if REG == 'mc':
+        return True
+    return bool(_MD_EVIDENCE.search(f"{team.get('name') or ''} {team.get('slug') or ''}"))
+
+
 def set_reg(reg: str) -> None:
     """Selecciona la regulación (``mc`` o ``md``): archivo de salida, formato y slugs aceptados."""
     global REG, OUT
@@ -392,6 +405,11 @@ def collect_and_parse(
             _safe_print(f'SKIP incomplete {slug[:60]}')
             time.sleep(0.12)
             continue
+        if not has_reg_evidence(team):
+            errors.append((url, 'sin evidencia de regulación'))
+            _safe_print(f'SKIP sin evidencia {REG} {slug[:50]}')
+            time.sleep(0.12)
+            continue
         name_l = (team.get('name') or '').lower()
         if any(bad in name_l for bad in ('reg m-b', 'reg-mb', 'regulation m-b', 'reg m-a')):
             errors.append((url, 'wrong format'))
@@ -422,7 +440,7 @@ def collect_and_parse(
 
 def append_new_teams(want_new: int = 100, crawl_cap: int = 400) -> List[dict]:
     """Descarga hasta want_new equipos nuevos y los fusiona en OUT."""
-    existing = _load_existing()
+    existing = [t for t in _load_existing() if has_reg_evidence(t)]
     have = {t.get('slug') for t in existing if t.get('slug')}
     sigs = {team_signature(t) for t in existing}
     if REG != 'mc':  # no repetir equipos que ya están en el pool M-C
