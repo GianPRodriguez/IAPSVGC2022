@@ -3711,6 +3711,34 @@ bando rival, o Psychic Terrain activo, al empezar el turno 1):
 
 Ninguna se ha medido ni encolado. Para medirlas hace falta un pre-registro, después de BC11.
 
+#### Anexo 2 a §5.42: la vista previa contra equipos de sol (06-12-2026, descriptivo)
+
+Pregunta del usuario: contra un equipo de sol, ¿no convendría dejar fuera a Primarina? Su Agua pierde fuerza con sol, y
+Charizard siempre megaevoluciona (Charizard-Mega-Y, con Drought). ¿La vista previa lo sabe?
+
+**Qué ve la vista previa** (`team_preview_obs.py`):
+- Con la hoja abierta ve el objeto del rival (Charizardite Y).
+- Codifica la forma Mega efectiva: stats, tipos Fuego / Volador y la habilidad Drought, con su marca de "sol".
+- Pero el perfil de los movimientos propios no aplica el clima del rival. El sol solo aparece como marca de habilidad
+  del rival, y la red tiene que aprender la interacción sola.
+
+**Qué hace** (logs de BC10, BC6TR, clase clima):
+
+| Clima rival | Rival | Partidas | Victoria | Primarina traída | Primarina de entrada | Charizard rival |
+|---|---|---|---|---|---|---|
+| Lluvia | `htr_arq` | 498 | 85 % | 60 % | 33 % | 22 % |
+| Lluvia | H 2.3 | 326 | 82 % | 47 % | 30 % | — |
+| **Sol** | `htr_arq` | 222 | **67 %** | **100 %** | **100 %** | 100 % |
+| **Sol** | H 2.3 | 162 | 79 % | **100 %** | **100 %** | 100 % |
+
+- Todos los equipos de sol de `eval` usan Charizard-Mega-Y.
+- **La vista previa no aprendió la interacción:** contra sol trae a Primarina y abre con ella siempre (las tres recetas
+  usan v2.1b). Probablemente ve "Agua contra Fuego" y no el sol.
+- **El sol es donde más pierde dentro de clima:** 67 % contra `htr_arq`, frente a 85 % con lluvia.
+- **Es una asociación:** no hay partidas sin Primarina contra sol para comparar. Medir el efecto requiere forzar otra
+  vista previa.
+- La parte T de BC12 (`pvTR`) no toca esto: su currículo es solo de TR.
+
 ### 5.41 BC9: la réplica independiente de BC6T > C5 queda en p = 0,051 (06-12-2026, código `02a8b6b`)
 
 Pre-registro §4.41. Corridas nuevas de C5 y BC6T (semillas de entrenamiento 10–12). La evaluación se repitió tras el
@@ -4905,3 +4933,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Nota a §5.42: el 0 % de Fake Out al que pone el TR se explica en buena parte por los bloqueadores de prioridad (Farigiraf con Armor Tail, Indeedee con Psychic Surge; 7 de 10 equipos TR de `eval`), que la observación ya marca; `tr_phase` no los descontaba. |
 | 2026-12-06 | Anexo a §5.42: `tr_phase` v2 (bloqueos de prioridad). Con bloqueo (70 %) el TR es casi inevitable (victoria 53–57 %); sin bloqueo BC6TR gana 72 % (Fake Out al compañero 83 %); la vista previa trae rápidos contra TR. Implementadas y apagadas: `PREVIEW_TR_CURRICULUM` (vista previa) y `HUMAN_BC_TR_SUPPORT` (apoyo al TR en el BC); descartada la variedad de equipos TR (meta con poca variedad, usuario). |
 | 2026-12-06 | Pre-registro de §4.44 (BC12, solo PPO, base BC6TR): parte T, vista previa ante TR (`pvTR` con `PREVIEW_TR_CURRICULUM=0,5` frente a v2.1b; control `pvC`), R-T1 / R-T2 / R-T3; parte S, apoyo al TR en el BC (BC6TRS), R-S1 / R-S2 / R-S3 frente a C5; cola `human_bc_bc12_queue.sh` detrás de BC11 (rehace su informe), informe `bc12_report.py`. |
+| 2026-12-06 | Anexo 2 a §5.42: contra equipos de sol (Charizard-Mega-Y, Drought), la vista previa v2.1b trae a Primarina y abre con ella en el 100 % de las partidas; victoria 67 % contra `htr_arq` (85 % con lluvia). La vista previa ve la Mega y la marca de sol, pero no aplica el clima rival a los movimientos propios. |
