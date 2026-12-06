@@ -2205,6 +2205,16 @@ Decisión del usuario tras §5.40: opción A (más semillas). Solo PPO.
 - Un N2a de 120 partidas no es el mismo tamaño que en el tablero (60). Es un desvío declarado, solo para esta réplica.
 - Equipo del agente fijo (`ddqn_team.txt`).
 
+**Incidente de ejecución, declarado el 06-12-2026 (no cambia criterios):**
+- Los 6 entrenamientos terminaron bien (05-12, 19:39 → 06-12, 01:51).
+- **Las 42 evaluaciones fallaron al arrancar.** En `diag_port`, el checkpoint se armaba con `$3`/`$4` después de
+  `shift 7` (ruta `ppo_--series_s--games/final.pt`).
+- El informe salió sin datos ("Regla principal: no se cumple"). **Ese resultado no vale y no se mira.**
+- **Corrección** `02a8b6b`: `$arm`/`$k`. Se repite **solo la evaluación**, con las mismas semillas y los mismos
+  criterios, en el worktree congelado `bc29` (marca `BC9B_DONE`).
+- **Orden** (de a un método en el servidor): BC10 (ya entrenando) → evaluación de BC9 → BC11. BC11 se detuvo mientras
+  solo esperaba y se relanzó en `bc29` para esperar a `BC9B_DONE`.
+
 ### 4.42 BC10, opción D: currículo de trick room, fijado el 05-12-2026 antes de medir
 
 Decisión del usuario tras el anexo de §5.40: preparar la opción D con un currículo de trick room. Solo PPO.
@@ -4643,3 +4653,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | §4.39 implementado y encolado (`human_bc_bc7_queue.sh`, salida `bc7`): `PREVIEW_FOE_PILOT` admite lista (un rival por trabajador, en rotación; con 28 trabajadores, 7 por rival) y el nivel 3 como rival del preview; `bc7_report.py`. Detalles operativos sin cambiar criterios: BC5 se reutiliza por enlace (partidas de §5.35 y logs de §5.38, mismos comandos); el descriptivo contra el nivel 4 usa las partidas `desc` (nivel 4 + `k_tr_arq`) y analiza solo el nivel 4. Limpieza previa del servidor (OK del usuario): 112 procesos `node` huérfanos de hace ~12 días (~20 GB de RAM). |
 | 2026-12-05 | BC7: modo opcional `TRAIN_PAR=2` en la cola (decisión del usuario, para ahorrar tiempo si la CPU lo permite). BC6T y BC6P de la misma semilla se entrenan a la vez, con puertos base 8000 y 8200, y la limpieza de servidores se hace después de cada par. Si un entrenamiento ya está corriendo, la cola lo espera en vez de repetirlo. No cambia la receta ni los criterios (mismos pasos, semillas y fases). Se activa solo si un entrenamiento solo deja más del ~40 % de la CPU libre. |
 | 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10), informe `bc11_report.py`. Encolada el mismo día a las 20:59 (worktree `bc28`, decisión del usuario). |
+| 2026-12-06 | Incidente de BC9 (§4.41): las 42 evaluaciones fallaron por la ruta del checkpoint (`$3`/`$4` tras `shift 7`); el informe sin datos no vale. Corrección `02a8b6b`; se repite solo la evaluación tras BC10 (worktree `bc29`, marca `BC9B_DONE`), y BC11 pasa a esperarla. |
