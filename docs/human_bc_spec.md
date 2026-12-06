@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.41** (recolección de Reg M-D lanzada) |
+| **Versión** | **0.42** (dex de Reg M-D; primera recolección M-D casi vacía) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -443,6 +443,7 @@ niveles completo.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.42** | 2026-12-06 | **Reg M-D, primera pasada (terminó el 06-12 a las 14:42).** M-D empezó el 02-12, así que la escalera tiene 4 días. BO3: el índice trae 3.677 partidas, 1.297 con rating, repartidas así: 1.033 en 1000–1099, 224 en 1100–1199, 37 en 1200–1299 y solo **3 en ≥ 1300**. Con el corte de la mitad superior (1327) se baja **1 serie nueva**. BO1: 119 partidas con rating ≥ 1500; de las 60 de la mitad superior, las **60 son `sin_ots`** (en BO1 la hoja abierta es opcional), así que entran **0**. El cuello de botella no es la velocidad de descarga (la pasada tardó minutos) sino que la escalera todavía no madura. La pasada es acumulativa (`done_ids`), así que conviene repetirla periódicamente con los mismos filtros. **Arquetipo:** al indexar no se guarda ninguna etiqueta (el índice solo tiene id, rating y fecha). La clase se calcula después desde la hoja del equipo (`audit.plan_class` → `foe_pool._plan_class`, que usa `team_preview_obs._dex`). Para M-D hay que correrlo con `CHAMPIONS_DEX=md`, para que las Megas nuevas tengan su habilidad real (rl_env_spec v1.44). Validar los equipos M-D (`validate_regmc_teams`) necesita el Showdown actualizado (`7aa073fb2`), porque el fijado no tiene los formatos M-D |
 | **0.41** | 2026-12-06 | Decisión del usuario: se lanza la recolección de **Reg M-D** con los mismos filtros que M-C. BO3 `gen9championsvgc2026regmdbo3` con rating ≥ 1300 y BO1 `gen9championsvgc2026regmd` con rating ≥ 1500, ambos con `--top-frac 0.5`. Se exige hoja abierta (`\|showteam\|`) de los dos jugadores; si no, se descarta como `sin_ots`. Salida `human_replays/md_bo3` y `md_bo1`, con la misma sal que M-C (mismo id anónimo por jugador en las dos regulaciones). Todavía no se usa para el BC (faltan el dex y los equipos M-D) |
 | **0.40** | 2026-12-06 | BC12 pre-registrado (protocolo §4.44): vista previa ante TR y apoyo al TR |
 | **0.39** | 2026-12-06 | Regla de apoyo al TR `HUMAN_BC_TR_SUPPORT` (apagada; anexo de protocolo §5.42) |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.41** |
+| **Version** | **v1.44** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -739,6 +739,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.44** | 2026-12-06 | Optional, default unchanged (Reg M-D preparation): `CHAMPIONS_DEX=mc|md` selects the preview dex snapshot. `mc` (default) = `API/JSONs/champions_dex_snapshot.json`, PS `5b01be810`, unchanged. `md` = `champions_dex_snapshot_md.json`, PS `7aa073fb2`: Heatran-Mega gets Water Compaction, the three Tatsugiri-Mega forms get Special Order (new ability `specialorder`), and Heatranite, Tatsugirinite, Latiasite and Latiosite become legal. It also brings the December 2026 balance patch: Rock Slide 95 % with 20 % flinch; Frost Breath, Metal Sound, Screech and Steel Wing at 100 %; Choice Band/Specs, Assault Vest, Weakness Policy, the orbs and Mirror Herb become legal. Preview ability flags, with no dimension change: `specialorder` → `power`, `watercompaction` → `bulk`. No mon in the M-C pool or vocabulary has either ability, so M-C observations are identical. The M-D species are outside the frozen identity vocabulary, so they map to the unknown index. Battles, the calc and the server stay on M-C (`5b01be810` / damage-calc `bacbbfc`): the updated PS (`7aa073fb2`) no longer has the Reg M-C formats. |
 | **v1.43** | 2026-12-06 | Optional diagnostics, defaults unchanged (protocol §4.45): `PREVIEW_EXCLUDE=species[,…]` masks preview actions that bring those own species (the frozen preview picks its best formation among the rest); `policy_diag --foe-weather sun|rain|sand|snow` keeps only class teams whose effective ability (Mega included) sets that weather. |
 | **v1.42** | 2026-12-06 | Optional, defaults unchanged (protocol §5.42 annex): `PREVIEW_TR_CURRICULUM=p` makes the preview environment draw the foe team from the training split's trick_room-class teams with probability p (own RNG; no change to the usual draw when off). |
 | **v1.41** | 2026-12-05 | Optional, defaults unchanged (protocol §4.42, option D): `RL_TR_CURRICULUM=p` draws the foe team from the training split's trick_room-class teams with probability p for the foes in `RL_TR_CURRICULUM_FOES` (default `human_bc,greedy_joint_arq3,greedy_joint_arq4`); training splits only, own RNG (no change to the usual draw when off); logged in `train_metrics.jsonl` `run_meta.foe_pool`. |

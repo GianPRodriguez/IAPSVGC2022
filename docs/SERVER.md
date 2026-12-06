@@ -448,6 +448,17 @@ la laptop:
 | poke-env | `7ff6212` |
 | damage-calc | `bacbbfc` (compilado: `cd calc && rm -f .tsbuildinfo && npm run compile`) |
 
+**Reg M-D (06-12-2026).** En la laptop, `pokemon-showdown` se actualizó a `7aa073fb2` (soporte de
+Champions M-D, parche de balance de diciembre, cambios de habilidades) y `damage-calc` a `70dfff3`
+(«Support Champions M-D»). Con eso se exportó `API/JSONs/champions_dex_snapshot_md.json`
+(se elige con `CHAMPIONS_DEX=md`; rl_env_spec v1.44). **El servidor sigue en `5b01be810` / `bacbbfc`**
+porque el Showdown nuevo **ya no tiene los formatos de Reg M-C** (`gen9championsvgc2026regmc*`),
+que usan todas las corridas, y además cambia mecánicas que también afectan a M-C (precisiones,
+objetos, Flash Fire, Toxic Boost). Si hace falta el motor M-D en el servidor, se instala en
+rutas aparte (p. ej. `pokemon-showdown-md`, `damage-calc-md`) y solo con el visto bueno del usuario.
+Para volver a M-C en la laptop: `git -C ../pokemon-showdown checkout 5b01be810 && node build`
+y `git -C ../damage-calc checkout bacbbfc` (y recompilar).
+
 `damage-calc` debe estar compilado (`calc/dist/index.js`). Si no lo está, el
 cálculo de daño devuelve `None` y la inferencia de stats por daño no poda nada,
 sin dar error.

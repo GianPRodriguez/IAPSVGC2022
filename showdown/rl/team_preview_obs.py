@@ -35,6 +35,7 @@ conserva porque las acciones (``/team ####``) indexan esas posiciones.
 from __future__ import annotations
 
 import json
+import os
 import math
 import re
 from dataclasses import dataclass, field
@@ -60,7 +61,18 @@ SP_MAX = 32
 N_TYPES = len(TYPES)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-DEX_PATH = _REPO_ROOT / 'API' / 'JSONs' / 'champions_dex_snapshot.json'
+DEX_FILES = {'mc': 'champions_dex_snapshot.json', 'md': 'champions_dex_snapshot_md.json'}
+
+
+def dex_regulation() -> str:
+    """Regulación del dex (env ``CHAMPIONS_DEX``): ``mc`` (default, PS 5b01be810) o ``md`` (PS 7aa073fb2)."""
+    reg = os.environ.get('CHAMPIONS_DEX', 'mc').strip().lower() or 'mc'
+    if reg not in DEX_FILES:
+        raise ValueError(f'CHAMPIONS_DEX={reg!r}: usar uno de {sorted(DEX_FILES)}')
+    return reg
+
+
+DEX_PATH = _REPO_ROOT / 'API' / 'JSONs' / DEX_FILES[dex_regulation()]
 VOCAB_PATH = Path(__file__).resolve().parent / 'data' / 'preview_vocab.json'
 
 
@@ -74,7 +86,8 @@ def to_id(text: Any) -> str:
 
 @lru_cache(maxsize=1)
 def _dex() -> Dict[str, Dict[str, Any]]:
-    with DEX_PATH.open(encoding='utf-8') as fh:
+    path = _REPO_ROOT / 'API' / 'JSONs' / DEX_FILES[dex_regulation()]
+    with path.open(encoding='utf-8') as fh:
         return json.load(fh)
 
 
@@ -302,7 +315,8 @@ _POWER_AB = {'toughclaws', 'sheerforce', 'technician', 'hugepower', 'purepower',
              'ironfist', 'megalauncher', 'sharpness', 'punkrock', 'steelworker', 'transistor',
              'waterbubble', 'gorillatactics', 'hustle', 'adaptability', 'solarpower',
              'sandforce', 'skilllink', 'rockypayload', 'dragonsmaw', 'supremeoverlord',
-             'protosynthesis', 'quarkdrive', 'analytic', 'tintedlens', 'sniper', 'moxie'}
+             'protosynthesis', 'quarkdrive', 'analytic', 'tintedlens', 'sniper', 'moxie',
+             'specialorder'}  # Reg M-D: Tatsugiri-Mega, +1 SpA al entrar
 _SPEED_AB = {'unburden', 'swiftswim', 'chlorophyll', 'sandrush', 'slushrush', 'surgesurfer',
              'speedboost', 'quickfeet'}
 _PUNISH_INTIM = {'defiant', 'competitive', 'rattled', 'guarddog'}
@@ -312,7 +326,8 @@ _STATUS_SHIELD = {'goodasgold', 'magicbounce', 'purifyingsalt', 'comatose'}
 _PRIORITY_BLOCK = {'armortail', 'dazzling', 'queenlymajesty'}
 _AURA = {'fairyaura', 'darkaura'}
 _BULK_AB = {'multiscale', 'filter', 'solidrock', 'prismarmor', 'fluffy', 'icescales',
-            'thickfat', 'furcoat', 'shadowshield', 'heatproof', 'marvelscale'}
+            'thickfat', 'furcoat', 'shadowshield', 'heatproof', 'marvelscale',
+            'watercompaction'}  # Reg M-D: Heatran-Mega, Def +2 al recibir Agua
 
 ABILITY_FLAGS = (
     'intimidate', 'rain', 'sun', 'sand', 'snow', 'grassy', 'psychic', 'electric', 'misty',
