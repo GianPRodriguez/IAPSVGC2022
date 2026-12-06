@@ -346,7 +346,7 @@ class FrozenPreviewPolicy:
         with obs_abilities_scope(self.obs_abilities):
             bundle = obs_bundle_from_pokeenv_battle(battle, foe_keep=foe_keep)
             obs = encode_preview_obs(bundle)
-        mask = np.asarray(legal_mask(6), dtype=np.float32)
+        mask = exclude_mask(np.asarray(legal_mask(6), dtype=np.float32), [m.species for m in bundle.our])
         a = int(self._chooser(obs, mask))
         return a, f'/team {action_to_team_string(a)}'
 
@@ -389,6 +389,29 @@ class FrozenPreviewPolicy:
         if self._chooser is None:
             return FIXED_EXPORT_TUPLE
         return tuple(i + 1 for i in decode_preview_action(a))
+
+
+def preview_exclude() -> set:
+    """``PREVIEW_EXCLUDE=primarina[,…]`` (§4.45, diagnóstico): especies propias que la vista previa no puede traer;
+    elige su mejor formación entre las demás. Vacío = sin cambio."""
+    from showdown.rl.team_preview_obs import to_id
+    return {to_id(x) for x in os.environ.get('PREVIEW_EXCLUDE', '').split(',') if to_id(x)}
+
+
+def exclude_mask(mask: np.ndarray, our_species: Sequence[str]) -> np.ndarray:
+    """Anula las acciones que traen una especie de ``PREVIEW_EXCLUDE`` (si queda alguna legal)."""
+    excl = preview_exclude()
+    if not excl:
+        return mask
+    from showdown.rl.team_preview_obs import to_id
+    bad = {i for i, sp in enumerate(our_species) if any(to_id(sp).startswith(e) for e in excl)}
+    if not bad:
+        return mask
+    out = mask.copy()
+    for a in range(len(out)):
+        if out[a] > 0 and bad & set(decode_preview_action(a)):
+            out[a] = 0.0
+    return out if out.sum() > 0 else mask
 
 
 def load_frozen_preview(

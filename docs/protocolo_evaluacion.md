@@ -2521,6 +2521,55 @@ Las dos partes responden preguntas distintas y se deciden por separado, cada una
 - Las vistas previas usan una sola semilla de entrenamiento: la varianza entre corridas de la vista previa no se mide.
 - Solo 13 equipos TR de entrenamiento (no hay más en el meta, según el usuario).
 
+### 4.45 BC13: ¿dejar fuera a Primarina contra equipos de sol mejora?, fijado el 06-12-2026 antes de medir
+
+Decisión del usuario tras el anexo 2 de §5.42: preparar la prueba 1 (directa y barata) y encolarla detrás de BC12.
+Solo PPO, diagnóstico de la vista previa.
+
+**Por qué:**
+- Contra sol (todos los equipos de sol de `eval` usan Charizard-Mega-Y), la vista previa v2.1b trae a Primarina y abre
+  con ella en el 100 % de las partidas. La victoria cae a 67 % contra `htr_arq` (85 % con lluvia).
+- La vista previa ve la Mega y la marca de sol, pero no aplica el clima rival a los movimientos propios (anexo de
+  §5.42, auditoría de Mega).
+- En entrenamiento hay solo 2 equipos de sol puro y 3 de sol + lluvia (de 200); en `eval`, 2 y 4.
+
+**Intervención (una sola):** `PREVIEW_EXCLUDE=primarina` (`frozen_preview.py`). La vista previa v2.1b no puede traer a
+Primarina y elige su mejor formación entre las otras cinco. Solo diagnóstico; no se propone como regla del agente.
+
+**Corridas:**
+- BC6TR s0, s1, s2, s10, s11, s12 (de BC10), sin entrenar nada.
+- Rivales H 2.3 y `htr_arq`, solo con los equipos de clima de `eval` que ponen sol (`--foe-weather sun`, por habilidad
+  efectiva, Mega incluida: 6 equipos).
+- 120 partidas pareadas por rival y corrida, con log, mismas partidas en los dos brazos (semilla 23000 + 1000·índice):
+  - `BC6TRsol`: v2.1b tal cual;
+  - `BC6TRsinP`: v2.1b sin Primarina.
+
+**Regla:**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-P1** | `BC6TRsol` → `BC6TRsinP` (1 440 pares): McNemar unilateral p < 0,05 | Sí: dejar fuera a Primarina contra sol es mejor, y la vista previa necesita la corrección de fondo (opción 2) |
+| — | Si la diferencia va en contra con p bilateral < 0,05 | Primarina es la buena elección contra sol; el 67 % se explica por otra cosa |
+
+**Secundarias:** por rival, por corrida, y victoria según si el sol llegó a ponerse. **Mecanismo:** especies traídas y
+de entrada en cada brazo.
+
+**Hipótesis:** H-P1 (R-P1 se cumple) ~45 %. Primarina sigue siendo fuerte en los equipos de sol + lluvia, y Moonblast no
+depende del clima.
+
+**Siguiente paso fijado:**
+- Si R-P1 se cumple, se propone la opción 2: aplicar en la vista previa los efectos de campo de las Mega y de los que
+  ponen clima / campo / aura (ver la auditoría), y reentrenarla. Decide el usuario.
+- Si no, no se toca la vista previa por el sol.
+
+**Orden y costo:** espera a BC12 → pruebas → humo (4 partidas, la exclusión queda en el json) → 12 evaluaciones (~30
+min) → informe `bc13_report.py`. Cola `human_bc_bc13_queue.sh` (salida `~/iapsvgc_runs/bc13`, puertos 8760–8765, marca
+`BC13_DONE`).
+
+**Limitaciones:**
+- Solo 6 equipos de sol en `eval`, 4 de ellos también con lluvia.
+- Mide la vista previa v2.1b con BC6TR: la mejor formación sin Primarina la elige la misma red, que no entiende el sol.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -3739,6 +3788,54 @@ Charizard siempre megaevoluciona (Charizard-Mega-Y, con Drought). ¿La vista pre
   vista previa.
 - La parte T de BC12 (`pvTR`) no toca esto: su currículo es solo de TR.
 
+#### Anexo 3 a §5.42: auditoría de las Mega en la vista previa y en la observación de combate (06-12-2026)
+
+Pregunta del usuario: casi siempre quien lleva una piedra Mega megaevoluciona. ¿El código aplica los efectos que trae
+la Mega, como el sol de Charizard-Mega-Y? Y analizar también las Mega de la Regulación M-D.
+
+**Mega en los equipos (Reg M-C, 300 equipos), agrupadas por su efecto:**
+
+| Efecto de la habilidad Mega | Mega (apariciones `train` + `eval`) |
+|---|---|
+| **Pone clima** | Charizard-Mega-Y, Drought (31); Froslass-Mega, Snow Warning (14); Tyranitar-Mega, Sand Stream (13) |
+| **Pone campo** | Raichu-Mega-X, Electric Surge (3) |
+| **Aura para todo el campo** | Floette-Mega, Fairy Aura (96: sube los ataques Hada de los cuatro, también el Moonblast de Primarina) |
+| Depende del clima | Swampert-Mega, Swift Swim (19); Meganium-Mega, Mega Sol (2) |
+| Cambia tipo o daño de sus ataques | Salamence-Mega, Aerilate (136); Golisopod-Mega, Tough Claws (44); Raichu-Mega-Y, No Guard (45); Staraptor-Mega, Contrary (21); Gardevoir-Mega, Pixilate; Kangaskhan-Mega, Parental Bond; Mawile-Mega, Huge Power; y otras |
+| Cambia de tipo al megaevolucionar | Golisopod (Bicho / Acero), Staraptor (Lucha / Volador), Charizard-Mega-X (Fuego / Dragón), Absol-Mega-Z (Siniestro / Fantasma), Meganium (Planta / Hada), Aggron (Acero) |
+
+**Qué se aplica hoy:**
+
+| Efecto | Vista previa | Observación de combate (calculadora real) |
+|---|---|---|
+| Forma Mega: stats, tipos y habilidad | ✅ (forma efectiva si lleva su piedra) | ✅ (forma efectiva, incluso antes de megaevolucionar) |
+| Habilidades de daño propio (-ate, Tough Claws, Huge Power, Adaptability, Parental Bond…) | ✅ en la mayoría | ✅ |
+| Fairy Aura de un Pokémon en el campo | ❌ solo para los ataques del propio Floette | ✅ (cualquiera de los cuatro, con su habilidad Mega) |
+| **Clima / campo que pone una Mega, sobre los ataques de los demás** | ❌ solo como marca de habilidad; las matrices de daño y velocidad no lo aplican | ✅ cuando ya está en el campo; ❌ **en la decisión del turno en que la Mega aún no evolucionó** (el sol de Drought todavía no está) |
+| Velocidad por clima (Swift Swim, Chlorophyll) | ❌ (solo marca) | ✅ cuando el clima está activo |
+
+- **La brecha principal está en la vista previa:** ningún efecto de campo cruzado entra en sus matrices de daño y
+  velocidad. Le falta el clima (Drought, Sand Stream, Snow Warning), el campo (Electric Surge), Fairy Aura sobre los
+  ataques ajenos y la velocidad por clima. El caso de Primarina contra Charizard-Mega-Y es uno de ellos (§4.45 lo mide).
+- **En combate, la brecha es pequeña:** solo afecta la decisión del turno en que la Mega todavía no evolucionó. Desde
+  ahí, la calculadora usa el clima y el campo reales.
+
+**Regulación M-D** (desde el 02-12-2026; el proyecto sigue en M-C por decisión del usuario). Agrega 4 Mega:
+
+| Mega M-D | Tipos | Habilidad (fuentes públicas) | En nuestro dex (`champions_dex_snapshot.json`) | Relevancia |
+|---|---|---|---|---|
+| Latias-Mega / Latios-Mega | Dragón / Psíquico | Levitate | Levitate ✅ | Inmune a Tierra (ya cubierto por `IMMUNITY_ABILITIES` y la calculadora) |
+| **Heatran-Mega** | Fuego / Acero | **Water Compaction** (Defensa +2 al recibir Agua) | **Flash Fire ❌ (desactualizado)** | Afecta directo a Primarina: sus ataques de Agua le suben la Defensa |
+| **Tatsugiri-Mega** (3 formas) | Dragón / Agua | **Special Order** | **Commander ❌ (desactualizado)** | Habilidad nueva, sin modelar |
+
+- **Para jugar M-D haría falta:**
+  - actualizar el dex (habilidades de Heatran-Mega y Tatsugiri-Mega);
+  - modelar Water Compaction (no es un modificador de daño: es una subida de Defensa tras el golpe) y Special Order;
+  - conseguir equipos M-D (los 300 actuales son M-C);
+  - revisar que la calculadora (`@smogon/calc` Champions) conozca las habilidades nuevas.
+- Ninguna de las 4 Mega de M-D pone clima, campo ni aura, así que no agrega brechas de "efecto de campo" como la del
+  sol.
+
 ### 5.41 BC9: la réplica independiente de BC6T > C5 queda en p = 0,051 (06-12-2026, código `02a8b6b`)
 
 Pre-registro §4.41. Corridas nuevas de C5 y BC6T (semillas de entrenamiento 10–12). La evaluación se repitió tras el
@@ -4934,3 +5031,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Anexo a §5.42: `tr_phase` v2 (bloqueos de prioridad). Con bloqueo (70 %) el TR es casi inevitable (victoria 53–57 %); sin bloqueo BC6TR gana 72 % (Fake Out al compañero 83 %); la vista previa trae rápidos contra TR. Implementadas y apagadas: `PREVIEW_TR_CURRICULUM` (vista previa) y `HUMAN_BC_TR_SUPPORT` (apoyo al TR en el BC); descartada la variedad de equipos TR (meta con poca variedad, usuario). |
 | 2026-12-06 | Pre-registro de §4.44 (BC12, solo PPO, base BC6TR): parte T, vista previa ante TR (`pvTR` con `PREVIEW_TR_CURRICULUM=0,5` frente a v2.1b; control `pvC`), R-T1 / R-T2 / R-T3; parte S, apoyo al TR en el BC (BC6TRS), R-S1 / R-S2 / R-S3 frente a C5; cola `human_bc_bc12_queue.sh` detrás de BC11 (rehace su informe), informe `bc12_report.py`. |
 | 2026-12-06 | Anexo 2 a §5.42: contra equipos de sol (Charizard-Mega-Y, Drought), la vista previa v2.1b trae a Primarina y abre con ella en el 100 % de las partidas; victoria 67 % contra `htr_arq` (85 % con lluvia). La vista previa ve la Mega y la marca de sol, pero no aplica el clima rival a los movimientos propios. |
+| 2026-12-06 | Anexo 3 a §5.42: auditoría de Mega (la vista previa no aplica efectos de campo cruzados: clima, campo, Fairy Aura, velocidad por clima; el combate solo falla en el turno previo a la Mega). Reg M-D: 4 Mega nuevas, y el dex tiene desactualizadas Heatran-Mega (Water Compaction) y Tatsugiri-Mega (Special Order). Pre-registro de §4.45 (BC13): BC6TR contra equipos de sol con y sin Primarina en la vista previa (`PREVIEW_EXCLUDE`, `--foe-weather`), R-P1; cola detrás de BC12. |

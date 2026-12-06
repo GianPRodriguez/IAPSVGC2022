@@ -79,12 +79,28 @@ def classify(battle, slot: int, act, mask_slot: np.ndarray) -> str:
     return 'otro_estado'
 
 
+def team_weathers(team) -> set:
+    """Climas que pone el equipo por habilidad efectiva (la de la Mega si lleva su piedra)."""
+    from showdown.rl import team_preview_obs as P
+    out = set()
+    for m in getattr(team, 'mons', ()) or ():
+        ab = P.to_id(getattr(m, 'ability', ''))
+        ent = P.species_entry(getattr(m, 'species', ''))
+        if ent is not None and getattr(m, 'item', ''):
+            mid = P.mega_species_id(ent[0], P.to_id(m.item))
+            if mid:
+                ab = P.to_id((P._dex()['species'][mid].get('abilities') or {}).get('0')) or ab
+        if ab in P._WEATHER_AB:
+            out.add(P._WEATHER_AB[ab])
+    return out
+
+
 def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         preview_checkpoint: str = '', agent_kind: str = 'ddqn', context: bool = False,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
-        foe_class: str = '', paired: bool = False, obs_check: bool = False,
+        foe_class: str = '', paired: bool = False, obs_check: bool = False, foe_weather: str = '',
         save_replays: str = '') -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
@@ -151,6 +167,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         from showdown.rl.pokeenv_backend import rl_team_split
         class_teams = sorted((tm for tm in active_teams(rl_team_split()) if _plan_class(tm) == foe_class),
                              key=team_key)
+        if foe_weather:  # §4.45: solo los equipos cuyo clima (habilidad efectiva, Mega incluida) es ese
+            class_teams = [tm for tm in class_teams if foe_weather in team_weathers(tm)]
         if not class_teams:
             raise ValueError(f'--foe-class {foe_class!r}: sin equipos de esa clase en {rl_team_split()}')
         print(f'[diag] rival con equipos de clase {foe_class}: {len(class_teams)}', flush=True)
@@ -328,7 +346,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         'mascara_protect': bool(getattr(agent.cfg, 'mask_protect_streak', False))}
                        if series else None),
             'total': dict(total),
-            'clase_rival': foe_class or None, 'semillas_pareadas': bool(paired),
+            'clase_rival': foe_class or None, 'clima_rival': foe_weather or None,
+            'preview_excluye': os.environ.get('PREVIEW_EXCLUDE', '') or None, 'semillas_pareadas': bool(paired),
             'rival_decisiones': foe_guard,
             **({'aux': probe.summary()} if probe is not None else {}),
             **({'obs_check': checker.summary()} if checker is not None else {}),
@@ -391,6 +410,8 @@ def main(argv=None) -> int:
     ap.add_argument('--aux', action='store_true',
                     help='fase 3 (§4.24, H-M1): acierto de la cabeza auxiliar por partida de la serie y momento')
     ap.add_argument('--foe-class', default='', help='equipos rivales de una sola clase de arquetipo (fase B del BC)')
+    ap.add_argument('--foe-weather', default='', choices=('', 'sun', 'rain', 'sand', 'snow'),
+                    help='con --foe-class clima: solo equipos de ese clima (§4.45)')
     ap.add_argument('--paired', action='store_true', help='misma semilla por partida para todos los rivales')
     ap.add_argument('--obs-check', action='store_true', help='§4.36 D6: obs frente al estado crudo de poke-env')
     ap.add_argument('--save-replays', default='', help='§4.38: jsonl con el log de Showdown de cada partida')
@@ -400,7 +421,7 @@ def main(argv=None) -> int:
               agent_kind=args.agent, context=args.context, sample=args.sample, temperature=args.temperature,
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
-              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, paired=bool(args.paired),
+              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, foe_weather=args.foe_weather, paired=bool(args.paired),
               obs_check=bool(args.obs_check), save_replays=args.save_replays)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
