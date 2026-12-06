@@ -3478,6 +3478,88 @@ Pedido del usuario: separar la conducta antes, durante y al final del TR, y medi
 
 Hoy el agente ve el TR en pocos pasos: `k_tr_arq` está en el 25 % de los pasos, y el TR es una de tres clases.
 
+#### Anexo 2 a §5.40: conducta frente a tailwind y clima por fase (descriptivo, 05-12-2026)
+
+Pedido del usuario: el mismo análisis que el de trick room, muy detallado, para tailwind y clima.
+- Herramienta: `plan_phase.py` sobre los logs de BC8 (C5, BC5 y BC6T de la misma corrida, 180 partidas por brazo,
+  rival y clase).
+- Roles del rival según su hoja (`detect_plans`): el que pone el plan y los que lo aprovechan. Hoja encontrada en el
+  100 % de las partidas.
+
+**Tailwind**
+
+| Medida | Rival | C5 | BC5 | BC6T |
+|---|---|---|---|---|
+| Victoria | `htr_arq` | 66 % | 66 % | 67 % |
+| | H 2.3 | 72 % | 62 % | 71 % |
+| **Tailwind rival activado** (partidas) | `htr_arq` | **37 %** | 34 % | 36 % |
+| | H 2.3 | **7 %** | 9 % | 6 % |
+| Turnos con tailwind rival activo | `htr_arq` / H 2.3 | 16 / 3 % | 15 / 4 % | 15 / 3 % |
+| Victoria con / sin tailwind rival | `htr_arq` | 58 / 70 % | 53 / 73 % | **68 / 67 %** |
+| Fake Out en el turno 1 al que pone (si puede) | `htr_arq` | 14 % | 27 % | 14 % |
+| Tailwind propio (partidas) / como respuesta con el rival activo | `htr_arq` | 19 / 4 % | 27 / 7 % | 24 / 5 % |
+| Turnos de tailwind rival con velocidades igualadas | `htr_arq` | 8 % | 12 % | 10 % |
+| Antes del tailwind: % ataques al que pone / a los que aprovechan | `htr_arq` | 28 / 61 % | 26 / 63 % | 24 / 65 % |
+| Durante: % ataques al que pone / Protect | `htr_arq` | 40 / 31 % | 35 / 27 % | 36 / 30 % |
+| Victoria con / sin KO al que pone en t ≤ 2 | `htr_arq` | 75 / 61 % | 77 / 60 % | 79 / 61 % |
+
+- **El tailwind rival casi no se ejecuta:** se activa en ~1/3 de las partidas contra `htr_arq` y en < 10 % contra
+  H 2.3. Las partidas se deciden sobre todo antes de cualquier tailwind (~8 acciones por partida en esa fase, frente a
+  ~1 durante).
+- **El hueco de la clase (~66 % de victoria) es de juego general** contra equipos rápidos, no una falla frente al
+  tailwind:
+  - el agente ya ataca sobre todo a los que aprovechan (61–65 %);
+  - dejar KO pronto al que pone se asocia a +14–18 pts.
+- **BC6T es el único brazo cuya victoria no cae cuando el rival logra el tailwind** (68 frente a 67 %, contra
+  58 / 70 % de C5). Encaja con los turnos restantes en la observación, pero son solo 65 partidas: es una asociación.
+- **Respuestas específicas poco usadas:**
+  - Tailwind propio como respuesta: 4–7 %;
+  - velocidades igualadas: ≤ 12 % de los turnos;
+  - Fake Out al que pone: 14–27 %. Es mejor que en trick room (0 %), y BC5 llega al 27 %.
+
+**Clima** (en esta muestra, lluvia 2/3 y sol 1/3; sin arena ni nieve)
+
+| Medida | Rival | C5 | BC5 | BC6T |
+|---|---|---|---|---|
+| Victoria | `htr_arq` | 83 % | 77 % | 82 % |
+| | H 2.3 | 80 % | 79 % | 78 % |
+| Clima activo desde el turno 0–1 | `htr_arq` / H 2.3 | 100 / 57 % | 100 / 59 % | 100 / 59 % |
+| Turnos con clima rival | `htr_arq` | 71 % | 74 % | 75 % |
+| Reactivaciones por partida | `htr_arq` | 1,17 | 1,19 | 1,21 |
+| Victoria con lluvia / con sol | `htr_arq` | 85 / 78 % | 79 / 72 % | 82 / 80 % |
+| % de ataques propios debilitados por el clima (Fuego con lluvia, Agua con sol) | `htr_arq` | 3,1 % | 6,4 % | 4,2 % (sol 8,0 %) |
+| % de ataques propios potenciados por el clima | `htr_arq` | 10,3 % | 9,1 % | 8,5 % |
+| Durante: % ataques al que pone / a los que aprovechan | `htr_arq` | 24 / 53 % | 25 / 53 % | 23 / 51 % |
+| KO al que pone en t ≤ 2 | `htr_arq` | 18 % | 18 % | 21 % |
+| Victoria con / sin ese KO temprano | `htr_arq` | 94 / 80 % | 94 / 73 % | 86 / 80 % |
+| Victoria con / sin clima (H 2.3) | H 2.3 | 87 / 65 % | 82 / 71 % | 77 / 81 % |
+
+- **Clima es la clase donde mejor juega el agente** (77–83 %), con pocos errores de tipo:
+  - 1–8 % de ataques debilitados;
+  - la mitad de los ataques van a los que aprovechan el clima.
+- **No hay un hueco claro como el 0 % de Fake Out en trick room.**
+- **Detalles menores:**
+  - BC6T usa más Agua con sol (Hyper Voice de Primarina por Liquid Voice: 8 frente a 3 %);
+  - el KO temprano al que pone el clima es raro (18–21 %), aunque se asocia a ganar más;
+  - el clima se reactiva en ~20 % de las partidas.
+- Contra H 2.3, C5 gana más cuando hay clima (87 frente a 65 %): la lluvia potencia la Hyper Voice (Agua) de
+  Primarina.
+
+**Lectura general.**
+- **La única falla de plan clara está en trick room.**
+  - En tailwind, el plan rival casi nunca se ejecuta en la evaluación, así que esa clase mide sobre todo juego general
+    contra equipos rápidos.
+  - En clima, el agente ya juega bien.
+- **Consecuencia para la tesis:** la evaluación por arquetipo prueba el plan ejecutado solo en clima (100 % contra
+  `htr_arq`) y en trick room contra `htr_arq` (92 %).
+  - H 2.3 activa trick room en ~37 % de las partidas y tailwind en < 10 %.
+  - `htr_arq` activa tailwind en ~35 %. Su regla de plan es la de trick room (`HUMAN_BC_PLAN=tr`): el tailwind queda a
+    cargo del modelo BC, que lo ejecuta poco.
+- **Implicancia (no pre-registrada):** un currículo de tailwind como el de trick room serviría poco, porque ni el BC de
+  entrenamiento ni los rivales de evaluación ejecutan el tailwind. Para que el BC sea un buen compañero también en
+  tailwind, haría falta darle una regla de plan de tailwind (como la de TR). Decide el usuario.
+- **Terreno no se mide** en N2a.
+
 ### 5.39 BC7: `pv7` no pasa la regla P por 0,014 pts; BC6T sí mejora a BC5 (05-12-2026, código `0363c35`)
 
 Pre-registro: §4.39. Cola `human_bc_bc7_queue.sh` (worktree bc24, salida `~/iapsvgc_runs/bc7`):
