@@ -184,9 +184,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         help='Quita del JSON los equipos inválidos',
     )
     parser.add_argument('--quiet', action='store_true')
+    parser.add_argument('--json', default=None,
+                        help='Pool a validar (default metavgc_regmc_teams.json; p. ej. metavgc_regmd_teams.json)')
     args = parser.parse_args(argv)
+    json_path = Path(args.json) if args.json else _JSON_PATH
 
-    ok, bad = validate_team_metas(format_id=args.format)
+    ok, bad = validate_team_metas(load_scraped_teams(json_path), format_id=args.format)
     report = write_report(ok, bad, format_id=args.format)
     if not args.quiet:
         print(
@@ -200,9 +203,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f'  ... +{len(bad) - 30} more', flush=True)
 
     if args.purge and bad:
-        n = purge_invalid_from_json({t.name for t, _ in bad})
+        n = purge_invalid_from_json({t.name for t, _ in bad}, json_path=json_path)
         if not args.quiet:
-            print(f'Purged {n} teams from {_JSON_PATH}', flush=True)
+            print(f'Purged {n} teams from {json_path}', flush=True)
 
     return 0 if not bad else 1
 

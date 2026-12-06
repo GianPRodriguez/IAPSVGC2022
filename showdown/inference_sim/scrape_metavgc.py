@@ -1,4 +1,7 @@
-"""Scrape MetaVGC Reg M-C teams into TeamMeta JSON."""
+"""Scrape MetaVGC Reg M-C (default) or Reg M-D (``--reg md``) teams into TeamMeta JSON.
+
+M-D goes to its own file (``metavgc_regmd_teams.json``); the M-C pool is not touched. With ``--reg md`` the teams whose
+content is already in the M-C pool are skipped (M-C teams stay valid in M-D)."""
 from __future__ import annotations
 
 import json
@@ -10,12 +13,30 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set
 
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; IAPSVGC-inference-sim/1.0)'}
-OUT = Path(__file__).resolve().parent / 'metavgc_regmc_teams.json'
+_HERE = Path(__file__).resolve().parent
+REGS = {
+    'mc': {'out': 'metavgc_regmc_teams.json', 'format': 'pokemonchampions-regc', 'featured': 'regulation-mc',
+           'slugs': ('regulation-m-c', 'reg-m-c', 'reg-mc', 'regulation-mc', 'champions-reg-m-c', 'champions-reg')},
+    'md': {'out': 'metavgc_regmd_teams.json', 'format': 'pokemonchampions-regd', 'featured': 'regulation-md',
+           'slugs': ('regulation-m-d', 'reg-m-d', 'reg-md', 'regulation-md', 'champions-reg-m-d')},
+}
+REG = 'mc'
+OUT = _HERE / REGS['mc']['out']
+
+
+def set_reg(reg: str) -> None:
+    """Selecciona la regulación (``mc`` o ``md``): archivo de salida, formato y slugs aceptados."""
+    global REG, OUT
+    if reg not in REGS:
+        raise ValueError(f'reg {reg!r}: usar {sorted(REGS)}')
+    REG, OUT = reg, _HERE / REGS[reg]['out']
 BASE = 'https://metavgc.com'
 
 SPECIES_MAP = {
     'floette': 'Floette-Eternal',
     'floette mega': 'Floette-Eternal',
+    'floette eternal': 'Floette-Eternal',
+    'floette-eternal': 'Floette-Eternal',
     'basculegion male': 'Basculegion',
     'basculegion-male': 'Basculegion',
     'basculegion-m': 'Basculegion',
@@ -173,10 +194,10 @@ def page_format_ids(html: str) -> Set[str]:
 
 
 def is_reg_mc_page(html: str, slug: str = '') -> bool:
-    """Reg M-C si declara pokemonchampions-regc (y ningún otro), o si el slug lo dice."""
+    """Regulación activa (``REG``) si declara su id de formato (y ningún otro), o si el slug lo dice."""
     ids = page_format_ids(html)
     if ids:
-        return ids == {'pokemonchampions-regc'}
+        return ids == {REGS[REG]['format']}
     return is_reg_mc_slug(slug)
 
 
@@ -210,17 +231,7 @@ def team_links_in(html: str) -> List[str]:
 
 def is_reg_mc_slug(slug: str) -> bool:
     s = slug.lower()
-    return any(
-        x in s
-        for x in (
-            'regulation-m-c',
-            'reg-m-c',
-            'reg-mc',
-            'regulation-mc',
-            'champions-reg-m-c',
-            'champions-reg',
-        )
-    )
+    return any(x in s for x in REGS[REG]['slugs'])
 
 
 def _safe_print(msg: str) -> None:
@@ -267,8 +278,8 @@ def _seed_urls() -> List[str]:
         'chien-pao', 'iron-hands', 'ogerpon-wellspring', 'urshifu-rapid-strike',
     ]
     seeds = [
-        f'{BASE}/teams/featured/regulation-mc',
-        f'{BASE}/teams/finder?format=pokemonchampions-regc',
+        f'{BASE}/teams/featured/{REGS[REG]["featured"]}',
+        f'{BASE}/teams/finder?format={REGS[REG]["format"]}',
         f'{BASE}/teams/tournaments',
     ]
     seeds.extend(f'{BASE}/pokemon/{slug}' for slug in pokemon)
@@ -413,11 +424,15 @@ def append_new_teams(want_new: int = 100, crawl_cap: int = 400) -> List[dict]:
     """Descarga hasta want_new equipos nuevos y los fusiona en OUT."""
     existing = _load_existing()
     have = {t.get('slug') for t in existing if t.get('slug')}
-    _safe_print(f'existing={len(existing)} want_new={want_new}')
-    added = collect_and_parse(
-        want_new, crawl_cap=crawl_cap, skip_slugs=have,
-        skip_signatures={team_signature(t) for t in existing},
-    )
+    sigs = {team_signature(t) for t in existing}
+    if REG != 'mc':  # no repetir equipos que ya están en el pool M-C
+        mc = json.loads((_HERE / REGS['mc']['out']).read_text(encoding='utf-8'))
+        have |= {t.get('slug') for t in mc if t.get('slug')}
+        sigs |= {team_signature(t) for t in mc}
+    _safe_print(f'reg={REG} existing={len(existing)} want_new={want_new}')
+    added = collect_and_parse(want_new, crawl_cap=crawl_cap, skip_slugs=have, skip_signatures=sigs)
+    for t in added:
+        t['regulation'] = REG
     merged = existing + added
     OUT.write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding='utf-8')
     _safe_print(f'Done added={len(added)} total={len(merged)} -> {OUT}')
@@ -427,7 +442,8 @@ def append_new_teams(want_new: int = 100, crawl_cap: int = 400) -> List[dict]:
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description='Scrape MetaVGC Reg M-C teams')
+    parser = argparse.ArgumentParser(description='Scrape MetaVGC Reg M-C / M-D teams')
+    parser.add_argument('--reg', choices=sorted(REGS), default='mc')
     parser.add_argument(
         '--append', type=int, default=0,
         help='Descargar N equipos nuevos y anexarlos al JSON existente',
@@ -435,6 +451,7 @@ def main() -> None:
     parser.add_argument('--want', type=int, default=20, help='Reemplazo completo (sin --append)')
     parser.add_argument('--crawl-cap', type=int, default=400)
     args = parser.parse_args()
+    set_reg(args.reg)
     if args.append > 0:
         append_new_teams(args.append, crawl_cap=args.crawl_cap)
         return
