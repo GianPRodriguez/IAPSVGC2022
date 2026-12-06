@@ -39,3 +39,36 @@ def test_phases_and_turn1():
     assert g['dano_al_que_pone_final'] == 40 and g['dano_a_los_demas_despues'] == 55
     s = T.summarize([dict(g, rival='human_bc')])
     assert s['fakeout_t1_al_que_pone_si_entra'] == 0 and s['durante']['pct_ataques_al_que_pone'] == 50
+
+
+BLOCK = [
+    ['', 'switch', 'p2a: Fari', 'Farigiraf, L50', '100/100'],
+    ['', 'switch', 'p2b: Ursa', 'Ursaluna, L50', '100/100'],
+    ['', 'switch', 'p1a: Rai', 'Raichu, L50', '100/100'],
+    ['', 'switch', 'p1b: Arc', 'Arcanine-Hisui, L50', '100/100'],
+    ['', 'turn', '1'],
+    ['', 'move', 'p1a: Rai', 'Focus Blast', 'p2a: Fari'],
+    ['', '-damage', 'p2a: Fari', '40/100'],
+    ['', 'move', 'p1b: Arc', 'Head Smash', 'p2a: Fari'],
+    ['', '-damage', 'p2a: Fari', '0 fnt'],
+    ['', 'faint', 'p2a: Fari'],
+    ['', 'turn', '2'],
+    ['', 'switch', 'p1b: Gho', 'Gholdengo, L50', '100/100'],
+    ['', 'move', 'p1a: Rai', 'Protect', 'p1a: Rai'],
+]
+
+
+def test_v2_blocker_double_target_and_switch():
+    g = T.game({'msgs': BLOCK, 'rol': 'p1', 'res': 'win'}, {'farigiraf'}, {'farigiraf': 'armortail'})
+    assert g['bloqueo_t1'] == 1 and g['ataques_t1_al_que_pone'] == 2 and g['doble_al_que_pone_t1'] == 1
+    assert g['pone_ko_t1'] == 1 and g['pone_ko_antes_tr'] == 1 and g['tr_activado'] == 0
+    assert g['cambios_antes'] == 1  # cambio voluntario (Arcanine no cayó)
+    g2 = T.game({'msgs': LOG, 'rol': 'p1', 'res': 'loss'}, {'porygon2'}, {'porygon2': 'download'})
+    assert g2['bloqueo_t1'] == 0 and g2['pone_ko_antes_tr'] == 0
+    s = T.summarize([dict(g, rival='human_bc'), dict(g2, rival='human_bc')])
+    assert s['bloqueo_con']['n'] == 1 and s['bloqueo_con']['doble_al_que_pone_t1'] == 100
+    assert s['bloqueo_sin']['fakeout_t1_si_puede'] == 100 and s['bloqueo_t1'] == 50
+    psy = [['', 'switch', 'p2a: Ind', 'Indeedee-F, L50', '100/100'],
+           ['', '-fieldstart', 'move: Psychic Terrain', '[from] ability: Psychic Surge', '[of] p2a: Ind'],
+           ['', 'switch', 'p1a: Rai', 'Raichu, L50', '100/100'], ['', 'turn', '1']]
+    assert T.game({'msgs': psy, 'rol': 'p1', 'res': 'win'}, {'indeedeef'})['bloqueo_t1'] == 1
