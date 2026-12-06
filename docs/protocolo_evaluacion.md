@@ -3330,6 +3330,55 @@ Conducta (trick room + tailwind, logs de N2a):
 - BC6T sí es una mejora replicada sobre la receta BC5, la oficial del baseline 5 en §5.35.
 - Tablero oficial: sigue 16 de 27.
 
+#### Anexo a §5.40: conducta frente a trick room por fase (descriptivo, 05-12-2026; previo a la opción D)
+
+Pedido del usuario: separar la conducta antes, durante y al final del TR, y medir el Fake Out del turno 1.
+- Herramienta: `tr_phase.py` sobre los logs de BC8 (C5, BC5 y BC6T de la misma corrida, clase trick room, 180
+  partidas por brazo y rival).
+- Equipo del agente: Fake Out en Raichu y Rillaboom; prioridad en Grassy Glide (con campo de hierba) y Extreme Speed.
+
+**Contra `htr_arq`** (el que pone el TR sale de entrada en el 100 % de las partidas):
+
+| Medida | C5 | BC5 | BC6T |
+|---|---|---|---|
+| Victoria | 49 % | 54 % | 61 % |
+| TR activado en el turno 1 | 95 % | 90 % | 91 % |
+| Raichu o Rillaboom de entrada | 50 % | 50 % | 50 % |
+| Fake Out en el turno 1, si puede (cualquier objetivo) | 7 % | 7 % | 13 % |
+| **Fake Out en el turno 1 al que pone el TR** | **0 %** | **0 %** | **0 %** |
+| Durante el TR: % de ataques al que lo pone | 43 % | 46 % | 41 % |
+| Durante el TR: % Protect | 37 % | 32 % | 40 % |
+| Durante el TR: % prioridad (con Rillaboom o Arcanine en campo el 58–66 % de esos turnos) | 0 % | 2 % | 2 % |
+| Durante el TR: daño al que lo pone / a los demás, por partida | 59 / 91 | 58 / 90 | 48 / 100 |
+| Último turno del TR: % de ataques al que lo pone | 20 % | 18 % | 27 % |
+| Después del TR: daño a los demás, por partida | 71 | 55 | 82 |
+
+- **Contra H 2.3:** el TR se activa solo en el 36–38 % de las partidas, y el que lo pone sale de entrada en el 40 %.
+- **No es un fallo de máscara.** Fake Out sí se elige (35–52 veces en el turno 1 con Raichu de entrada, y más en
+  turnos posteriores tras un cambio). En el turno 1, Raichu usa Zap Cannon en ~70 % de las partidas en que sale de
+  entrada.
+- **Los líderes son los mismos en los tres brazos**, porque la vista previa v2.1b es la misma (primarina + raichu en
+  el 40 % de las partidas).
+
+**Lectura** (descriptiva; el usuario aportó el criterio de que el que pone el TR suele tener poco poder ofensivo):
+- **Las tres políticas nunca intentan impedir el TR**, aunque haya Fake Out disponible el turno en que se activa.
+- **Bajo TR casi no usan prioridad**, y se protegen en ~40 % de las acciones.
+- **Siguen gastando ~40 % de los ataques en el que pone el TR.** BC6T reparte algo mejor (más daño a los demás),
+  lo que encaja con su mejora en trick room.
+- **En el último turno del TR casi no presionan al que lo pone** (18–27 %), que es justo cuando importa, para que no
+  vuelva a ponerlo.
+- **Matices:**
+  - con Indeedee (Psychic Surge), la prioridad y Fake Out fallan contra rivales en el suelo;
+  - Protect también es una respuesta legítima al TR, pero solo uno por turno;
+  - Fake Out sobre el que pone solo impide el TR ese turno.
+
+**Implicancia para la opción D** (no pre-registrada). La secuencia ausente es:
+1. Fake Out al que pone el TR en el turno 1;
+2. prioridad y daño a los atacantes lentos durante el TR;
+3. presión al que lo pone en el último turno del TR.
+
+Hoy el agente ve el TR en pocos pasos: `k_tr_arq` está en el 25 % de los pasos, y el TR es una de tres clases.
+
 ### 5.39 BC7: `pv7` no pasa la regla P por 0,014 pts; BC6T sí mejora a BC5 (05-12-2026, código `0363c35`)
 
 Pre-registro: §4.39. Cola `human_bc_bc7_queue.sh` (worktree bc24, salida `~/iapsvgc_runs/bc7`):
