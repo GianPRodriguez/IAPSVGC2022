@@ -6,7 +6,7 @@ SPEC_VERSION = 'v1.8'
 # ObsSpec v2 (rl_env_spec v1.18): OTS completo + estado. Ver showdown/rl/observation.py.
 # Antes (v1): 1024 = 128 especie + 256 belief + 128 campo + 128 boosts + 384 movimientos,
 # con tipos/especie/item como hash md5 y el segmento belief en cero para DDQN/PPO.
-from showdown.rl.team_preview_obs import MON_DIM as OTS_MON_DIM  # noqa: E402
+from showdown.rl.team_preview_obs import MON_DIM_MC as OTS_MON_DIM  # noqa: E402  (formato M-C fijo, ver encode_mon_mc)
 
 OBS_VERSION = 2
 N_OUR_MONS = 4  # activos a, b + 2 de banca (orden = índice de cambio)

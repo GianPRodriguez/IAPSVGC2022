@@ -678,6 +678,37 @@ def mon_dim_of(obs_dim: int) -> Optional[int]:
     return rest // (2 * N_POOL) if rest > 0 and rest % (2 * N_POOL) == 0 else None
 
 
+@lru_cache(maxsize=1)
+def _mon_adapt():
+    """(índice destino M-C por columna de un bloque de Pokémon actual, máscara de identidad M-C)."""
+    for k in ('species', 'items', 'abilities'):
+        if list(_VOCAB[k][:len(_VOCAB_MC[k])]) != list(_VOCAB_MC[k]):
+            raise ValueError(f'el vocabulario actual no extiende al M-C en {k}')
+    idx = np.zeros(MON_DIM, dtype=np.int64)
+    idmask = np.zeros(MON_DIM_MC, dtype=bool)
+    idx[:SEM_DIM] = np.arange(SEM_DIM)
+    so = to = SEM_DIM
+    for vc, vm in zip((V_SPECIES, V_ITEMS, V_ABILITIES), V_MC):
+        k = np.arange(vc)
+        idx[so:so + vc] = to + np.where(k < vm, k, 0)
+        idmask[to:to + vm] = True
+        so, to = so + vc, to + vm
+    return idx, idmask
+
+
+def encode_mon_mc(mon: Optional['PreviewMonFeat']) -> np.ndarray:
+    """Bloque de un Pokémon con el formato del vocabulario M-C (lo usa la observación de batalla: PPO y el BC de
+    combate se entrenaron con él; con PREVIEW_VOCAB=md las especies nuevas van al índice desconocido)."""
+    v = _encode_mon(mon)
+    if MON_DIM == MON_DIM_MC:
+        return v
+    idx, idmask = _mon_adapt()
+    out = np.zeros(MON_DIM_MC, dtype=np.float32)
+    np.add.at(out, idx, v)
+    out[idmask] = np.minimum(out[idmask], 1.0)
+    return out
+
+
 @lru_cache(maxsize=2)
 def _adapt_plan(target_dim: int):
     """(índice destino por columna actual, máscara de columnas de identidad en destino) para pasar del vocabulario

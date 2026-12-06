@@ -46,3 +46,12 @@ def test_mc_checkpoint_loads_under_md(tmp_path):
     r = subprocess.run([sys.executable, '-c', load], env=dict(os.environ, PREVIEW_VOCAB='md'),
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+@pytest.mark.skipif(not os.path.isfile('showdown/rl/data/preview_vocab_md.json'), reason='falta preview_vocab_md.json')
+def test_battle_obs_dim_fixed():
+    code = ('from showdown.rl.constants import OBS_DIM, MON_BLOCK_DIM; '
+            'from showdown.rl.team_preview_obs import MON_DIM_MC, MON_DIM; print(OBS_DIM, MON_BLOCK_DIM, MON_DIM_MC, MON_DIM)')
+    out = {v: subprocess.run([sys.executable, '-c', code], env=dict(os.environ, PREVIEW_VOCAB=v), capture_output=True,
+                             text=True, check=True).stdout.split() for v in ('mc', 'md')}
+    assert out['mc'][:3] == out['md'][:3] and out['md'][3] != out['md'][2]

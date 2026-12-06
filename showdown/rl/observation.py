@@ -145,7 +145,7 @@ def _mon_block(mon: Optional[MonSnapshot], *, can_mega: bool = False) -> np.ndar
     out = np.zeros(MON_BLOCK_DIM, dtype=np.float32)
     if mon is None:
         return out
-    out[:OTS_MON_DIM] = P._encode_mon(_feat(mon))
+    out[:OTS_MON_DIM] = P.encode_mon_mc(_feat(mon))
     out[OTS_MON_DIM:] = _dyn_block(mon, can_mega=can_mega)
     return out
 
