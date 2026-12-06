@@ -3486,6 +3486,94 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.42 BC10, opción D: el currículo de TR no pasa R-D1, pero BC6TR > C5 (R-D3) se cumple (06-12-2026, código `a8e302a`, informe `90ca7b6`)
+
+Pre-registro §4.42. 6 corridas por brazo (semillas 0, 1, 2, 10, 11, 12). C5, BC6T y BC6TR se evaluaron de nuevo en la
+misma corrida (126 evaluaciones, todas con rc = 0).
+
+**Incidente (no cambia datos ni criterios):**
+- El informe de la cola falló por un desborde numérico en la prueba binomial: `2.0 ** n` no cabe en un float con
+  n > 1023 pares discordantes.
+- Corrección `90ca7b6` (división entera exacta) y el informe se rehízo sobre los mismos json.
+- BC9 (p = 0,0514) y los informes anteriores no cambian: tenían n < 1024.
+
+**Reglas (BC6T → BC6TR):**
+
+| Regla | Pares | BC6T | BC6TR | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-D1: N2a trick room** | 1 440 | 70,0 % | 71,7 % | +1,7 [−1,3, +4,7] | McNemar b/c = 228/253, p = 0,137 | ❌ |
+| **R-D2: N2a 3 clases sin retroceso** | 4 320 | 71,6 % | 72,8 % | +1,2 | cota −0,3 > −1,5 | ✅ |
+| **R-D2: N2b sin retroceso** | 4 800 | 85,1 % | 85,6 % | +0,5 | cota −0,5 > −1,5 | ✅ |
+| S1: N2a 3 clases mejora | 4 320 | 71,6 % | 72,8 % | +1,2 [−0,5, +2,8] | p = 0,093 | ❌ |
+| S2: N2c series | 720 | 71,5 % | 74,9 % | +3,3 | cota +0,2 > −1,5 | ✅ |
+
+**BC6TR no mejora a BC6T** (R-D1 no se cumple).
+
+**R-D3 (pregunta del baseline 5, C5 → BC6TR):**
+
+| Indicador | Pares | C5 | BC6TR | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| N2a 3 clases | 4 320 | 70,6 % | 72,8 % | **+2,2 [+0,5, +3,8]** | **p = 0,0053** | ✅ |
+| N2b | 4 800 | 82,8 % | 85,6 % | +2,8 | cota +1,8 > −1,5 | ✅ |
+| N2c (descriptivo) | 720 | 67,5 % | 74,9 % | +7,4 | cota +4,2 | — |
+
+- **R-D3 se cumple:** con la regla pre-registrada, entrenar con el BC (BC6TR) hace mejor a PPO ante arquetipos que C5.
+- Por clase (C5 → BC6TR): clima +0,5 [−2,2, +3,3]; **trick room +3,9 [+0,8, +6,9]**; tailwind +2,2 [−0,7, +5,0].
+- Referencia en la misma corrida, C5 → BC6T: +1,0 [−0,6, +2,8]. La ventaja sobre C5 se reparte entre las dos piezas
+  (turnos en la observación y currículo), y ninguna es significativa por separado.
+
+**Detalle:**
+- Por rival × clase (BC6TR − BC6T): `htr_arq` en trick room +7,1; H 2.3 en trick room −3,6. El currículo ayuda contra
+  el BC, que es el rival con el que se entrenó, pero no se transfiere a H 2.3.
+- Trick room por corrida (BC6T → BC6TR): s0 78,3 → 64,6; s1 72,5 → 76,2; s2 66,7 → 74,6; s10 64,2 → 78,3;
+  s11 64,6 → 67,9; s12 73,8 → 68,8. Sube en 4 de 6 corridas, con mucha variación entre corridas.
+
+**Mecanismo contra `htr_arq` en trick room** (descriptivo, direcciones de §4.42):
+
+| Medida | BC6T | BC6TR | Esperado | ¿Se movió así? |
+|---|---|---|---|---|
+| Victoria | 54,6 % | 61,7 % | ↑ | sí |
+| Fake Out t1 al que pone (si puede) | 0,0 % | 0,0 % | ↑ | no |
+| Fake Out t1, a cualquiera (si puede) | 23,3 % | 43,3 % | ↑ | sí |
+| Durante TR: % ataques al que lo pone | 38,8 % | 42,7 % | ↓ | no |
+| Durante TR: % prioridad | 1,8 % | 2,3 % | ↑ | apenas |
+| Durante TR: % Protect | 35,4 % | 39,2 % | ↓ | no |
+| Durante TR: daño a los demás / partida | 104 | 96 | ↑ | no |
+| TR activado en el turno 1 | 89,2 % | 94,0 % | ↓ | no |
+
+- **H-D3 no se cumple:** el Fake Out al que pone sigue en 0 %. BC6TR usa más Fake Out en el turno 1, pero contra el
+  otro rival.
+- La victoria contra `htr_arq` en TR sube 7 pts sin una conducta clara detrás. Puede ser que el agente reconozca los
+  equipos TR de entrenamiento (13), pero los de `eval` no se vieron.
+
+**Hipótesis:** H-D1 ❌, H-D2 ✅, H-D3 ❌, H-D4 ❌, H-D5 ✅.
+
+**Siguiente paso** (§4.42): R-D1 no se cumple, así que el currículo de exposición no basta para trick room y decide el
+usuario. El caso "R-D1 ❌ y R-D3 ✅" no estaba en la lista de siguientes pasos; se informa sin elegir receta. BC11
+(§4.43, tailwind) sigue en curso con BC6T como base.
+
+### 5.41 BC9: la réplica independiente de BC6T > C5 queda en p = 0,051 (06-12-2026, código `02a8b6b`)
+
+Pre-registro §4.41. Corridas nuevas de C5 y BC6T (semillas de entrenamiento 10–12). La evaluación se repitió tras el
+incidente declarado en §4.41, con las mismas semillas; 42 evaluaciones, todas con rc = 0.
+
+| Regla | Pares | C5 | BC6T | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **Principal: N2a, corridas nuevas** | 2 160 | 69,2 % | 71,2 % | +2,0 [−0,4, +4,4] | McNemar b/c = 310/353, **p = 0,0514** | ❌ |
+| **Principal: N2b, corridas nuevas** | 2 400 | 83,1 % | 85,0 % | +1,9 | cota +0,5 > −1,5 | ✅ |
+| N2c, corridas nuevas | 360 | 67,5 % | 70,8 % | +3,3 | cota −1,1 > −1,5 | ✅ |
+| Descriptivo: N2a, 6 corridas | 3 240 | 70,1 % | 72,2 % | +2,1 [+0,2, +4,0] | p = 0,018 (no decide) | — |
+| Descriptivo: N2b, 6 corridas | 4 800 | 82,5 % | 85,0 % | +2,5 | cota +1,4 | — |
+| Descriptivo: N2c, 6 corridas | 720 | 69,0 % | 72,2 % | +3,2 | cota +0,1 | — |
+
+- **La regla principal no se cumple** (p = 0,0514 frente a 0,05). Por el pre-registro, BC6T > C5 sigue sin confirmarse.
+  Esta era la última mirada.
+- **Coherencia:** el efecto es estable, +2,0 a +2,2 pts en BC8, BC9 y BC10. BC6T queda por encima en 4 de 6 corridas
+  (s0 +3,3, s1 +5,6, s2 −2,2, s10 −0,1, s11 +0,4, s12 +5,7). Es un efecto pequeño, del orden de lo que estas pruebas
+  apenas detectan.
+- Por rival × clase (BC6T − C5): H 2.3 clima −0,6, trick room +4,4, tailwind +1,7; `htr_arq` +2,4 / +2,4 / +2,0.
+- Conducta (TR + tailwind): Protect con plan activo 31,7 → 30,8 %; daño a los demás 263 → 273 [+5,6, +14,5].
+
 ### 5.40 BC8: la réplica no confirma BC6T > C5; BC6T > BC5 sí se replica; `pv7` no suma (05-12-2026, código `d554c2f`)
 
 Pre-registro: §4.40. Cola `human_bc_bc8_queue.sh` (worktree bc25, salida `~/iapsvgc_runs/bc8`):
@@ -4654,3 +4742,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | BC7: modo opcional `TRAIN_PAR=2` en la cola (decisión del usuario, para ahorrar tiempo si la CPU lo permite). BC6T y BC6P de la misma semilla se entrenan a la vez, con puertos base 8000 y 8200, y la limpieza de servidores se hace después de cada par. Si un entrenamiento ya está corriendo, la cola lo espera en vez de repetirlo. No cambia la receta ni los criterios (mismos pasos, semillas y fases). Se activa solo si un entrenamiento solo deja más del ~40 % de la CPU libre. |
 | 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10), informe `bc11_report.py`. Encolada el mismo día a las 20:59 (worktree `bc28`, decisión del usuario). |
 | 2026-12-06 | Incidente de BC9 (§4.41): las 42 evaluaciones fallaron por la ruta del checkpoint (`$3`/`$4` tras `shift 7`); el informe sin datos no vale. Corrección `02a8b6b`; se repite solo la evaluación tras BC10 (worktree `bc29`, marca `BC9B_DONE`), y BC11 pasa a esperarla. |
+| 2026-12-06 | Resultados de BC9 (§5.41): BC6T > C5 en la réplica independiente queda en p = 0,0514, no se confirma; efecto estable de ~+2 pts. Resultados de BC10 (§5.42): R-D1 ❌ (TR +1,7, p = 0,137), R-D2 ✅, **R-D3 ✅ (C5 → BC6TR +2,2, p = 0,005; N2b +2,8)**; Fake Out al que pone sigue en 0 %. Informe rehecho tras corregir el desborde binomial (`90ca7b6`). |

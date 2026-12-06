@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.37** (regla de plan de tailwind pre-registrada, §4.43) |
+| **Versión** | **0.38** (BC9 §5.41: p = 0,051; BC10 §5.42: R-D1 ❌, R-D3 ✅) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -426,6 +426,7 @@ niveles completo.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.38** | 2026-12-06 | Resultados: BC9 (protocolo §5.41) BC6T > C5 en la réplica, p = 0,0514, no se confirma; BC10 (§5.42) currículo de TR no mejora a BC6T (R-D1 ❌), pero BC6TR > C5 (R-D3 ✅, +2,2, p = 0,005) |
 | **0.37** | 2026-12-05 | Regla de plan de tailwind pre-registrada (protocolo §4.43): modo `trtw`, BC6TW, rival `htw_arq` |
 | **0.36** | 2026-12-05 | Opción D pre-registrada (protocolo §4.42): currículo de trick room (BC6TR) |
 | **0.35** | 2026-12-05 | BC9 pre-registrado (protocolo §4.41): corridas nuevas de C5 y BC6T, réplica independiente |
