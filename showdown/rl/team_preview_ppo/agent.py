@@ -222,6 +222,7 @@ class PreviewPPOAgent:
         except RuntimeError:
             # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md: red con la obs M-C y adaptador.
             from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC
+            from showdown.rl.team_preview_ppo.network import PreviewActorCritic
             if OBS_DIM_MC == _CUR:
                 raise
             self.net = PreviewActorCritic(OBS_DIM_MC, N_ACTIONS).to(self.device)

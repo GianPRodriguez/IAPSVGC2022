@@ -1,0 +1,6285 @@
+[
+  {
+    "name": "#3rd - Leon000 at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-whimsicott-by-leon000-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-whimsicott-by-leon000-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Tailwind",
+          "Moonblast",
+          "Encore"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Heat Wave",
+          "Solar Beam",
+          "Weather Ball"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Adamant",
+        "moves": [
+          "Protect",
+          "Rock Slide",
+          "Dragon Claw",
+          "Stomping Tantrum"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Moonblast",
+          "Dazzling Gleam",
+          "Light of Ruin"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Choice Band",
+        "nature": "Jolly",
+        "moves": [
+          "Last Respects",
+          "Wave Crash",
+          "Aqua Jet",
+          "Flip Turn"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Sucker Punch",
+          "Iron Head",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#10th - Reddo161 at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-sylveon-by-reddo161-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-sylveon-by-reddo161-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Yawn",
+          "Quick Attack",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      },
+      {
+        "species": "Toxapex",
+        "ability": "Regenerator",
+        "item": "Leftovers",
+        "nature": "Relaxed",
+        "moves": [
+          "Infestation",
+          "Toxic",
+          "Wide Guard",
+          "Baneful Bunker"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 5,
+          "spa": 0,
+          "spd": 29,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Earthquake",
+          "Dragon Claw",
+          "Rock Slide",
+          "Stomping Tantrum"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Venusaur",
+        "ability": "Chlorophyll",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Leaf Storm",
+          "Sludge Bomb",
+          "Earth Power",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Timid",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Scorching Sands",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Impish",
+        "moves": [
+          "Fake Out",
+          "Flare Blitz",
+          "Parting Shot",
+          "Throat Chop"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#18th - Preach at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/garchomp-mega-z-incineroar-by-preach-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "garchomp-mega-z-incineroar-by-preach-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Flare Blitz",
+          "Parting Shot",
+          "Throat Chop"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Dazzling Gleam",
+          "Light of Ruin",
+          "Protect",
+          "Moonblast"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Poison Touch",
+        "item": "Leftovers",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Poison Jab",
+          "Close Combat",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp Mega Z",
+        "ability": "Rough Skin",
+        "item": "Garchompite Z",
+        "nature": "Modest",
+        "moves": [
+          "Dragon Pulse",
+          "Draco Meteor",
+          "Earth Power",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Choice Scarf",
+        "nature": "Jolly",
+        "moves": [
+          "Last Respects",
+          "Aqua Jet",
+          "Wave Crash",
+          "Flip Turn"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        },
+        "gender": "M"
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#26th - Nullith at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/gengar-mega-kingambit-by-nullith-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "gengar-mega-kingambit-by-nullith-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Gengar",
+        "ability": "Cursed Body",
+        "item": "Gengarite",
+        "nature": "Modest",
+        "moves": [
+          "Perish Song",
+          "Shadow Ball",
+          "Sludge Bomb",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 20,
+          "atk": 0,
+          "def": 4,
+          "spa": 10,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Sucker Punch",
+          "Low Kick",
+          "Iron Head"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Throat Chop",
+          "Parting Shot",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Politoed",
+        "ability": "Drizzle",
+        "item": "Leftovers",
+        "nature": "Calm",
+        "moves": [
+          "Perish Song",
+          "Protect",
+          "Encore",
+          "Muddy Water"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 24,
+          "spa": 0,
+          "spd": 7,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Occa Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Grassy Glide",
+          "Fake Out",
+          "U-turn",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Vivillon",
+        "ability": "Compound Eyes",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Rage Powder",
+          "Sleep Powder",
+          "Protect",
+          "Hurricane"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#28th - rr12rr12 at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/swampert-mega-glimmora-mega-by-rr12rr12-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "swampert-mega-glimmora-mega-by-rr12rr12-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Weather Ball",
+          "Hurricane",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 1,
+          "spa": 5,
+          "spd": 18,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Swampert",
+        "ability": "Torrent",
+        "item": "Swampertite",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Earthquake",
+          "High Horsepower",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Sturdy",
+        "item": "Rocky Helmet",
+        "nature": "Timid",
+        "moves": [
+          "Electro Shot",
+          "Dragon Pulse",
+          "Draco Meteor",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Talonflame",
+        "ability": "Gale Wings",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Dual Wingbeat",
+          "Flare Blitz",
+          "Tailwind",
+          "Brave Bird"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Tsareena",
+        "ability": "Queenly Majesty",
+        "item": "Choice Band",
+        "nature": "Adamant",
+        "moves": [
+          "Triple Axel",
+          "Power Whip",
+          "High Jump Kick",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 10,
+          "def": 4,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "item": "Glimmoranite",
+        "nature": "Modest",
+        "moves": [
+          "Spiky Shield",
+          "Sludge Bomb",
+          "Earth Power",
+          "Power Gem"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 16,
+          "spa": 21,
+          "spd": 3,
+          "spe": 24
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#39th - Nnnn at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/delphox-mega-venusaur-mega-by-nnnn-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "delphox-mega-venusaur-mega-by-nnnn-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Rotom Wash",
+        "ability": "Levitate",
+        "item": "Leftovers",
+        "nature": "Bold",
+        "moves": [
+          "Volt Switch",
+          "Will-O-Wisp",
+          "Helping Hand",
+          "Electroweb"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 23,
+          "spa": 0,
+          "spd": 10,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Delphox",
+        "ability": "Blaze",
+        "item": "Delphoxite",
+        "nature": "Timid",
+        "moves": [
+          "Heat Wave",
+          "Psychic",
+          "Protect",
+          "Nasty Plot"
+        ],
+        "sp": {
+          "hp": 11,
+          "atk": 0,
+          "def": 4,
+          "spa": 19,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Black Glasses",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Soft Sand",
+        "nature": "Jolly",
+        "moves": [
+          "Dragon Claw",
+          "Earthquake",
+          "Stomping Tantrum",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "item": "Light Clay",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Icy Wind",
+          "Aurora Veil",
+          "Blizzard"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Venusaur",
+        "ability": "Chlorophyll",
+        "item": "Venusaurite",
+        "nature": "Bold",
+        "moves": [
+          "Sludge Bomb",
+          "Leech Seed",
+          "Protect",
+          "Giga Drain"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 13,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#3-0-0 - Alkai at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/garchomp-mega-z-floette-eternal-by-alkai-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "garchomp-mega-z-floette-eternal-by-alkai-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Draining Kiss",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Flare Blitz",
+          "Parting Shot",
+          "Helping Hand"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp Mega Z",
+        "ability": "Rough Skin",
+        "item": "Garchompite Z",
+        "nature": "Modest",
+        "moves": [
+          "Draco Meteor",
+          "Earth Power",
+          "Power Gem",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Choice Scarf",
+        "nature": "Jolly",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Flip Turn"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Volcarona",
+        "ability": "Flame Body",
+        "item": "Leftovers",
+        "nature": "Timid",
+        "moves": [
+          "Overheat",
+          "Struggle Bug",
+          "Will-O-Wisp",
+          "Rage Powder"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 0,
+          "def": 0,
+          "spa": 5,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#3-3-0 - Awelo at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/staraptor-mega-tyranitar-mega-by-awelo-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "staraptor-mega-tyranitar-mega-by-awelo-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Staraptor",
+        "ability": "Intimidate",
+        "item": "Staraptite",
+        "nature": "Jolly",
+        "moves": [
+          "Close Combat",
+          "Brave Bird",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 1,
+          "def": 0,
+          "spa": 0,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Excadrill",
+        "ability": "Sand Rush",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "High Horsepower",
+          "Iron Head",
+          "Rock Slide",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Tyranitar",
+        "ability": "Sand Stream",
+        "item": "Tyranitarite",
+        "nature": "Jolly",
+        "moves": [
+          "Rock Slide",
+          "Knock Off",
+          "Dragon Dance",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 16,
+          "atk": 18,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sinistcha",
+        "ability": "Hospitality",
+        "item": "Rocky Helmet",
+        "nature": "Bold",
+        "moves": [
+          "Matcha Gotcha",
+          "Strength Sap",
+          "Rage Powder",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 2,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Make It Rain",
+          "Shadow Ball",
+          "Nasty Plot",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 17,
+          "atk": 0,
+          "def": 0,
+          "spa": 17,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Milotic",
+        "ability": "Competitive",
+        "item": "Sitrus Berry",
+        "nature": "Modest",
+        "moves": [
+          "Scald",
+          "Ice Beam",
+          "Haze",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 21,
+          "spa": 11,
+          "spd": 0,
+          "spe": 2
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#3-3-0 - DarthMorton at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/salamence-mega-incineroar-by-darthmorton-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "salamence-mega-incineroar-by-darthmorton-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Impish",
+        "moves": [
+          "Fake Out",
+          "Flare Blitz",
+          "Darkest Lariat",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Dazzling Gleam",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Poison Touch",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Fake Out",
+          "Close Combat",
+          "Gunk Shot",
+          "Coaching"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "item": "Salamencite",
+        "nature": "Timid",
+        "moves": [
+          "Hyper Voice",
+          "Draco Meteor",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        },
+        "gender": "M"
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#3-3-0 - Vortex_bhai at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/aggron-mega-meganium-mega-by-vortex-bhai-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "aggron-mega-meganium-mega-by-vortex-bhai-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Assault Vest",
+        "nature": "Quiet",
+        "moves": [
+          "Quick Attack",
+          "Hurricane",
+          "Weather Ball",
+          "Ice Beam"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 2,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Overqwil",
+        "ability": "Swift Swim",
+        "item": "Choice Band",
+        "nature": "Jolly",
+        "moves": [
+          "Throat Chop",
+          "Barb Barrage",
+          "Liquidation",
+          "Poison Jab"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Aggron",
+        "ability": "Sturdy",
+        "item": "Aggronite",
+        "nature": "Careful",
+        "moves": [
+          "Body Press",
+          "Iron Defense",
+          "Heavy Slam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 0,
+          "spd": 32,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Alakazam",
+        "ability": "Inner Focus",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Ally Switch",
+          "Speed Swap",
+          "Expanding Force",
+          "Dazzling Gleam"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Meganium",
+        "ability": "Leaf Guard",
+        "item": "Meganiumite",
+        "nature": "Modest",
+        "moves": [
+          "Weather Ball",
+          "Dazzling Gleam",
+          "Solar Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 14,
+          "spa": 7,
+          "spd": 13,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Relaxed",
+        "moves": [
+          "Protect",
+          "Trick Room",
+          "Psychic",
+          "Rain Dance"
+        ],
+        "sp": {
+          "hp": 30,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 15,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#2-2-0 - ToniTheBest at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-basculegion-male-by-tonithebest-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-basculegion-male-by-tonithebest-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Mystic Water",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Solar Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Dazzling Gleam",
+          "Light of Ruin",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Tailwind",
+          "Encore",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Dragon Claw",
+          "Stomping Tantrum",
+          "Earthquake",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#1-2-0 - ArnavVgc at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-y-greninja-mega-by-arnavvgc-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "raichu-mega-y-greninja-mega-by-arnavvgc-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Zap Cannon",
+          "Focus Blast",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Ceruledge",
+        "ability": "Flash Fire",
+        "item": "Choice Band",
+        "nature": "Jolly",
+        "moves": [
+          "Bitter Blade",
+          "Shadow Claw",
+          "Shadow Sneak",
+          "Throat Chop"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 25,
+          "def": 10,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Greninja",
+        "ability": "Protean",
+        "item": "Greninjite",
+        "nature": "Timid",
+        "moves": [
+          "Extrasensory",
+          "Dark Pulse",
+          "Ice Beam",
+          "Sludge Wave"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Rocky Helmet",
+        "nature": "Jolly",
+        "moves": [
+          "Stomping Tantrum",
+          "Dragon Claw",
+          "Rock Slide",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Scizor",
+        "ability": "Technician",
+        "item": "Life Orb",
+        "nature": "Adamant",
+        "moves": [
+          "Bug Bite",
+          "Bullet Punch",
+          "Close Combat",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Giga Drain",
+          "Moonblast",
+          "Encore",
+          "Tailwind"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#1-2-0 - Begonia17 at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-pelipper-by-begonia17-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-pelipper-by-begonia17-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Timid",
+        "moves": [
+          "Weather Ball",
+          "Heat Wave",
+          "Hurricane",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Hurricane",
+          "Weather Ball",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 0,
+          "spa": 0,
+          "spd": 25,
+          "spe": 10
+        }
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Leftovers",
+        "nature": "Calm",
+        "moves": [
+          "Protect",
+          "Electro Shot",
+          "Dragon Pulse",
+          "Snarl"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 1,
+          "spa": 2,
+          "spd": 20,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Venusaur",
+        "ability": "Chlorophyll",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Sleep Powder",
+          "Sludge Bomb",
+          "Leaf Storm"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Grimmsnarl",
+        "ability": "Prankster",
+        "item": "Light Clay",
+        "nature": "Careful",
+        "moves": [
+          "Spirit Break",
+          "Reflect",
+          "Light Screen",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 17,
+          "spa": 0,
+          "spd": 15,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Dragon Claw",
+          "Earthquake",
+          "Stomping Tantrum",
+          "Rock Slide"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#1-3-0 - Blck at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/swampert-mega-rillaboom-by-blck-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "swampert-mega-rillaboom-by-blck-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Swampert",
+        "ability": "Damp",
+        "item": "Swampertite",
+        "nature": "Adamant",
+        "moves": [
+          "High Horsepower",
+          "Protect",
+          "Liquidation",
+          "Ice Punch"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Jolly",
+        "moves": [
+          "Wood Hammer",
+          "Fake Out",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "Grassy Seed",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Primarina",
+        "ability": "Liquid Voice",
+        "item": "Leftovers",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Moonblast",
+          "Haze",
+          "Hyper Voice"
+        ],
+        "sp": {
+          "hp": 28,
+          "atk": 0,
+          "def": 1,
+          "spa": 14,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Make It Rain",
+          "Thunderbolt",
+          "Protect",
+          "Shadow Ball"
+        ],
+        "sp": {
+          "hp": 17,
+          "atk": 0,
+          "def": 0,
+          "spa": 17,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Moonblast",
+          "Tailwind",
+          "Encore",
+          "Taunt"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#1-3-0 - Koalina at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-aerodactyl-mega-by-koalina-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-aerodactyl-mega-by-koalina-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Heat Wave",
+          "Solar Beam",
+          "Weather Ball"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Aerodactyl",
+        "ability": "Unnerve",
+        "item": "Aerodactylite",
+        "nature": "Jolly",
+        "moves": [
+          "Rock Slide",
+          "Dual Wingbeat",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 16,
+          "atk": 18,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Rock Slide",
+          "Dragon Claw",
+          "Stomping Tantrum",
+          "Earthquake"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Quick Attack",
+          "Hyper Beam",
+          "Detect"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Psychic",
+          "Thunderbolt",
+          "Helping Hand",
+          "Trick Room"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#1-3-0 - LeonMagela at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-y-torterra-by-leonmagela-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "raichu-mega-y-torterra-by-leonmagela-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Focus Blast",
+          "Fake Out",
+          "Protect",
+          "Zap Cannon"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Torterra",
+        "ability": "Shell Armor",
+        "item": "White Herb",
+        "nature": "Adamant",
+        "moves": [
+          "Protect",
+          "Shell Smash",
+          "Wood Hammer",
+          "Headlong Rush"
+        ],
+        "sp": {
+          "hp": 3,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 31
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Detect",
+          "Moonblast",
+          "Hyper Voice",
+          "Hyper Beam"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Choice Band",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Flip Turn",
+          "Aqua Jet"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Mirror Herb",
+        "nature": "Careful",
+        "moves": [
+          "Throat Chop",
+          "Flare Blitz",
+          "Fake Out",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Trick Room",
+          "Helping Hand",
+          "Protect",
+          "Psychic"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#0-1-0 - Grentar at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/tyranitar-mega-garchomp-mega-z-by-grentar-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "tyranitar-mega-garchomp-mega-z-by-grentar-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Tyranitar",
+        "ability": "Sand Stream",
+        "item": "Tyranitarite",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Rock Slide",
+          "Knock Off",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 16,
+          "atk": 18,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Excadrill",
+        "ability": "Sand Rush",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "Protect",
+          "High Horsepower",
+          "Iron Head",
+          "Rock Slide"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Indeedee",
+        "ability": "Psychic Surge",
+        "item": "Choice Scarf",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Expanding Force",
+          "Trick",
+          "Mystical Fire"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Corviknight",
+        "ability": "Mirror Armor",
+        "item": "Psychic Seed",
+        "nature": "Impish",
+        "moves": [
+          "Roost",
+          "Tailwind",
+          "Brave Bird",
+          "Body Press"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 5,
+          "spa": 0,
+          "spd": 26,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Garchomp Mega Z",
+        "ability": "Rough Skin",
+        "item": "Garchompite Z",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Dragon Pulse",
+          "Earth Power",
+          "Flamethrower"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "White Herb",
+        "nature": "Adamant",
+        "moves": [
+          "Dire Claw",
+          "Coaching",
+          "Close Combat",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#0-1-0 - Leodess at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-pelipper-by-leodess-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "charizard-mega-y-pelipper-by-leodess-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Weather Ball",
+          "Hurricane",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 0,
+          "spa": 1,
+          "spd": 32,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Swift Swim",
+        "item": "Choice Band",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Flip Turn"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Assault Vest",
+        "nature": "Modest",
+        "moves": [
+          "Draco Meteor",
+          "Flash Cannon",
+          "Electro Shot",
+          "Snarl"
+        ],
+        "sp": {
+          "hp": 27,
+          "atk": 0,
+          "def": 5,
+          "spa": 5,
+          "spd": 10,
+          "spe": 19
+        }
+      },
+      {
+        "species": "Grimmsnarl",
+        "ability": "Prankster",
+        "item": "Light Clay",
+        "nature": "Careful",
+        "moves": [
+          "Spirit Break",
+          "Reflect",
+          "Light Screen",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 17,
+          "spa": 0,
+          "spd": 15,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Timid",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Hurricane",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Venusaur",
+        "ability": "Chlorophyll",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Leaf Storm",
+          "Sludge Bomb",
+          "Sleep Powder",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#0-1-0 - PokeReplay at 🏆 METAVGC ARENA #6 | REG M-D | $10 🏆 |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-y-camerupt-mega-by-pokereplay-at-metavgc-arena-6-reg-m-d-10",
+    "slug": "raichu-mega-y-camerupt-mega-by-pokereplay-at-metavgc-arena-6-reg-m-d-10",
+    "mons": [
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Psychic",
+          "Trick Room",
+          "Protect",
+          "Helping Hand"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 0,
+          "def": 14,
+          "spa": 0,
+          "spd": 23,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Primarina",
+        "ability": "Liquid Voice",
+        "item": "Leftovers",
+        "nature": "Quiet",
+        "moves": [
+          "Hyper Voice",
+          "Moonblast",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 32,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Shuca Berry",
+        "nature": "Relaxed",
+        "moves": [
+          "Flare Blitz",
+          "Fake Out",
+          "Parting Shot",
+          "Darkest Lariat"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 25,
+          "spa": 0,
+          "spd": 9,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "Grassy Glide",
+          "Fake Out",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Zap Cannon",
+          "Focus Blast",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Camerupt",
+        "ability": "Solid Rock",
+        "item": "Cameruptite",
+        "nature": "Quiet",
+        "moves": [
+          "Earth Power",
+          "Heat Wave",
+          "Ancient Power",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#4th - Camnair . at VGC: 1er Torneo Express Reg M-D | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-basculegion-male-by-camnair-at-vgc-1er-torneo-express-reg-m-d",
+    "slug": "charizard-mega-y-basculegion-male-by-camnair-at-vgc-1er-torneo-express-reg-m-d",
+    "mons": [
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Mystic Water",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Aqua Jet",
+          "Protect",
+          "Last Respects"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Timid",
+        "moves": [
+          "Heat Wave",
+          "Ancient Power",
+          "Protect",
+          "Weather Ball"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Dazzling Gleam",
+          "Protect",
+          "Light of Ruin"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Rock Slide",
+          "Dragon Claw",
+          "Protect",
+          "Earthquake"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Occa Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Moonblast",
+          "Tailwind",
+          "Protect",
+          "Encore"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#8th - Shenga9902 at ApexVGC REG MD TOUR-1 (Prize-Shiny Tatsugiri)",
+    "source_url": "https://metavgc.com/teams/camerupt-mega-rillaboom-by-shenga9902-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "slug": "camerupt-mega-rillaboom-by-shenga9902-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "mons": [
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Grassy Glide",
+          "Wood Hammer",
+          "Fake Out",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Life Orb",
+        "nature": "Brave",
+        "moves": [
+          "Kowtow Cleave",
+          "Sucker Punch",
+          "Iron Head",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Primarina",
+        "ability": "Liquid Voice",
+        "item": "Leftovers",
+        "nature": "Quiet",
+        "moves": [
+          "Moonblast",
+          "Hyper Voice",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 32,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Trick Room",
+          "Psychic",
+          "Helping Hand",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Camerupt",
+        "ability": "Solid Rock",
+        "item": "Cameruptite",
+        "nature": "Quiet",
+        "moves": [
+          "Heat Wave",
+          "Earth Power",
+          "Ancient Power",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Grapploct",
+        "ability": "Technician",
+        "item": "Choice Band",
+        "nature": "Brave",
+        "moves": [
+          "Storm Throw",
+          "Ice Punch",
+          "Mach Punch",
+          "Coaching"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#10th - Luciano Sortino at VGC: 1er Torneo Express Reg M-D | MetaVGC",
+    "source_url": "https://metavgc.com/teams/dragonite-mega-delphox-mega-by-luciano-sortino-at-vgc-1er-torneo-express-reg-m-d",
+    "slug": "dragonite-mega-delphox-mega-by-luciano-sortino-at-vgc-1er-torneo-express-reg-m-d",
+    "mons": [
+      {
+        "species": "Dragonite",
+        "ability": "Inner Focus",
+        "item": "Dragoninite",
+        "nature": "Modest",
+        "moves": [
+          "Dragon Pulse",
+          "Heat Wave",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Sitrus Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Poison Touch",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Fake Out",
+          "Feint"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Chople Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Sucker Punch",
+          "Low Kick",
+          "Kowtow Cleave",
+          "Iron Head"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Delphox",
+        "ability": "Blaze",
+        "item": "Delphoxite",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Heat Wave",
+          "Nasty Plot",
+          "Psychic"
+        ],
+        "sp": {
+          "hp": 11,
+          "atk": 0,
+          "def": 4,
+          "spa": 19,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Earthquake",
+          "Dragon Claw",
+          "Rock Slide",
+          "Stomping Tantrum"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#11th - M_rada at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/gengar-mega-snorlax-by-m-rada-at-alpensee-tour-reg-m-d-86",
+    "slug": "gengar-mega-snorlax-by-m-rada-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Gengar",
+        "ability": "Cursed Body",
+        "item": "Gengarite",
+        "nature": "Modest",
+        "moves": [
+          "Shadow Ball",
+          "Sludge Bomb",
+          "Perish Song",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 20,
+          "atk": 0,
+          "def": 4,
+          "spa": 10,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Snorlax",
+        "ability": "Thick Fat",
+        "item": "Leftovers",
+        "nature": "Relaxed",
+        "moves": [
+          "Yawn",
+          "Double-Edge",
+          "Fissure",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 22,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 12,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Relaxed",
+        "moves": [
+          "Flare Blitz",
+          "Parting Shot",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 25,
+          "spa": 0,
+          "spd": 9,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Scrafty",
+        "ability": "Intimidate",
+        "item": "Chople Berry",
+        "nature": "Careful",
+        "moves": [
+          "Close Combat",
+          "Knock Off",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 27,
+          "atk": 6,
+          "def": 2,
+          "spa": 0,
+          "spd": 31,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Dragonite",
+        "ability": "Inner Focus",
+        "item": "Life Orb",
+        "nature": "Adamant",
+        "moves": [
+          "Dragon Claw",
+          "Low Kick",
+          "Extreme Speed",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 3,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Eject Button",
+        "nature": "Sassy",
+        "moves": [
+          "Grassy Glide",
+          "U-turn",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#13th - EmceeBuckets808 at r/VGC Regulation M-D Kickoff Cup |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-x-cinderace-by-emceebuckets808-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "raichu-mega-x-cinderace-by-emceebuckets808-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Cinderace",
+        "ability": "Libero",
+        "item": "Choice Band",
+        "nature": "Jolly",
+        "moves": [
+          "Pyro Ball",
+          "Low Kick",
+          "Sucker Punch",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Light of Ruin",
+          "Moonblast",
+          "Dazzling Gleam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Stomping Tantrum",
+          "Dragon Claw",
+          "Rock Slide",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Moonblast",
+          "Protect",
+          "Encore",
+          "Tailwind"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite X",
+        "nature": "Jolly",
+        "moves": [
+          "Volt Tackle",
+          "Volt Switch",
+          "Fake Out",
+          "Feint"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Modest",
+        "moves": [
+          "Twin Beam",
+          "Hyper Voice",
+          "Trick Room",
+          "Imprison"
+        ],
+        "sp": {
+          "hp": 21,
+          "atk": 0,
+          "def": 18,
+          "spa": 0,
+          "spd": 27,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#18th - failandimprove at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/staraptor-mega-raichu-mega-y-by-failandimprove-at-alpensee-tour-reg-m-d-86",
+    "slug": "staraptor-mega-raichu-mega-y-by-failandimprove-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Staraptor",
+        "ability": "Intimidate",
+        "item": "Staraptite",
+        "nature": "Jolly",
+        "moves": [
+          "Close Combat",
+          "Brave Bird",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 1,
+          "def": 0,
+          "spa": 0,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Make It Rain",
+          "Shadow Ball",
+          "Nasty Plot",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 17,
+          "atk": 0,
+          "def": 0,
+          "spa": 17,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Primarina",
+        "ability": "Liquid Voice",
+        "item": "Leftovers",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Moonblast",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 28,
+          "atk": 0,
+          "def": 1,
+          "spa": 14,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Zap Cannon",
+          "Focus Blast",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Arcanine-Hisui",
+        "ability": "Rock Head",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "Flare Blitz",
+          "Head Smash",
+          "Extreme Speed",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 2
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#25th - abkwreu at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/froslass-mega-garchomp-by-abkwreu-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "froslass-mega-garchomp-by-abkwreu-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "item": "Froslassite",
+        "nature": "Timid",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Aurora Veil",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 25,
+          "atk": 0,
+          "def": 0,
+          "spa": 0,
+          "spd": 26,
+          "spe": 15
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Stomping Tantrum",
+          "Dragon Claw",
+          "Poison Jab",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Volcarona",
+        "ability": "Flame Body",
+        "item": "Grassy Seed",
+        "nature": "Modest",
+        "moves": [
+          "Heat Wave",
+          "Bug Buzz",
+          "Quiver Dance",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 12,
+          "atk": 0,
+          "def": 31,
+          "spa": 5,
+          "spd": 0,
+          "spe": 18
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "White Herb",
+        "nature": "Adamant",
+        "moves": [
+          "Dire Claw",
+          "Close Combat",
+          "Throat Chop",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Lycanroc Dusk",
+        "ability": "Tough Claws",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Accelerock",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 1,
+          "atk": 32,
+          "def": 1,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Sitrus Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Grassy Glide",
+          "Wood Hammer",
+          "U-turn",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#27th - Altkyle at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/dragonite-mega-raichu-mega-y-by-altkyle-at-alpensee-tour-reg-m-d-86",
+    "slug": "dragonite-mega-raichu-mega-y-by-altkyle-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Dragonite",
+        "ability": "Inner Focus",
+        "item": "Dragoninite",
+        "nature": "Modest",
+        "moves": [
+          "Dragon Pulse",
+          "Flamethrower",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Annihilape",
+        "ability": "Defiant",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Shadow Claw",
+          "Close Combat",
+          "Ice Punch",
+          "Rock Tomb"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Fake Out",
+          "Zap Cannon",
+          "Focus Blast",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Make It Rain",
+          "Shadow Ball",
+          "Nasty Plot",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 17,
+          "atk": 0,
+          "def": 0,
+          "spa": 17,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Arcanine-Hisui",
+        "ability": "Rock Head",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Flare Blitz",
+          "Head Smash",
+          "Extreme Speed",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#29th - subhamcheee at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/lucario-mega-z-salamence-mega-by-subhamcheee-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "lucario-mega-z-salamence-mega-by-subhamcheee-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Lucario Mega Z",
+        "ability": "Inner Focus",
+        "item": "Lucarionite Z",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Calm Mind",
+          "Aura Sphere",
+          "Flash Cannon"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "item": "Salamencite",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Tailwind",
+          "Hyper Voice",
+          "Draco Meteor"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "High Horsepower",
+          "Grassy Glide",
+          "Wood Hammer"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Parting Shot",
+          "Throat Chop",
+          "Flare Blitz"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "item": "Light Clay",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Aurora Veil",
+          "Encore",
+          "Blizzard"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Poison Touch",
+        "item": "Choice Band",
+        "nature": "Jolly",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Throat Chop",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#32nd - BrainDamageVGC at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/garchomp-mega-z-floette-eternal-by-braindamagevgc-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "garchomp-mega-z-floette-eternal-by-braindamagevgc-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Dazzling Gleam",
+          "Draining Kiss",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp Mega Z",
+        "ability": "Rough Skin",
+        "item": "Garchompite Z",
+        "nature": "Modest",
+        "moves": [
+          "Dragon Pulse",
+          "Earth Power",
+          "Power Gem",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Chople Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Poison Touch",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Passho Berry",
+        "nature": "Careful",
+        "moves": [
+          "Flare Blitz",
+          "Throat Chop",
+          "Fake Out",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Miracle Seed",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "High Horsepower",
+          "Fake Out",
+          "Grassy Glide"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#33rd - solemn at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/raichu-mega-y-floette-eternal-by-solemn-at-alpensee-tour-reg-m-d-86",
+    "slug": "raichu-mega-y-floette-eternal-by-solemn-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Dazzling Gleam",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Flare Blitz",
+          "Parting Shot",
+          "Throat Chop"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Fake Out",
+          "Zap Cannon",
+          "Focus Blast",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Dragonite",
+        "ability": "Inner Focus",
+        "item": "Choice Band",
+        "nature": "Adamant",
+        "moves": [
+          "Extreme Speed",
+          "Outrage",
+          "Dragon Claw",
+          "Superpower"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 3,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Earthquake",
+          "Stomping Tantrum",
+          "Rock Slide",
+          "Dragon Claw"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#33rd - Chrimm at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/dragonite-mega-floette-eternal-by-chrimm-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "dragonite-mega-floette-eternal-by-chrimm-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Modest",
+        "moves": [
+          "Dazzling Gleam",
+          "Draining Kiss",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Impish",
+        "moves": [
+          "Flare Blitz",
+          "Darkest Lariat",
+          "Parting Shot",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Dragonite",
+        "ability": "Multiscale",
+        "item": "Dragoninite",
+        "nature": "Modest",
+        "moves": [
+          "Dragon Pulse",
+          "Heat Wave",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Make It Rain",
+          "Shadow Ball",
+          "Nasty Plot",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 17,
+          "atk": 0,
+          "def": 0,
+          "spa": 17,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "White Herb",
+        "nature": "Adamant",
+        "moves": [
+          "Gunk Shot",
+          "Close Combat",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#35th - GideonCov at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/gyarados-mega-rillaboom-by-gideoncov-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "gyarados-mega-rillaboom-by-gideoncov-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "U-turn"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Chople Berry",
+        "nature": "Careful",
+        "moves": [
+          "Fake Out",
+          "Parting Shot",
+          "Flare Blitz",
+          "Darkest Lariat"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Gyarados",
+        "ability": "Intimidate",
+        "item": "Gyaradosite",
+        "nature": "Adamant",
+        "moves": [
+          "Protect",
+          "Avalanche",
+          "Waterfall",
+          "Crunch"
+        ],
+        "sp": {
+          "hp": 11,
+          "atk": 25,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 30
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Nasty Plot",
+          "Make It Rain",
+          "Shadow Ball"
+        ],
+        "sp": {
+          "hp": 7,
+          "atk": 0,
+          "def": 14,
+          "spa": 9,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Wide Guard",
+          "Tailwind",
+          "Weather Ball",
+          "Hurricane"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 0,
+          "spa": 1,
+          "spd": 32,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Conkeldurr",
+        "ability": "Guts",
+        "item": "Flame Orb",
+        "nature": "Brave",
+        "moves": [
+          "Detect",
+          "Drain Punch",
+          "Mach Punch",
+          "Ice Punch"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#38th - Trizzle at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/staraptor-mega-raichu-mega-y-by-trizzle-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "staraptor-mega-raichu-mega-y-by-trizzle-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Miracle Seed",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Wood Hammer",
+          "Grassy Glide",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Staraptor",
+        "ability": "Intimidate",
+        "item": "Staraptite",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Tailwind",
+          "Close Combat",
+          "Brave Bird"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 1,
+          "def": 0,
+          "spa": 0,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Arcanine-Hisui",
+        "ability": "Rock Head",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Head Smash",
+          "Flare Blitz",
+          "Extreme Speed"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Gholdengo",
+        "ability": "Good as Gold",
+        "item": "Life Orb",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Make It Rain",
+          "Shadow Ball",
+          "Nasty Plot"
+        ],
+        "sp": {
+          "hp": 7,
+          "atk": 0,
+          "def": 14,
+          "spa": 9,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Fake Out",
+          "Protect",
+          "Zap Cannon",
+          "Focus Blast"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Detect",
+          "Hyper Voice",
+          "Quick Attack",
+          "Hyper Beam"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#50th - aramiisxyz at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/gengar-mega-golisopod-mega-by-aramiisxyz-at-alpensee-tour-reg-m-d-86",
+    "slug": "gengar-mega-golisopod-mega-by-aramiisxyz-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Gengar",
+        "ability": "Cursed Body",
+        "item": "Gengarite",
+        "nature": "Modest",
+        "moves": [
+          "Shadow Ball",
+          "Perish Song",
+          "Protect",
+          "Sludge Bomb"
+        ],
+        "sp": {
+          "hp": 20,
+          "atk": 0,
+          "def": 4,
+          "spa": 10,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Golisopod",
+        "ability": "Emergency Exit",
+        "item": "Golisopite",
+        "nature": "Adamant",
+        "moves": [
+          "Sucker Punch",
+          "Drill Run",
+          "Protect",
+          "Leech Life"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Leftovers",
+        "nature": "Calm",
+        "moves": [
+          "Electro Shot",
+          "Draco Meteor",
+          "Protect",
+          "Snarl"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 1,
+          "spa": 2,
+          "spd": 20,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Politoed",
+        "ability": "Drizzle",
+        "item": "Mystic Water",
+        "nature": "Modest",
+        "moves": [
+          "Perish Song",
+          "Weather Ball",
+          "Protect",
+          "Muddy Water"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 25,
+          "spa": 6,
+          "spd": 3,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Sitrus Berry",
+        "nature": "Sassy",
+        "moves": [
+          "Fake Out",
+          "Darkest Lariat",
+          "Protect",
+          "Parting Shot"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 13,
+          "spa": 0,
+          "spd": 21,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Occa Berry",
+        "nature": "Sassy",
+        "moves": [
+          "Fake Out",
+          "U-turn",
+          "Protect",
+          "Grassy Glide"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#51st - danchunks7 at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-salamence-mega-by-danchunks7-at-alpensee-tour-reg-m-d-86",
+    "slug": "charizard-mega-y-salamence-mega-by-danchunks7-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Fake Out",
+          "Grassy Glide",
+          "Wood Hammer",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Tailwind",
+          "Moonblast",
+          "Helping Hand",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Scorching Sands",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "item": "Salamencite",
+        "nature": "Timid",
+        "moves": [
+          "Hyper Voice",
+          "Draco Meteor",
+          "Hyper Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Adamant",
+        "moves": [
+          "Stomping Tantrum",
+          "Dragon Claw",
+          "Rock Slide",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "Grassy Seed",
+        "nature": "Adamant",
+        "moves": [
+          "Dire Claw",
+          "Close Combat",
+          "Feint",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#54th - kira43 at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-whimsicott-by-kira43-at-alpensee-tour-reg-m-d-86",
+    "slug": "charizard-mega-y-whimsicott-by-kira43-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Moonblast",
+          "Tailwind",
+          "Protect",
+          "Encore"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Weather Ball",
+          "Heat Wave",
+          "Solar Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Chople Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Low Kick"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "item": "Floettite",
+        "nature": "Bold",
+        "moves": [
+          "Moonblast",
+          "Dazzling Gleam",
+          "Calm Mind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "item": "Mystic Water",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Life Orb",
+        "nature": "Jolly",
+        "moves": [
+          "Earthquake",
+          "Dragon Claw",
+          "Rock Slide",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#62nd - Nezk025 at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/aerodactyl-mega-charizard-mega-y-by-nezk025-at-alpensee-tour-reg-m-d-86",
+    "slug": "aerodactyl-mega-charizard-mega-y-by-nezk025-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Aerodactyl",
+        "ability": "Unnerve",
+        "item": "Aerodactylite",
+        "nature": "Jolly",
+        "moves": [
+          "Tailwind",
+          "Rock Slide",
+          "Protect",
+          "Dual Wingbeat"
+        ],
+        "sp": {
+          "hp": 16,
+          "atk": 18,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Solar Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Choice Scarf",
+        "nature": "Adamant",
+        "moves": [
+          "Earthquake",
+          "Stomping Tantrum",
+          "Dragon Claw",
+          "Rock Slide"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Focus Sash",
+        "nature": "Adamant",
+        "moves": [
+          "Sucker Punch",
+          "Kowtow Cleave",
+          "Protect",
+          "Iron Head"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Sassy",
+        "moves": [
+          "Helping Hand",
+          "Trick Room",
+          "Twin Beam",
+          "Thunderbolt"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 0,
+          "def": 12,
+          "spa": 0,
+          "spd": 25,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Quick Attack",
+          "Yawn",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#72nd - halftone at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/swampert-mega-charizard-mega-y-by-halftone-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "swampert-mega-charizard-mega-y-by-halftone-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Archaludon",
+        "ability": "Stalwart",
+        "item": "Assault Vest",
+        "nature": "Modest",
+        "moves": [
+          "Electro Shot",
+          "Flash Cannon",
+          "Dragon Pulse",
+          "Aura Sphere"
+        ],
+        "sp": {
+          "hp": 27,
+          "atk": 0,
+          "def": 5,
+          "spa": 5,
+          "spd": 10,
+          "spe": 19
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Psychic",
+          "Trick Room",
+          "Nasty Plot",
+          "Hyper Voice"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Grimmsnarl",
+        "ability": "Prankster",
+        "item": "Light Clay",
+        "nature": "Sassy",
+        "moves": [
+          "Parting Shot",
+          "Light Screen",
+          "Reflect",
+          "Foul Play"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 19,
+          "spa": 0,
+          "spd": 15,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Wide Guard",
+          "Weather Ball",
+          "Hurricane",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 1,
+          "spa": 5,
+          "spd": 18,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Swampert",
+        "ability": "Damp",
+        "item": "Swampertite",
+        "nature": "Jolly",
+        "moves": [
+          "High Horsepower",
+          "Wave Crash",
+          "Ice Punch",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 26,
+          "atk": 24,
+          "def": 3,
+          "spa": 0,
+          "spd": 0,
+          "spe": 13
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Protect",
+          "Heat Wave",
+          "Weather Ball",
+          "Solar Beam"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#72nd - Cobson at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/lucario-mega-grapploct-by-cobson-at-alpensee-tour-reg-m-d-86",
+    "slug": "lucario-mega-grapploct-by-cobson-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Grapploct",
+        "ability": "Technician",
+        "item": "Black Belt",
+        "nature": "Brave",
+        "moves": [
+          "Storm Throw",
+          "Feint",
+          "Payback",
+          "Detect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "White Herb",
+        "nature": "Brave",
+        "moves": [
+          "Flare Blitz",
+          "Darkest Lariat",
+          "Close Combat",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Hatterene",
+        "ability": "Magic Bounce",
+        "item": "Life Orb",
+        "nature": "Quiet",
+        "moves": [
+          "Psychic",
+          "Trick Room",
+          "Dazzling Gleam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 32,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Colbur Berry",
+        "nature": "Quiet",
+        "moves": [
+          "Psychic",
+          "Trick Room",
+          "Thunderbolt",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 16,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Torkoal",
+        "ability": "Drought",
+        "item": "Choice Specs",
+        "nature": "Quiet",
+        "moves": [
+          "Eruption",
+          "Weather Ball",
+          "Ancient Power",
+          "Heat Wave"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Lucario",
+        "ability": "Inner Focus",
+        "item": "Lucarionite",
+        "nature": "Hasty",
+        "moves": [
+          "Close Combat",
+          "Steel Beam",
+          "Detect",
+          "Stone Edge"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#79th - IlSommo at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/golisopod-mega-archaludon-by-ilsommo-at-alpensee-tour-reg-m-d-86",
+    "slug": "golisopod-mega-archaludon-by-ilsommo-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Leftovers",
+        "nature": "Modest",
+        "moves": [
+          "Electro Shot",
+          "Dragon Pulse",
+          "Snarl",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 27,
+          "atk": 0,
+          "def": 5,
+          "spa": 5,
+          "spd": 10,
+          "spe": 19
+        }
+      },
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Weather Ball",
+          "Hurricane",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 0,
+          "spa": 0,
+          "spd": 25,
+          "spe": 10
+        }
+      },
+      {
+        "species": "Golisopod",
+        "ability": "Emergency Exit",
+        "item": "Golisopite",
+        "nature": "Adamant",
+        "moves": [
+          "Leech Life",
+          "Sucker Punch",
+          "Swords Dance",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Colbur Berry",
+        "nature": "Bold",
+        "moves": [
+          "Expanding Force",
+          "Trick Room",
+          "Thunderbolt",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "Grassy Glide",
+          "U-turn",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Swift Swim",
+        "item": "Choice Band",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "Flip Turn",
+          "Last Respects",
+          "Aqua Jet"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 32,
+          "def": 3,
+          "spa": 0,
+          "spd": 2,
+          "spe": 14
+        },
+        "gender": "M"
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#91st - Nehek at Alpensee Tour (Reg M-D) #86 | MetaVGC",
+    "source_url": "https://metavgc.com/teams/houndoom-mega-sceptile-mega-by-nehek-at-alpensee-tour-reg-m-d-86",
+    "slug": "houndoom-mega-sceptile-mega-by-nehek-at-alpensee-tour-reg-m-d-86",
+    "mons": [
+      {
+        "species": "Houndoom",
+        "ability": "Flash Fire",
+        "item": "Houndoominite",
+        "nature": "Timid",
+        "moves": [
+          "Heat Wave",
+          "Overheat",
+          "Protect",
+          "Dark Pulse"
+        ],
+        "sp": {
+          "hp": 1,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 1,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Torkoal",
+        "ability": "Drought",
+        "item": "Passho Berry",
+        "nature": "Sassy",
+        "moves": [
+          "Helping Hand",
+          "Lava Plume",
+          "Weather Ball",
+          "Clear Smog"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Whimsicott",
+        "ability": "Prankster",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Moonblast",
+          "Tailwind",
+          "Protect",
+          "Sunny Day"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Heliolisk",
+        "ability": "Dry Skin",
+        "item": "Choice Scarf",
+        "nature": "Timid",
+        "moves": [
+          "Electroweb",
+          "Glare",
+          "Discharge",
+          "Electrify"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sceptile",
+        "ability": "Unburden",
+        "item": "Sceptilite",
+        "nature": "Timid",
+        "moves": [
+          "Dragon Pulse",
+          "Leaf Storm",
+          "Earth Power",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Mamoswine",
+        "ability": "Oblivious",
+        "item": "Adrenaline Orb",
+        "nature": "Adamant",
+        "moves": [
+          "High Horsepower",
+          "Ice Shard",
+          "Heavy Slam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 2
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#91st - hamptr at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/camerupt-mega-raichu-mega-y-by-hamptr-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "camerupt-mega-raichu-mega-y-by-hamptr-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Protect",
+          "Psychic",
+          "Trick Room",
+          "Helping Hand"
+        ],
+        "sp": {
+          "hp": 29,
+          "atk": 0,
+          "def": 14,
+          "spa": 0,
+          "spd": 23,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Camerupt",
+        "ability": "Solid Rock",
+        "item": "Cameruptite",
+        "nature": "Quiet",
+        "moves": [
+          "Protect",
+          "Heat Wave",
+          "Ancient Power",
+          "Earth Power"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Primarina",
+        "ability": "Liquid Voice",
+        "item": "Leftovers",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Moonblast",
+          "Haze",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 28,
+          "atk": 0,
+          "def": 1,
+          "spa": 14,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite Y",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Fake Out",
+          "Zap Cannon",
+          "Focus Blast"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 11,
+          "spa": 0,
+          "spd": 0,
+          "spe": 23
+        }
+      },
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Charcoal",
+        "nature": "Brave",
+        "moves": [
+          "Fake Out",
+          "Parting Shot",
+          "Flare Blitz",
+          "Darkest Lariat"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Life Orb",
+        "nature": "Adamant",
+        "moves": [
+          "Grassy Glide",
+          "Fake Out",
+          "Wood Hammer",
+          "High Horsepower"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#93rd - Vi_23 at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/glimmora-mega-salamence-mega-by-vi-23-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "glimmora-mega-salamence-mega-by-vi-23-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "item": "Glimmoranite",
+        "nature": "Timid",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "sp": {
+          "hp": 1,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 1,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "item": "Salamencite",
+        "nature": "Timid",
+        "moves": [
+          "Dragon Pulse",
+          "Hyper Voice",
+          "Tailwind",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "item": "Focus Sash",
+        "nature": "Timid",
+        "moves": [
+          "Blizzard",
+          "Moonblast",
+          "Aurora Veil",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Volcarona",
+        "ability": "Flame Body",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Overheat",
+          "Struggle Bug",
+          "Rage Powder",
+          "Tailwind"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 26,
+          "spa": 0,
+          "spd": 8,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "item": "Chople Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "item": "Assault Vest",
+        "nature": "Adamant",
+        "moves": [
+          "Wood Hammer",
+          "Grassy Glide",
+          "U-turn",
+          "Fake Out"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 15,
+          "def": 0,
+          "spa": 0,
+          "spd": 19,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#115th - Seriflor at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/mawile-mega-garchomp-mega-by-seriflor-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "mawile-mega-garchomp-mega-by-seriflor-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Mawile",
+        "ability": "Hyper Cutter",
+        "item": "Mawilite",
+        "nature": "Impish",
+        "moves": [
+          "Play Rough",
+          "Iron Head",
+          "Protect",
+          "Sucker Punch"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 27,
+          "def": 7,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Tyranitar",
+        "ability": "Sand Stream",
+        "item": "Chople Berry",
+        "nature": "Adamant",
+        "moves": [
+          "Rock Slide",
+          "Protect",
+          "High Horsepower",
+          "Knock Off"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "item": "Garchompite",
+        "nature": "Modest",
+        "moves": [
+          "Draco Meteor",
+          "Earth Power",
+          "Power Gem",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "White Herb",
+        "nature": "Adamant",
+        "moves": [
+          "Close Combat",
+          "Gunk Shot",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sinistcha",
+        "ability": "Hospitality",
+        "item": "Coba Berry",
+        "nature": "Bold",
+        "moves": [
+          "Rage Powder",
+          "Matcha Gotcha",
+          "Trick Room",
+          "Scald"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 2,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Rotom Heat",
+        "ability": "Levitate",
+        "item": "Passho Berry",
+        "nature": "Bold",
+        "moves": [
+          "Volt Switch",
+          "Overheat",
+          "Will-O-Wisp",
+          "Electroweb"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 0,
+          "spd": 0,
+          "spe": 2
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#122nd - babylady at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/salamence-mega-incineroar-by-babylady-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "salamence-mega-incineroar-by-babylady-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Incineroar",
+        "ability": "Intimidate",
+        "item": "Assault Vest",
+        "nature": "Brave",
+        "moves": [
+          "Fake Out",
+          "Close Combat",
+          "Darkest Lariat",
+          "Flare Blitz"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "item": "Salamencite",
+        "nature": "Adamant",
+        "moves": [
+          "Dragon Dance",
+          "Double-Edge",
+          "Roost",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 2
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "item": "Sitrus Berry",
+        "nature": "Bold",
+        "moves": [
+          "Trick Room",
+          "Helping Hand",
+          "Psychic",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 21,
+          "spa": 0,
+          "spd": 14,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Snorlax",
+        "ability": "Thick Fat",
+        "item": "Choice Band",
+        "nature": "Brave",
+        "moves": [
+          "Superpower",
+          "High Horsepower",
+          "Self-Destruct",
+          "Double-Edge"
+        ],
+        "sp": {
+          "hp": 26,
+          "atk": 32,
+          "def": 8,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sinistcha",
+        "ability": "Hospitality",
+        "item": "Occa Berry",
+        "nature": "Bold",
+        "moves": [
+          "Trick Room",
+          "Rage Powder",
+          "Matcha Gotcha",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 32,
+          "spa": 2,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "item": "Fairy Feather",
+        "nature": "Modest",
+        "moves": [
+          "Hyper Voice",
+          "Hyper Beam",
+          "Yawn",
+          "Detect"
+        ],
+        "sp": {
+          "hp": 9,
+          "atk": 0,
+          "def": 22,
+          "spa": 20,
+          "spd": 0,
+          "spe": 15
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#125th - Dansan at r/VGC Regulation M-D Kickoff Cup | MetaVGC",
+    "source_url": "https://metavgc.com/teams/sceptile-mega-tyranitar-mega-by-dansan-at-r-vgc-regulation-m-d-kickoff-cup",
+    "slug": "sceptile-mega-tyranitar-mega-by-dansan-at-r-vgc-regulation-m-d-kickoff-cup",
+    "mons": [
+      {
+        "species": "Sceptile",
+        "ability": "Overgrow",
+        "item": "Sceptilite",
+        "nature": "Timid",
+        "moves": [
+          "Protect",
+          "Leaf Storm",
+          "Earth Power",
+          "Dragon Pulse"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Rotom Heat",
+        "ability": "Levitate",
+        "item": "Choice Scarf",
+        "nature": "Timid",
+        "moves": [
+          "Volt Switch",
+          "Discharge",
+          "Overheat",
+          "Trick"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "Psychic Seed",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Rock Slide",
+          "Close Combat",
+          "Dire Claw"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Indeedee",
+        "ability": "Psychic Surge",
+        "item": "Choice Specs",
+        "nature": "Timid",
+        "moves": [
+          "Expanding Force",
+          "Shadow Ball",
+          "Dazzling Gleam",
+          "Hyper Voice"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Excadrill",
+        "ability": "Sand Rush",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "High Horsepower",
+          "Iron Head",
+          "Rock Slide"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Tyranitar",
+        "ability": "Sand Stream",
+        "item": "Tyranitarite",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Dragon Dance",
+          "Knock Off",
+          "Rock Slide"
+        ],
+        "sp": {
+          "hp": 16,
+          "atk": 18,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#4-1-0 - Testing444 at ApexVGC REG MD TOUR-1 (Prize-Shiny",
+    "source_url": "https://metavgc.com/teams/charizard-mega-y-swampert-mega-by-testing444-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "slug": "charizard-mega-y-swampert-mega-by-testing444-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "mons": [
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Sitrus Berry",
+        "nature": "Modest",
+        "moves": [
+          "Weather Ball",
+          "Hurricane",
+          "Tailwind",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 1,
+          "spa": 5,
+          "spd": 18,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Venusaur",
+        "ability": "Chlorophyll",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Sludge Bomb",
+          "Earth Power",
+          "Sleep Powder",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Assault Vest",
+        "nature": "Bold",
+        "moves": [
+          "Dragon Pulse",
+          "Electro Shot",
+          "Snarl",
+          "Flash Cannon"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 1,
+          "spa": 5,
+          "spd": 29,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "item": "Charizardite Y",
+        "nature": "Modest",
+        "moves": [
+          "Heat Wave",
+          "Weather Ball",
+          "Solar Beam",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 15,
+          "atk": 0,
+          "def": 18,
+          "spa": 1,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Swampert",
+        "ability": "Torrent",
+        "item": "Swampertite",
+        "nature": "Adamant",
+        "moves": [
+          "Wave Crash",
+          "High Horsepower",
+          "Ice Punch",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 32,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Grimmsnarl",
+        "ability": "Prankster",
+        "item": "Light Clay",
+        "nature": "Relaxed",
+        "moves": [
+          "Spirit Break",
+          "Parting Shot",
+          "Reflect",
+          "Light Screen"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 19,
+          "spa": 0,
+          "spd": 15,
+          "spe": 0
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#3-3-0 - NIRVANA at ApexVGC REG MD TOUR-1 (Prize-Shiny Tatsugiri) |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-x-blastoise-by-nirvana-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "slug": "raichu-mega-x-blastoise-by-nirvana-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "mons": [
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite X",
+        "nature": "Timid",
+        "moves": [
+          "Rising Voltage",
+          "Volt Switch",
+          "Fake Out",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Blastoise",
+        "ability": "Rain Dish",
+        "item": "White Herb",
+        "nature": "Bold",
+        "moves": [
+          "Ice Beam",
+          "Water Spout",
+          "Protect",
+          "Shell Smash"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 10,
+          "spa": 0,
+          "spd": 24,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sinistcha",
+        "ability": "Hospitality",
+        "item": "Sitrus Berry",
+        "nature": "Calm",
+        "moves": [
+          "Matcha Gotcha",
+          "Life Dew",
+          "Rage Powder",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 32,
+          "atk": 0,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Archaludon",
+        "ability": "Stamina",
+        "item": "Leftovers",
+        "nature": "Modest",
+        "moves": [
+          "Electro Shot",
+          "Flash Cannon",
+          "Protect",
+          "Dragon Pulse"
+        ],
+        "sp": {
+          "hp": 27,
+          "atk": 0,
+          "def": 5,
+          "spa": 5,
+          "spd": 10,
+          "spe": 19
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "item": "Electric Seed",
+        "nature": "Adamant",
+        "moves": [
+          "Dire Claw",
+          "Swords Dance",
+          "Close Combat",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Pelipper",
+        "ability": "Drizzle",
+        "item": "Focus Sash",
+        "nature": "Modest",
+        "moves": [
+          "Weather Ball",
+          "Tailwind",
+          "Hurricane",
+          "Wide Guard"
+        ],
+        "sp": {
+          "hp": 31,
+          "atk": 0,
+          "def": 1,
+          "spa": 5,
+          "spd": 18,
+          "spe": 11
+        }
+      }
+    ],
+    "regulation": "md"
+  },
+  {
+    "name": "#0-2-0 - Ecinj at ApexVGC REG MD TOUR-1 (Prize-Shiny Tatsugiri) |",
+    "source_url": "https://metavgc.com/teams/raichu-mega-x-rotom-frost-by-ecinj-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "slug": "raichu-mega-x-rotom-frost-by-ecinj-at-apexvgc-reg-md-tour-1-prize-shiny-tastugiri",
+    "mons": [
+      {
+        "species": "Rotom Frost",
+        "ability": "Levitate",
+        "item": "Choice Scarf",
+        "nature": "Modest",
+        "moves": [
+          "Blizzard",
+          "Electroweb",
+          "Thunderbolt",
+          "Volt Switch"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Pawmot",
+        "ability": "Iron Fist",
+        "item": "Focus Sash",
+        "nature": "Jolly",
+        "moves": [
+          "Double Shock",
+          "Ice Punch",
+          "Fake Out",
+          "Revival Blessing"
+        ],
+        "sp": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Jolteon",
+        "ability": "Volt Absorb",
+        "item": "Life Orb",
+        "nature": "Modest",
+        "moves": [
+          "Thunderbolt",
+          "Volt Switch",
+          "Thunder",
+          "Rising Voltage"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Bellibolt",
+        "ability": "Electromorphosis",
+        "item": "Electric Seed",
+        "nature": "Relaxed",
+        "moves": [
+          "Parabolic Charge",
+          "Muddy Water",
+          "Soak",
+          "Sucker Punch"
+        ],
+        "sp": {
+          "hp": 6,
+          "atk": 0,
+          "def": 1,
+          "spa": 32,
+          "spd": 27,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "item": "Raichunite X",
+        "nature": "Jolly",
+        "moves": [
+          "Protect",
+          "Volt Tackle",
+          "Play Rough",
+          "Iron Tail"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Toxtricity Low Key",
+        "ability": "Punk Rock",
+        "item": "Air Balloon",
+        "nature": "Timid",
+        "moves": [
+          "Overdrive",
+          "Boomburst",
+          "Sludge Bomb",
+          "Protect"
+        ],
+        "sp": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "regulation": "md"
+  }
+]
