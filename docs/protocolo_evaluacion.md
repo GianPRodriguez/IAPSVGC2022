@@ -2308,7 +2308,8 @@ ante arquetipos gracias a entrenar con el BC.
 
 Pedido del usuario tras el anexo 2 de §5.40: preparar el pre-registro de la regla de plan de tailwind. Solo PPO. Mismo
 objetivo que §4.42: mejorar el BC como compañero de entrenamiento y validar que PPO juega mejor ante arquetipos gracias
-a entrenar con él. **Solo se prepara; se encola cuando el usuario lo pida.**
+a entrenar con él. **Encolada el 05-12-2026 a las 20:59 por decisión del usuario** (worktree congelado `bc28` en
+`d80b1ff`, con vigía de caché); espera a que termine BC10.
 
 **Por qué** (anexo 2 de §5.40 y §5.29):
 - **El BC casi no ejecuta su tailwind.**
@@ -4641,4 +4642,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-05 | Pre-registro de §4.39 (BC7, decisión del usuario, solo PPO). Parte P: vista previa `pv7` contra greedy_joint, nivel 3, nivel 4 y expectimax en partes iguales, con piloto BC5 s0; BC5 con `pv7` frente a BC5 con la v2.1b, reglas N2a + N2b. Parte O: brazos BC6T (solo turnos) y BC6P (solo bloque del plan) frente a BC5, reglas «resta», «mejora» y «produce la espera con Protect» (B3). |
 | 2026-12-05 | §4.39 implementado y encolado (`human_bc_bc7_queue.sh`, salida `bc7`): `PREVIEW_FOE_PILOT` admite lista (un rival por trabajador, en rotación; con 28 trabajadores, 7 por rival) y el nivel 3 como rival del preview; `bc7_report.py`. Detalles operativos sin cambiar criterios: BC5 se reutiliza por enlace (partidas de §5.35 y logs de §5.38, mismos comandos); el descriptivo contra el nivel 4 usa las partidas `desc` (nivel 4 + `k_tr_arq`) y analiza solo el nivel 4. Limpieza previa del servidor (OK del usuario): 112 procesos `node` huérfanos de hace ~12 días (~20 GB de RAM). |
 | 2026-12-05 | BC7: modo opcional `TRAIN_PAR=2` en la cola (decisión del usuario, para ahorrar tiempo si la CPU lo permite). BC6T y BC6P de la misma semilla se entrenan a la vez, con puertos base 8000 y 8200, y la limpieza de servidores se hace después de cada par. Si un entrenamiento ya está corriendo, la cola lo espera en vez de repetirlo. No cambia la receta ni los criterios (mismos pasos, semillas y fases). Se activa solo si un entrenamiento solo deja más del ~40 % de la CPU libre. |
-| 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10, no encolada), informe `bc11_report.py`. |
+| 2026-12-05 | Pre-registro de §4.43 (BC11, regla de plan de tailwind, solo PPO): modo `HUMAN_BC_PLAN=trtw` (Trick Room o Tailwind si es el plan del equipo), compañero `k_tw_arq` → BC6TW frente a BC6T y C5 en 6 corridas; R-W1 tailwind con Holm sobre N2a y N2tw (rival nuevo `htw_arq`), R-W2 sin retroceso, R-W3 C5 → BC6TW; cola `human_bc_bc11_queue.sh` (espera a BC10), informe `bc11_report.py`. Encolada el mismo día a las 20:59 (worktree `bc28`, decisión del usuario). |

@@ -419,7 +419,7 @@ niveles completo.
   - R-W2: sin retroceso en N2a de 3 clases y en N2b;
   - R-W3: C5 → BC6TW.
   - Comprobación de la regla: tailwind rival activado ≥ 60 % contra `htw_arq`. El mecanismo se mide con `plan_phase`.
-- Cola `human_bc_bc11_queue.sh` (espera a BC10; salida `~/iapsvgc_runs/bc11`, marca `BC11_DONE`; no encolada),
+- Cola `human_bc_bc11_queue.sh` (espera a BC10; salida `~/iapsvgc_runs/bc11`, marca `BC11_DONE`; encolada el 05-12-2026, 20:59),
   informe `bc11_report.py`, pruebas `test_bc11.py` y `test_human_bc_hybrid.py`.
 
 ## Historial
