@@ -463,10 +463,12 @@ def _make_ppo_eval_env(*, start_ps: bool, port: Optional[int]) -> VGCEnv:
 
 def _foe_pool_meta() -> dict:
     """Opciones del pool de rivales (showdown/rl/foe_pool.py) para el registro de la corrida."""
-    from showdown.rl.foe_pool import holdout_val, synth_prob, train_subset, training_split
+    from showdown.rl.foe_pool import (holdout_val, synth_prob, tr_curriculum_foes, tr_curriculum_prob, train_subset,
+                                      training_split)
     import os as _os
     return {'split': training_split(), 'holdout_val': holdout_val(), 'subset': train_subset(),
-            'synth_prob': synth_prob(), 'synth_file': _os.environ.get('RL_FOE_SYNTH_FILE', '')}
+            'synth_prob': synth_prob(), 'synth_file': _os.environ.get('RL_FOE_SYNTH_FILE', ''),
+            'tr_curriculum': tr_curriculum_prob(), 'tr_curriculum_foes': list(tr_curriculum_foes())}
 
 
 def _restore_best(validator, ckpt_dir: Path, resume: str) -> Optional[dict]:

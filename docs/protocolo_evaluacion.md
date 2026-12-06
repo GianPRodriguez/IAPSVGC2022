@@ -2205,6 +2205,90 @@ Decisión del usuario tras §5.40: opción A (más semillas). Solo PPO.
 - Un N2a de 120 partidas no es el mismo tamaño que en el tablero (60). Es un desvío declarado, solo para esta réplica.
 - Equipo del agente fijo (`ddqn_team.txt`).
 
+### 4.42 BC10, opción D: currículo de trick room, fijado el 05-12-2026 antes de medir
+
+Decisión del usuario tras el anexo de §5.40: preparar la opción D con un currículo de trick room. Solo PPO.
+
+**Por qué** (anexo de §5.40 y criterio del usuario):
+- Contra `htr_arq`, ningún brazo hace Fake Out al que pone el TR en el turno 1 (0 %, con Raichu o Rillaboom de
+  entrada en el 50 % de las partidas).
+- Bajo TR casi no se usa prioridad (0–2 %), y ~40 % de los ataques van al que lo pone, que suele tener poco poder
+  ofensivo.
+- **Causa probable: poca exposición.**
+  - Solo 13 de los 200 equipos de entrenamiento son de clase trick room (6,5 %; en `eval` son 10 de 100).
+  - `k_tr_arq` sortea el equipo de forma uniforme, y el nivel 4 sube el TR solo al 13 %.
+  - En total, el agente juega contra TR bien ejecutado en ~3–5 % de los pasos.
+
+**Intervención (una sola).**
+- **BC6TR = receta BC6T + `RL_TR_CURRICULUM=0.4`.**
+  - Para los rivales que ejecutan el plan (`human_bc` = `k_tr_arq`, `greedy_joint_arq3`, `greedy_joint_arq4`), el
+    equipo rival se sortea entre los equipos trick room del grupo de entrenamiento con probabilidad 0,4. Si no, se usa
+    el sorteo de siempre.
+  - Solo en `train` / `fit`: la evaluación no cambia.
+  - Con la variable apagada no se consume ningún número aleatorio del sorteo de siempre (generador propio).
+- **Exposición a TR:** pasa de ~3–5 % a ~18–20 % de los pasos (25 % `k_tr_arq` + 20 % nivel 3 + 25 % nivel 4, cada
+  uno al 40 %).
+- **No se cambia:** recompensa, observación, fases, pasos (+1M) ni vista previa (v2.1b).
+- **p = 0,4 se fija de antemano, sin ajuste.** Debe ser lo bastante alto para multiplicar la exposición por ~4–5, sin
+  que el TR sea mayoría en ningún rival. Una rampa (más TR al principio) se descartó, para no sumar otra variable.
+
+**Corridas.**
+- BC6TR con semillas de entrenamiento 0, 1, 2, 10, 11 y 12 (arranque `ppo_M_s{k mod 10}`), de uno en uno.
+- Se compara con **BC6T de las mismas semillas** (s0–s2 de §5.39, s10–s12 de BC9).
+- Los 12 checkpoints se evalúan de nuevo en esta corrida, con partidas nuevas (semilla de partida
+  5000 + 1000·índice, sin solaparse con corridas anteriores):
+  - N2a: H 2.3 y `htr_arq`, 3 clases × 120 partidas, con log;
+  - N2b: 200 partidas;
+  - N2c: 20 series por clase.
+- La cola espera a que termine BC9 (de a un método en el servidor; necesita BC6T s10–s12).
+
+**Reglas (BC6T → BC6TR):**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-D1** | N2a **solo trick room** (H 2.3 + `htr_arq`, 6 corridas, 1 440 pares): McNemar unilateral p < 0,05 | Sí |
+| **R-D2** | Sin retroceso: N2a de las 3 clases con cota inferior 95 % > −1,5 pts **y** N2b con cota > −1,5 pts | Sí |
+| | **BC6TR mejora si se cumplen R-D1 y R-D2** | |
+| S1 | N2a de las 3 clases mejora (p < 0,05) | No (secundaria) |
+| S2 | N2c con cota > −1,5 | No (secundaria) |
+
+**Mecanismo** (descriptivo, contra `htr_arq` en trick room, `tr_phase`), con direcciones fijadas de antemano:
+- Fake Out en el turno 1 al que pone el TR (si puede) ↑;
+- prioridad durante el TR ↑;
+- % de ataques al que pone el TR durante el TR ↓;
+- daño a los demás durante el TR ↑;
+- Protect durante el TR ↓;
+- % de ataques al que lo pone en el último turno del TR ↑;
+- TR activado en el turno 1 ↓.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-D1 | R-D1: mejora en trick room | ~45 % |
+| H-D2 | R-D2: sin retroceso en las otras clases ni en N2b | ~65 % |
+| H-D3 | Fake Out en el turno 1 al que pone sube de 0 a > 10 % de las partidas en que puede | ~35 % (la vista previa no cambia, y Raichu de entrada prefiere Zap Cannon) |
+| H-D4 | S1: mejora en las 3 clases | ~25 % |
+
+**Siguiente paso fijado:**
+- Si BC6TR mejora, pasa a ser la receta candidata del baseline 5 para PPO en lugar de BC6T. El lado DDQN del tablero
+  lo decide el usuario.
+- Si R-D1 se cumple pero R-D2 no, se informa el intercambio y decide el usuario.
+- Si R-D1 no se cumple, el currículo de exposición no basta, y el usuario decide (por ejemplo, vista previa con líderes
+  de Fake Out contra TR, o una recompensa).
+
+**Orden y costo:**
+- Espera a BC9 → pruebas → humo (currículo al 100 %) → 6 entrenamientos (~5,6 h) → evaluación de 12 checkpoints
+  (~2 h) → informe `bc10_report.py`.
+- Cola `human_bc_bc10_queue.sh` (salida `~/iapsvgc_runs/bc10`, puertos 8740–8745, marca `BC10_DONE`).
+
+**Limitaciones:**
+- Solo 13 equipos TR de entrenamiento: puede memorizarlos. La evaluación usa los 10 de `eval`, que no se vieron.
+- La vista previa sigue siendo la v2.1b, así que los líderes no cambian.
+- El valor de p no se ajusta.
+- BC6T s0–s2 se entrenó en otro commit (misma receta; los cambios posteriores no tocan el entrenamiento con la variable
+  apagada).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |

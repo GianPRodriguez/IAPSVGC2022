@@ -177,3 +177,48 @@ def arq4_weights(pool) -> list:
         w[k.strip()] = float(v)
     return [float(w.get(_plan_class(m), 1.0)) for m in pool]
 
+
+# Opción D (protocolo §4.42): currículo de trick room. Con probabilidad ``RL_TR_CURRICULUM`` el equipo del rival se
+# sortea entre los equipos de clase trick_room del grupo de entrenamiento, solo para los rivales de
+# ``RL_TR_CURRICULUM_FOES`` (por defecto los que juegan el plan: human_bc y los greedy_joint de nivel 3 / 4).
+# Sin la variable no hace nada ni consume números aleatorios del sorteo de siempre (generador propio).
+TR_CURRICULUM_FOES_DEFAULT = ('human_bc', 'greedy_joint_arq3', 'greedy_joint_arq4')
+
+
+def tr_curriculum_prob() -> float:
+    try:
+        return max(0.0, min(1.0, float(os.environ.get('RL_TR_CURRICULUM', '0') or 0)))
+    except ValueError:
+        return 0.0
+
+
+def tr_curriculum_foes() -> tuple:
+    raw = os.environ.get('RL_TR_CURRICULUM_FOES', '').strip()
+    return tuple(x.strip() for x in raw.split(',') if x.strip()) if raw else TR_CURRICULUM_FOES_DEFAULT
+
+
+def maybe_tr_curriculum_foe(seed, split: str, opponent: str, foe, our=None):
+    """Equipo del rival bajo el currículo de TR (o ``foe`` sin cambios)."""
+    p = tr_curriculum_prob()
+    if p <= 0.0 or split not in TRAINING_SPLITS or opponent not in tr_curriculum_foes():
+        return foe
+    import numpy as np
+    from showdown.inference_sim.team_split import team_key
+    rng = np.random.default_rng(None if seed is None else int(seed) + 104729)
+    if float(rng.random()) >= p:
+        return foe
+    ours = team_key(our) if our is not None else None
+    tr = [m for k, m in _tr_teams(split) if k != ours]
+    return tr[int(rng.integers(0, len(tr)))] if tr else foe
+
+
+_TR_TEAMS: dict = {}
+
+
+def _tr_teams(split: str) -> list:
+    """[(clave, equipo)] de clase trick_room del grupo (memo por grupo y subconjunto)."""
+    from showdown.inference_sim.team_split import team_key
+    memo = (split, os.environ.get('RL_TRAIN_SUBSET', ''))
+    if memo not in _TR_TEAMS:
+        _TR_TEAMS[memo] = [(team_key(m), m) for m in base_pool(split) if _plan_class(m) == 'trick_room']
+    return _TR_TEAMS[memo]

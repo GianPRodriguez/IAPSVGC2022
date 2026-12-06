@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.35** (BC9 pre-registrado, §4.41) |
+| **Versión** | **0.36** (opción D pre-registrada, §4.42) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -391,10 +391,22 @@ niveles completo.
 - Cola `human_bc_bc9_queue.sh` (salida `~/iapsvgc_runs/bc9`, puertos 8730–8735, marca `BC9_DONE`), informe
   `bc9_report.py`, prueba `tests/test_bc9.py`.
 
+## 18. BC10, opción D: currículo de trick room (protocolo §4.42)
+
+- BC6TR = BC6T + `RL_TR_CURRICULUM=0.4`: el equipo rival es de clase trick room con probabilidad 0,4 para `human_bc`
+  y `greedy_joint` de nivel 3 / 4 (solo en entrenamiento). La exposición a TR pasa de ~3–5 % a ~18–20 % de los pasos.
+- 6 corridas (semillas 0, 1, 2, 10, 11, 12) frente a BC6T de las mismas semillas; los 12 checkpoints se evalúan de
+  nuevo (N2a con 120 partidas por celda, N2b, N2c).
+- Reglas: R-D1 (N2a trick room, p < 0,05) y R-D2 (sin retroceso en N2a de 3 clases y en N2b); mecanismo con
+  `tr_phase`.
+- Cola `human_bc_bc10_queue.sh` (espera a BC9; salida `~/iapsvgc_runs/bc10`, puertos 8740–8745, marca `BC10_DONE`),
+  informe `bc10_report.py`, pruebas `test_tr_curriculum.py` / `test_bc10.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.36** | 2026-12-05 | Opción D pre-registrada (protocolo §4.42): currículo de trick room (BC6TR) |
 | **0.35** | 2026-12-05 | BC9 pre-registrado (protocolo §4.41): corridas nuevas de C5 y BC6T, réplica independiente |
 | **0.34** | 2026-12-05 | Resultado de BC8 (protocolo §5.40): BC6T > C5 no se confirma (+2,2, p = 0,10); BC6T > BC5 se replica; `pv7` resta; series sin retroceso |
 | **0.33** | 2026-12-05 | BC8 pre-registrado y encolable (protocolo §4.40): análisis A1–A3, Q1–Q3 sin entrenar |

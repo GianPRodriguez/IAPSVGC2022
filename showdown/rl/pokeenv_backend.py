@@ -672,6 +672,13 @@ class PokeEnvBattleBackend(BattleBackend):
                 pick = pick_foe_team(rng_h, self._team_split or training_split(), opp_meta)
                 if pick is not opp_meta:
                     opp, opp_meta = _team_export(pick), pick
+            if self._opp_team_arg is None and self._opponent not in MIRROR_FOES:
+                # Opción D (§4.42): currículo de trick room (apagado sin RL_TR_CURRICULUM).
+                from showdown.rl.foe_pool import maybe_tr_curriculum_foe, training_split
+                cur = maybe_tr_curriculum_foe(seed, self._team_split or training_split(), self._opponent, opp_meta,
+                                              our_meta)
+                if cur is not opp_meta:
+                    opp, opp_meta = _team_export(cur), cur
             if self._series_on:
                 self._series_teams = (our, our_meta, opp, opp_meta)
         self._cached_opp_export = opp
