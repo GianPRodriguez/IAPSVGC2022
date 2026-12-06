@@ -427,10 +427,10 @@ def _pool_teams() -> List[TeamMeta]:
     from showdown.inference_sim.team_split import team_key, team_pool
     if team_pool() != 'v2':
         return load_scraped_teams()
-    from showdown.inference_sim.pool_v2 import MD_JSON
+    from showdown.inference_sim.pool_v2 import MC_EXTRA_JSON, MD_JSON
     regs = _pool_v2_regs()
     out, seen = [], set()
-    for t in load_scraped_teams() + load_scraped_teams(MD_JSON):
+    for t in load_scraped_teams() + load_scraped_teams(MD_JSON) + load_scraped_teams(MC_EXTRA_JSON):
         k = team_key(t)
         if k in regs and k not in seen:
             seen.add(k)

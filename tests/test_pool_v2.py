@@ -23,10 +23,21 @@ def test_select_caps_groups_and_prefers_new(monkeypatch):
            for i in range(10)]
     cls = lambda t: 'trick_room' if t.mons[0].species == 'Farigiraf' else 'tailwind'  # noqa: E731
     pool, reg, rep = PV.select(mc, md, {}, cls)
-    assert rep['mc_kept'] == 6 and len(pool) == 12 and rep['md_elegidos'] == 6
+    assert rep['mc_v1_quedan'] == 6 and len(pool) == 12 and rep['md_elegidos'] == 6
     from showdown.inference_sim.team_split import team_key
     assert all(reg[team_key(t)] == 'md' for t in pool[6:])
     assert not any(t.mons[0].species == 'Rillaboom' and reg[team_key(t)] == 'md' for t in pool)
+
+
+def test_select_extra_mc(monkeypatch):
+    monkeypatch.setattr(PV, 'N_TOTAL', 8)
+    mc = [_team(i, BASE) for i in range(5)]  # grupo v1 de 5 -> tope 3
+    mc += [_team(10 + i, BASE[:5] + [f'X{i}']) for i in range(3)]
+    md = [_team(0, ['Heatran', 'Latias', 'A', 'B', 'C', 'D'], 'md')]
+    lv = [_team(i, ['Torkoal', 'Hatterene', 'E', 'F', 'G', f'Z{i}'], 'lv') for i in range(4)]
+    pool, reg, rep = PV.select(mc, md, {}, lambda t: 'tailwind', lv)
+    assert rep['mc_v1_reemplazados'] == 1 and rep['md_elegidos'] == 1 and rep['lv_elegidos'] == 2
+    assert len(pool) == 8 and rep['origen'][md[0].source_url] == 'md'
 
 
 def test_regulation_foe(monkeypatch):
