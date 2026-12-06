@@ -2427,6 +2427,100 @@ antemano para BC6TW frente a BC6T:
 - La vista previa sigue siendo la v2.1b: si Staraptor no sale, el agente no puede responder con su propio Tailwind.
 - BC6T s0–s2 y C5 s0–s2 se entrenaron en otros commits (misma receta; con `HUMAN_BC_PLAN=tr` nada cambia).
 
+### 4.44 BC12: vista previa ante trick room y apoyo al TR en el BC, fijado el 06-12-2026 antes de medir
+
+Decisión del usuario tras el anexo de §5.42: preparar el pre-registro de las dos propuestas implementadas y encolarlo
+detrás de BC11. Solo PPO. Mismo objetivo: mejorar el BC como compañero y que PPO juegue mejor ante arquetipos
+(aquí, trick room).
+
+**Por qué** (anexo de §5.42):
+- Contra `htr_arq` en TR, la victoria es de 53–57 % cuando el rival tiene un bloqueador de prioridad (70 % de las
+  partidas): el TR es casi inevitable, y la vista previa (v2.1b, igual en todos los brazos) trae a los rápidos
+  (Arcanine-H 86–89 %, Staraptor ~80 %).
+- Los equipos TR humanos protegen al que pone el TR (11 de 13 llevan Fake Out), y la regla del BC deja ese hueco al azar
+  del BC.
+- No se aumentan los equipos TR: según el usuario, el meta actual tiene poca variedad.
+
+**Base: BC6TR** (§5.42, R-D3 ✅), las 6 corridas de BC10 (semillas 0, 1, 2, 10, 11, 12). Las dos partes cambian una
+sola cosa cada una respecto de BC6TR.
+
+**Parte T: vista previa ante TR** (`PREVIEW_TR_CURRICULUM`).
+- Dos vistas previas reentrenadas desde v2.1b, **iguales salvo el currículo**:
+  - `pvC` (p = 0) y `pvTR` (p = 0,5: la mitad de los rivales de la vista previa son equipos TR del grupo `fit`);
+  - piloto de combate BC6TR s0, rivales `greedy_joint`, nivel 3, nivel 4 y expectimax en rotación (como `pv7`; los
+    niveles 3 / 4 ejecutan el plan TR), 100 actualizaciones, semilla 0;
+  - se usa **`final.pt`** de cada una: el `best.pt` se elige en contextos sorteados con el mismo currículo, lo que sería
+    desigual entre `pvC` y `pvTR`.
+- Se evalúan los 6 checkpoints BC6TR con v2.1b (`BC6TR`), con `pvC` (`BC6TRpvC`) y con `pvTR` (`BC6TRpvTR`).
+
+**Parte S: apoyo al TR en el BC** (`HUMAN_BC_TR_SUPPORT`).
+- **BC6TRS = receta BC6TR** (currículo de TR 0,6 contra el BC) **con el compañero `k_tr_arq` con
+  `HUMAN_BC_TR_SUPPORT=1`**. Mientras el BC pone el TR, su compañero hace Fake Out (primer turno) al rival más ofensivo
+  que no sea Fantasma, o Follow Me / Rage Powder.
+- Se mantiene el currículo de TR porque el apoyo solo actúa en partidas TR: sin él, el agente lo vería en ~1,6 % de
+  los pasos.
+- 6 entrenamientos (semillas 0, 1, 2, 10, 11, 12, arranque `ppo_M_s{k mod 10}`), vista previa v2.1b.
+- **El rival de evaluación no cambia** (`htr_arq` sin apoyo, H 2.3): el apoyo es solo del compañero de entrenamiento.
+
+**Evaluación.**
+- 30 combinaciones: BC6TR con v2.1b / `pvC` / `pvTR`, BC6TRS y C5, por 6 corridas.
+- Todas con las mismas partidas (semilla 17000 + 1000·índice, sin solaparse con corridas anteriores), así que los pares
+  se arman entre brazos de esta corrida.
+- N2a: H 2.3 y `htr_arq`, 3 clases × 120 partidas, con log; N2b: 200 partidas; N2c: 20 series por clase.
+
+**Reglas:**
+
+| Id | Parte | Regla | Decide |
+|---|---|---|---|
+| **R-T1** | T | BC6TR → BC6TRpvTR, N2a **trick room** (1 440 pares): McNemar unilateral p < 0,05 | Sí |
+| **R-T2** | T | Sin retroceso: N2a de las 3 clases y N2b con cota inferior 95 % > −1,5 pts | Sí |
+| | | **La vista previa ante TR mejora si R-T1 y R-T2** | |
+| R-T3 | T | Atribución: BC6TRpvC → BC6TRpvTR en trick room, p < 0,05 (¿la mejora es por el currículo o por reentrenar?) | Interpretación |
+| **R-S1** | S | BC6TR → BC6TRS, N2a **trick room**: McNemar unilateral p < 0,05 | Sí |
+| **R-S2** | S | Sin retroceso: N2a de las 3 clases y N2b con cota > −1,5 pts | Sí |
+| | | **El apoyo al TR mejora si R-S1 y R-S2** | |
+| **R-S3** | S | Pregunta del baseline 5 (C5 → BC6TRS): N2a de las 3 clases p < 0,05 **y** N2b cota > −1,5 | Sí |
+| S1 / S2 | T y S | N2a de las 3 clases mejora (p < 0,05); N2c con cota > −1,5 | No (secundarias) |
+
+Las dos partes responden preguntas distintas y se deciden por separado, cada una con α = 0,05.
+
+**Mecanismo** (descriptivo, `tr_phase` v2 contra `htr_arq` en trick room), con direcciones fijadas de antemano:
+- parte T: más lentos traídos (Primarina, Gholdengo, Rillaboom) ↑, menos rápidos (Arcanine-H, Staraptor, Raichu) ↓,
+  victoria con bloqueo ↑;
+- parte S: victoria sin bloqueo ↑ (el TR protegido es más difícil de cortar), victoria con bloqueo ↑, % de turnos
+  gastados durante el TR (Protect o cambio) ↑.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-T1 | R-T1: la vista previa ante TR mejora trick room | ~40 % (`pv6` / `pv7` no mejoraron; aquí el objetivo es más acotado) |
+| H-T2 | R-T2: sin retroceso con `pvTR` | ~55 % (`pv6` se sobreajustó al nivel 4) |
+| H-T3 | `pvTR` trae más lentos que v2.1b (+10 pts o más) | ~60 % |
+| H-S1 | R-S1: el apoyo al TR mejora trick room | ~30 % (el currículo solo ya subió +1,7, n. s.) |
+| H-S2 | R-S2: sin retroceso con BC6TRS | ~65 % |
+| H-S3 | R-S3: BC6TRS > C5 | ~45 % (BC6TR > C5 ya se cumplió en §5.42) |
+
+**Siguiente paso fijado:**
+- Si una parte mejora, pasa a la receta. Si mejoran las dos, se propone combinarlas (BC6TRS con `pvTR`) y medirlo.
+  Decide el usuario.
+- Si R-T1 se cumple pero R-T3 no, la mejora viene de reentrenar la vista previa con el piloto BC6TR, no del
+  currículo. Se informa así.
+- Si ninguna mejora, el hueco con bloqueo queda en el juego durante el TR. Decide el usuario.
+
+**Orden y costo:**
+- Espera a BC11 → rehace el informe de BC11 con el código corregido (`90ca7b6`) → pruebas → humo (vista previa,
+  entrenamiento corto, 24 partidas con decisiones de apoyo > 0) → 2 vistas previas (~1,8 h) → 6 entrenamientos
+  (~6,4 h) → 30 evaluaciones (~4,7 h) → informe `bc12_report.py`.
+- Unas 13 h en total.
+- Cola `human_bc_bc12_queue.sh` (salida `~/iapsvgc_runs/bc12`, puertos 8750–8755, marca `BC12_DONE`).
+
+**Limitaciones:**
+- La vista previa se entrena contra heurísticos (el BC no se puede usar como rival de la vista previa). Los niveles
+  3 / 4 ejecutan el plan TR, pero no como un humano.
+- Las vistas previas usan una sola semilla de entrenamiento: la varianza entre corridas de la vista previa no se mide.
+- Solo 13 equipos TR de entrenamiento (no hay más en el meta, según el usuario).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -4810,3 +4904,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Resultados de BC9 (§5.41): BC6T > C5 en la réplica independiente queda en p = 0,0514, no se confirma; efecto estable de ~+2 pts. Resultados de BC10 (§5.42): R-D1 ❌ (TR +1,7, p = 0,137), R-D2 ✅, **R-D3 ✅ (C5 → BC6TR +2,2, p = 0,005; N2b +2,8)**; Fake Out al que pone sigue en 0 %. Informe rehecho tras corregir el desborde binomial (`90ca7b6`). |
 | 2026-12-06 | Nota a §5.42: el 0 % de Fake Out al que pone el TR se explica en buena parte por los bloqueadores de prioridad (Farigiraf con Armor Tail, Indeedee con Psychic Surge; 7 de 10 equipos TR de `eval`), que la observación ya marca; `tr_phase` no los descontaba. |
 | 2026-12-06 | Anexo a §5.42: `tr_phase` v2 (bloqueos de prioridad). Con bloqueo (70 %) el TR es casi inevitable (victoria 53–57 %); sin bloqueo BC6TR gana 72 % (Fake Out al compañero 83 %); la vista previa trae rápidos contra TR. Implementadas y apagadas: `PREVIEW_TR_CURRICULUM` (vista previa) y `HUMAN_BC_TR_SUPPORT` (apoyo al TR en el BC); descartada la variedad de equipos TR (meta con poca variedad, usuario). |
+| 2026-12-06 | Pre-registro de §4.44 (BC12, solo PPO, base BC6TR): parte T, vista previa ante TR (`pvTR` con `PREVIEW_TR_CURRICULUM=0,5` frente a v2.1b; control `pvC`), R-T1 / R-T2 / R-T3; parte S, apoyo al TR en el BC (BC6TRS), R-S1 / R-S2 / R-S3 frente a C5; cola `human_bc_bc12_queue.sh` detrás de BC11 (rehace su informe), informe `bc12_report.py`. |

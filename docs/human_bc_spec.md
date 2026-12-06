@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.39** (regla de apoyo al TR `HUMAN_BC_TR_SUPPORT`, anexo de §5.42) |
+| **Versión** | **0.40** (BC12 pre-registrado, §4.44) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -430,10 +430,20 @@ niveles completo.
 - Motivo: 11 de 13 equipos TR de entrenamiento llevan Fake Out para proteger al que pone el TR, y la regla actual
   deja ese hueco al BC. Sin medir aún.
 
+## 21. BC12: vista previa ante TR y apoyo al TR (protocolo §4.44)
+
+- Base BC6TR (6 corridas de BC10).
+- Parte T: vistas previas `pvC` / `pvTR` (`PREVIEW_TR_CURRICULUM` 0 / 0,5) desde v2.1b con el piloto BC6TR s0.
+  Reglas: R-T1 (trick room), R-T2 (sin retroceso), R-T3 (atribución).
+- Parte S: BC6TRS = BC6TR con el compañero `k_tr_arq` + `HUMAN_BC_TR_SUPPORT=1`. Reglas: R-S1, R-S2 y R-S3 (frente a C5).
+- Cola `human_bc_bc12_queue.sh` (espera a BC11; salida `~/iapsvgc_runs/bc12`, marca `BC12_DONE`), informe
+  `bc12_report.py`, prueba `test_bc12.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.40** | 2026-12-06 | BC12 pre-registrado (protocolo §4.44): vista previa ante TR y apoyo al TR |
 | **0.39** | 2026-12-06 | Regla de apoyo al TR `HUMAN_BC_TR_SUPPORT` (apagada; anexo de protocolo §5.42) |
 | **0.38** | 2026-12-06 | Resultados: BC9 (protocolo §5.41) BC6T > C5 en la réplica, p = 0,0514, no se confirma; BC10 (§5.42) currículo de TR no mejora a BC6T (R-D1 ❌), pero BC6TR > C5 (R-D3 ✅, +2,2, p = 0,005) |
 | **0.37** | 2026-12-05 | Regla de plan de tailwind pre-registrada (protocolo §4.43): modo `trtw`, BC6TW, rival `htw_arq` |
