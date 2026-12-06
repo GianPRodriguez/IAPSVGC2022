@@ -100,7 +100,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         foes=FOES, sample: bool = False, temperature: float = 1.0,
         family: str = '', series: bool = False, preview_series: bool = False,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
-        foe_class: str = '', paired: bool = False, obs_check: bool = False, foe_weather: str = '',
+        foe_class: str = '', paired: bool = False, obs_check: bool = False, foe_weather: str = '', foe_regulation: str = '',
         save_replays: str = '') -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_team_file
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
@@ -169,6 +169,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                              key=team_key)
         if foe_weather:  # §4.45: solo los equipos cuyo clima (habilidad efectiva, Mega incluida) es ese
             class_teams = [tm for tm in class_teams if foe_weather in team_weathers(tm)]
+        if foe_regulation:  # pool v2: solo equipos de esa regulación (mc / md)
+            from showdown.inference_sim.team_factory import team_regulation
+            class_teams = [tm for tm in class_teams if team_regulation(tm) == foe_regulation]
         if not class_teams:
             raise ValueError(f'--foe-class {foe_class!r}: sin equipos de esa clase en {rl_team_split()}')
         print(f'[diag] rival con equipos de clase {foe_class}: {len(class_teams)}', flush=True)
@@ -346,7 +349,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         'mascara_protect': bool(getattr(agent.cfg, 'mask_protect_streak', False))}
                        if series else None),
             'total': dict(total),
-            'clase_rival': foe_class or None, 'clima_rival': foe_weather or None,
+            'clase_rival': foe_class or None, 'clima_rival': foe_weather or None, 'regulacion_rival': foe_regulation or None,
             'preview_excluye': os.environ.get('PREVIEW_EXCLUDE', '') or None, 'semillas_pareadas': bool(paired),
             'rival_decisiones': foe_guard,
             **({'aux': probe.summary()} if probe is not None else {}),
@@ -414,6 +417,8 @@ def main(argv=None) -> int:
                     help='con --foe-class clima: solo equipos de ese clima (§4.45)')
     ap.add_argument('--paired', action='store_true', help='misma semilla por partida para todos los rivales')
     ap.add_argument('--obs-check', action='store_true', help='§4.36 D6: obs frente al estado crudo de poke-env')
+    ap.add_argument('--foe-regulation', default='', choices=('', 'mc', 'md'),
+                    help='pool v2: con --foe-class, solo equipos rivales de esa regulación')
     ap.add_argument('--save-replays', default='', help='§4.38: jsonl con el log de Showdown de cada partida')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
@@ -421,7 +426,7 @@ def main(argv=None) -> int:
               agent_kind=args.agent, context=args.context, sample=args.sample, temperature=args.temperature,
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
-              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, foe_weather=args.foe_weather, paired=bool(args.paired),
+              mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, foe_weather=args.foe_weather, foe_regulation=args.foe_regulation, paired=bool(args.paired),
               obs_check=bool(args.obs_check), save_replays=args.save_replays)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
