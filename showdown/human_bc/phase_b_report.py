@@ -50,7 +50,7 @@ def binom_upper_p(k: int, n: int) -> float:
     """P(X ≥ k) con X ~ Bin(n, 1/2): McNemar exacto unilateral."""
     if n <= 0:
         return 1.0
-    return min(1.0, sum(math.comb(n, i) for i in range(k, n + 1)) / 2.0 ** n)
+    return min(1.0, sum(math.comb(n, i) for i in range(k, n + 1)) / (1 << n))  # entero exacto: 2.0 ** n desborda con n > 1023
 
 
 def mcnemar_less(pairs: List[Tuple[int, int]]) -> Dict[str, float]:
