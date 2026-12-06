@@ -657,6 +657,75 @@ PAIR_DIM = 3 * N_POOL * N_POOL
 OBS_DIM = 2 * N_POOL * MON_DIM + PAIR_DIM
 
 
+# --------------------------------------------------------------------------- #
+# Compatibilidad de vocabulario: modelos entrenados con el vocabulario M-C bajo PREVIEW_VOCAB=md
+# --------------------------------------------------------------------------- #
+
+def _vocab_file(v: str) -> Dict[str, List[str]]:
+    p = VOCAB_PATH.parent / VOCAB_FILES[v]
+    return json.loads(p.read_text(encoding='utf-8')) if p.is_file() else {'species': [], 'items': [], 'abilities': []}
+
+
+_VOCAB_MC = _vocab_file('mc') if vocab_version() != 'mc' else _VOCAB
+V_MC = tuple(len(_VOCAB_MC[k]) + 1 for k in ('species', 'items', 'abilities'))
+MON_DIM_MC = SEM_DIM + sum(V_MC)
+OBS_DIM_MC = 2 * N_POOL * MON_DIM_MC + PAIR_DIM
+
+
+def mon_dim_of(obs_dim: int) -> Optional[int]:
+    """MON_DIM que corresponde a un tamaño de observación (None si no encaja en el formato)."""
+    rest = int(obs_dim) - PAIR_DIM
+    return rest // (2 * N_POOL) if rest > 0 and rest % (2 * N_POOL) == 0 else None
+
+
+@lru_cache(maxsize=2)
+def _adapt_plan(target_dim: int):
+    """(índice destino por columna actual, máscara de columnas de identidad en destino) para pasar del vocabulario
+    actual al M-C. El vocabulario M-D extiende al M-C sin mover índices; lo nuevo va al índice 0 (desconocido), igual
+    que lo que el modelo M-C nunca vio."""
+    if int(target_dim) != OBS_DIM_MC:
+        raise ValueError(f'sin adaptación de {OBS_DIM} a {target_dim}')
+    for k in ('species', 'items', 'abilities'):
+        if list(_VOCAB[k][:len(_VOCAB_MC[k])]) != list(_VOCAB_MC[k]):
+            raise ValueError(f'el vocabulario actual no extiende al M-C en {k}')
+    idx = np.zeros(OBS_DIM, dtype=np.int64)
+    idmask = np.zeros(OBS_DIM_MC, dtype=bool)
+    cur = (V_SPECIES, V_ITEMS, V_ABILITIES)
+    for b in range(2 * N_POOL):
+        s0, t0 = b * MON_DIM, b * MON_DIM_MC
+        idx[s0:s0 + SEM_DIM] = np.arange(t0, t0 + SEM_DIM)
+        so, to = s0 + SEM_DIM, t0 + SEM_DIM
+        for vc, vm in zip(cur, V_MC):
+            k = np.arange(vc)
+            idx[so:so + vc] = to + np.where(k < vm, k, 0)
+            idmask[to:to + vm] = True
+            so, to = so + vc, to + vm
+    p0, q0 = 2 * N_POOL * MON_DIM, 2 * N_POOL * MON_DIM_MC
+    idx[p0:] = np.arange(q0, q0 + PAIR_DIM)
+    return idx, idmask
+
+
+def adapt_obs(x, target_dim: int):
+    """Observación con el vocabulario actual → formato del vocabulario M-C (numpy o torch, última dimensión)."""
+    if x.shape[-1] == target_dim:
+        return x
+    idx, idmask = _adapt_plan(int(target_dim))
+    try:
+        import torch
+        if isinstance(x, torch.Tensor):
+            ti = torch.as_tensor(idx, device=x.device)
+            out = torch.zeros(*x.shape[:-1], target_dim, dtype=x.dtype, device=x.device)
+            out.index_add_(x.dim() - 1, ti, x)
+            m = torch.as_tensor(idmask, device=x.device)
+            return torch.where(m, out.clamp(max=1.0), out)
+    except ImportError:  # pragma: no cover
+        pass
+    out = np.zeros(x.shape[:-1] + (target_dim,), dtype=np.asarray(x).dtype)
+    np.add.at(out, (..., idx), x)
+    out[..., idmask] = np.minimum(out[..., idmask], 1.0)
+    return out
+
+
 def _move_infos(moves: Sequence[str], ability: str, types: Sequence[str], abilities: Optional[bool] = None
                 ) -> Tuple[List[_MoveInfo], np.ndarray, np.ndarray]:
     """Movimientos dañinos + agregados (poder por tipo, 4 mejores) + utilidades.
@@ -1076,6 +1145,8 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
     if args.build_vocab:
         from showdown.inference_sim.team_factory import active_teams
         vocab = build_preview_vocab(list(active_teams()))
+        if vocab_version() != 'mc':  # extiende al M-C sin mover índices (los modelos M-C siguen cargando)
+            vocab = {k: list(_VOCAB_MC[k]) + sorted(set(vocab[k]) - set(_VOCAB_MC[k])) for k in vocab}
         VOCAB_PATH.parent.mkdir(parents=True, exist_ok=True)
         VOCAB_PATH.write_text(json.dumps(vocab, indent=1) + '\n', encoding='utf-8')
         print(f'OK {VOCAB_PATH} ' + ' '.join(f'{k}={len(v)}' for k, v in vocab.items()))

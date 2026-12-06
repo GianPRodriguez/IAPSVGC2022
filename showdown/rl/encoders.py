@@ -122,11 +122,17 @@ def combat_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) ->
 
 def preview_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) -> nn.Module:
     """Team Preview v2: 12 Pokémon (OTS 464, propios y rivales) · matrices crudas."""
-    from showdown.rl.team_preview_obs import MON_DIM, N_POOL, OBS_DIM
+    from showdown.rl.team_preview_obs import MON_DIM, N_POOL, OBS_DIM, OBS_DIM_MC, adapt_obs, mon_dim_of
     d = int(OBS_DIM if obs_dim is None else obs_dim)
-    if encoder_kind(kind) == 'flat' or d != OBS_DIM:
-        return FlatEncoder(d)
-    o_raw = 2 * N_POOL * MON_DIM
-    return StructuredEncoder(d, [
-        BlockGroup('mon', 0, 2 * N_POOL, MON_DIM, 128, 64),
-    ], raw=[(o_raw, d)])
+    mon = MON_DIM if d == OBS_DIM else (mon_dim_of(d) if d == OBS_DIM_MC else None)
+    if encoder_kind(kind) == 'flat' or mon is None:
+        enc = FlatEncoder(d)
+    else:
+        o_raw = 2 * N_POOL * mon
+        enc = StructuredEncoder(d, [
+            BlockGroup('mon', 0, 2 * N_POOL, mon, 128, 64),
+        ], raw=[(o_raw, d)])
+    if d == OBS_DIM_MC and d != OBS_DIM:
+        # Modelo con el vocabulario M-C bajo PREVIEW_VOCAB=md: adapta la obs al entrar (no cambia el state_dict).
+        enc.register_forward_pre_hook(lambda _m, inp: (adapt_obs(inp[0], d),) + tuple(inp[1:]))
+    return enc

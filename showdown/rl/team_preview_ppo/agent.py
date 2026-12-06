@@ -217,5 +217,14 @@ class PreviewPPOAgent:
             self.update_steps = int(payload.get('update_steps', 0))
         else:
             sd = payload
-        self.net.load_state_dict(sd)
+        try:
+            self.net.load_state_dict(sd)
+        except RuntimeError:
+            # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md: red con la obs M-C y adaptador.
+            from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC
+            if OBS_DIM_MC == _CUR:
+                raise
+            self.net = PreviewActorCritic(OBS_DIM_MC, N_ACTIONS).to(self.device)
+            self.net.load_state_dict(sd)
+            self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.net.to(self.device)
