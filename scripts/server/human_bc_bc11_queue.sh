@@ -15,6 +15,7 @@ OUT=${OUT:-$HOME/iapsvgc_runs/bc11}
 BC7=${BC7:-$HOME/iapsvgc_runs/bc7}
 BC9=${BC9:-$HOME/iapsvgc_runs/bc9}
 BC10=${BC10:-$HOME/iapsvgc_runs/bc10}
+WAIT_MARK=${WAIT_MARK:-$BC10/BC10_DONE}  # 06-12: espera a la repetición de la evaluación de BC9
 L2=${L2:-$HOME/iapsvgc_runs/bc_nivel2}
 MEM=${MEM:-$HOME/iapsvgc_runs/mem}
 PV=${PV:-$HOME/iapsvgc_runs/preview_v21b/preview_s0/best.pt}
@@ -67,8 +68,8 @@ htr_arq_env() { echo HUMAN_BC_CHECKPOINT="$M0" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_T
 
 # 0. Espera a BC10.
 log "BC11 en $(git rev-parse --short HEAD); JOBS=$JOBS; N2A_GAMES=$N2A_GAMES"
-while [ ! -e "$BC10/BC10_DONE" ]; do sleep 300; done
-log "BC10 terminado: arranca BC11"
+while [ ! -e "$WAIT_MARK" ]; do sleep 300; done
+log "$WAIT_MARK encontrada: arranca BC11"
 for f in "$M3" "$M0" "$BCPV" "$PV"; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
 bc6t() { if [ "$1" -ge 10 ]; then echo "$BC9/ppo_BC6T_s$1/final.pt"; else echo "$BC7/ppo_BC6T_s$1/final.pt"; fi; }
 c5() { if [ "$1" -ge 10 ]; then echo "$BC9/ppo_C5_s$1/final.pt"; else echo "$L2/ppo_C5_s$1/final.pt"; fi; }

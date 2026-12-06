@@ -41,7 +41,9 @@ unset PS_RL_STRICT RL_MASK_ALLY_DAMAGE RL_SYM_AUG RL_HOLDOUT_VAL RL_TRAIN_SUBSET
 export DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite"
 LOG="$OUT/queue.log"
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
-finish() { touch "$OUT/BC9_DONE"; log "BC9_DONE $2"; exit "$1"; }
+DONE_NAME=${DONE_NAME:-BC9_DONE}  # repetición de la evaluación (06-12): DONE_NAME=BC9B_DONE
+WAIT_FOR=${WAIT_FOR:-}  # repetición: espera a que termine BC10 (de a un método en el servidor)
+finish() { touch "$OUT/$DONE_NAME"; log "$DONE_NAME $2"; exit "$1"; }
 clean_ps() { pkill -u "$(whoami)" -f "[p]okemon-showdown.*start" 2>/dev/null; sleep 5; }
 kill_port() {
   pkill -f "[p]okemon-showdown start.* $1\$" 2>/dev/null
@@ -61,6 +63,7 @@ htr_arq_env() { echo HUMAN_BC_CHECKPOINT="$M0" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_T
 log "BC9 en $(git rev-parse --short HEAD); JOBS=$JOBS; N2A_GAMES=$N2A_GAMES"
 for f in "$M3" "$M0" "$BCPV" "$PV"; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
 for b in 0 1 2; do [ -f "$MEM/ppo_M_s$b/final.pt" ] || finish 1 "ERROR: falta PPO v4 s$b"; done
+if [ -n "$WAIT_FOR" ]; then log "espera a $WAIT_FOR"; while [ ! -e "$WAIT_FOR" ]; do sleep 300; done; log "arranca"; fi
 [ -e "$BC8/BC8_DONE" ] || finish 1 "ERROR: falta BC8 (corridas viejas del descriptivo)"
 cache_guard
 
@@ -118,7 +121,7 @@ free_port() {
 }
 diag_port() {  # puerto nombre brazo semilla config_human_bc foes replays [args...]
   local port=$1 name=$2 arm=$3 k=$4 bccfg=$5 foes=$6 rep=$7; shift 7
-  local out="$OUT/diag/$name" ck="$OUT/ppo_${3}_s${4}/final.pt"
+  local out="$OUT/diag/$name" ck="$OUT/ppo_${arm}_s${k}/final.pt"  # corrección 06-12: antes $3/$4 tras el shift
   [ -s "$out.json" ] && return
   local envs=() extra=(); [ -n "$bccfg" ] && read -ra envs <<< "$($bccfg)"
   if [ -n "$rep" ]; then rm -f "$rep"; extra=(--save-replays "$rep"); fi
