@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.40** (BC12 pre-registrado, §4.44) |
+| **Versión** | **0.41** (recolección de Reg M-D lanzada) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -443,6 +443,7 @@ niveles completo.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.41** | 2026-12-06 | Decisión del usuario: se lanza la recolección de **Reg M-D** con los mismos filtros que M-C. BO3 `gen9championsvgc2026regmdbo3` con rating ≥ 1300 y BO1 `gen9championsvgc2026regmd` con rating ≥ 1500, ambos con `--top-frac 0.5`. Se exige hoja abierta (`\|showteam\|`) de los dos jugadores; si no, se descarta como `sin_ots`. Salida `human_replays/md_bo3` y `md_bo1`, con la misma sal que M-C (mismo id anónimo por jugador en las dos regulaciones). Todavía no se usa para el BC (faltan el dex y los equipos M-D) |
 | **0.40** | 2026-12-06 | BC12 pre-registrado (protocolo §4.44): vista previa ante TR y apoyo al TR |
 | **0.39** | 2026-12-06 | Regla de apoyo al TR `HUMAN_BC_TR_SUPPORT` (apagada; anexo de protocolo §5.42) |
 | **0.38** | 2026-12-06 | Resultados: BC9 (protocolo §5.41) BC6T > C5 en la réplica, p = 0,0514, no se confirma; BC10 (§5.42) currículo de TR no mejora a BC6T (R-D1 ❌), pero BC6TR > C5 (R-D3 ✅, +2,2, p = 0,005) |
