@@ -739,6 +739,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.42** | 2026-12-06 | Optional, defaults unchanged (protocol §5.42 annex): `PREVIEW_TR_CURRICULUM=p` makes the preview environment draw the foe team from the training split's trick_room-class teams with probability p (own RNG; no change to the usual draw when off). |
 | **v1.41** | 2026-12-05 | Optional, defaults unchanged (protocol §4.42, option D): `RL_TR_CURRICULUM=p` draws the foe team from the training split's trick_room-class teams with probability p for the foes in `RL_TR_CURRICULUM_FOES` (default `human_bc,greedy_joint_arq3,greedy_joint_arq4`); training splits only, own RNG (no change to the usual draw when off); logged in `train_metrics.jsonl` `run_meta.foe_pool`. |
 | **v1.40** | 2026-12-05 | Optional, defaults unchanged (protocol §4.39, BC7): `PREVIEW_FOE_PILOT` accepts a comma list (one foe per preview worker, round-robin) and `greedy_joint_arq3` as a preview foe. `policy_diag --save-replays` writes each game's Showdown log (jsonl, §4.38). |
 | **v1.39** | 2026-12-05 | Optional, defaults unchanged (protocol §4.37, BC6): field turns left in the snapshot and the obs (`obs_field_turns`) and foe plan block (`obs_foe_plan`, `PLAN_DIM` = 11) — §3.g. Symmetry extends to the plan block; warm start keeps the function (new columns at 0, turn columns zeroed). Preview trainer: `--init-from`, foe pilot `greedy_joint_arq4` (`PREVIEW_FOE_PILOT`), foe teams by `arq4_weights` (`PREVIEW_FOE_ARQ4_WEIGHTS=1`). |

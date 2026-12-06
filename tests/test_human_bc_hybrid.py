@@ -10,7 +10,8 @@ from showdown.human_bc import foe as F
 
 @pytest.fixture(autouse=True)
 def _sin_env(monkeypatch):
-    for k in ('HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P', 'HUMAN_BC_PIKL_LAMBDA', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_HABIT_BAND'):
+    for k in ('HUMAN_BC_PLAN', 'HUMAN_BC_TOP_P', 'HUMAN_BC_PIKL_LAMBDA', 'HUMAN_BC_TEMPERATURE', 'HUMAN_BC_PREVIEW_MODE', 'HUMAN_BC_HABIT_BAND',
+              'HUMAN_BC_TR_SUPPORT'):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -90,3 +91,32 @@ def test_eleccion_del_hibrido(tmp_path):
     assert [v[0] for v in H.variants()] == ['h0_bc', 'htr_bc', 'htr_arq', 'hplan_bc', 'hplan_arq']
     assert res['elegida'] == 'htr_arq' and res['plan'] == 'tr' and res['vista_previa'] == 'arq' and res['tau'] == '0'
     assert 'h0_bc (referencia)' in txt and 'sin datos' in txt and 'nivel 4 (referencia)' in txt
+
+
+def _mon(first=False, types=('normal',), atk=100, spa=50):
+    return SimpleNamespace(first_turn=first, types=list(types), base_stats={'atk': atk, 'spa': spa}, fainted=False)
+
+
+def test_apoyo_al_tr(monkeypatch):
+    assert not F.tr_support()
+    monkeypatch.setenv('HUMAN_BC_TR_SUPPORT', '1')
+    assert F.tr_support()
+    foes = [_mon(atk=80), _mon(atk=150)]
+    b = _battle(moves=(('trickroom', 'protect'), ('fakeout', 'followme')))
+    b.active_pokemon = [_mon(), _mon(first=True)]
+    b.opponent_active_pokemon = foes
+    # TR en el hueco 0: el hueco 1 hace Fake Out al rival más ofensivo (objetivo 1).
+    assert F.support_action(b, 0, None) == (1, 0 * 4 + 1)
+    # El más ofensivo es Fantasma: Fake Out al otro.
+    foes[1].types = ['ghost', 'grass']
+    assert F.support_action(b, 0, None) == (1, 0)
+    # Ya no es su primer turno: Follow Me (objetivo propio, el primero legal).
+    b.active_pokemon[1].first_turn = False
+    assert F.support_action(b, 0, None) == (1, 1 * 4 + 0)
+    # TR en el hueco 1: el hueco 0 respeta su máscara.
+    b2 = _battle(moves=(('ragepowder',), ('trickroom',)))
+    b2.active_pokemon, b2.opponent_active_pokemon = [_mon(), _mon()], foes
+    m = np.zeros(40, dtype=np.float32)
+    m[3] = 1.0
+    assert F.support_action(b2, 1, m) == (0, 3)
+    assert F.support_action(_battle(moves=(('trickroom',), ('tackle',))), 0, None) is None

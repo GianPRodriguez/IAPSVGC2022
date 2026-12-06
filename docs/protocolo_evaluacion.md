@@ -3566,6 +3566,57 @@ pone el TR **no es una falla clara del agente**.
 usuario. El caso "R-D1 ❌ y R-D3 ✅" no estaba en la lista de siguientes pasos; se informa sin elegir receta. BC11
 (§4.43, tailwind) sigue en curso con BC6T como base.
 
+#### Anexo a §5.42: reanálisis de trick room con `tr_phase` v2 y propuestas implementadas (06-12-2026, código `5e674a2`)
+
+Pedido del usuario: rehacer el análisis de TR descontando los bloqueos de prioridad, e implementar las mejoras
+propuestas para PPO y el BC. Logs de BC10: 6 corridas × 120 partidas por rival en la clase trick room. Es descriptivo.
+
+**Turno 1 según el bloqueo de prioridad, contra `htr_arq`** (bloqueo = Armor Tail / Queenly Majesty / Dazzling en el
+bando rival, o Psychic Terrain activo, al empezar el turno 1):
+
+| Medida | Bloqueo | C5 | BC6T | BC6TR |
+|---|---|---|---|---|
+| Partidas | con / sin | 504 / 216 | 504 / 216 | 504 / 216 |
+| **Victoria** | con | 53 % | 55 % | 57 % |
+| | sin | 51 % | 53 % | **72 %** |
+| TR activado | con / sin | 97 / 76 % | 98 / 70 % | 99 / 82 % |
+| Ataca al que pone en t1 / con los dos huecos | con | 50 / 17 % | 50 / 14 % | 50 / 7 % |
+| KO al que pone antes del TR | con | 3 % | 2 % | 1 % |
+| | sin | 24 % | 30 % | 18 % |
+| Victoria con / sin ese KO (sin bloqueo) | sin | 98 / 37 % | 98 / 34 % | 95 / 67 % |
+| Fake Out t1 si puede (a cualquiera) | sin | 0 % | 25 % | **83 %** |
+
+**Lecturas:**
+- **Con bloqueo (70 % de las partidas) el TR es casi inevitable.**
+  - Se activa en el 97–99 % de las partidas, y el KO al que pone antes del TR es de 1–3 %: Farigiraf aguanta (Sitrus).
+  - Atacar entre los dos al que pone en el turno 1 no paga. La victoria queda en 53–57 %: el margen está en cómo se
+    juegan los turnos con TR y en qué se trae.
+- **Sin bloqueo, BC6TR gana el 72 %** (frente a 51–53 %). Toda la mejora de BC6TR en TR está ahí.
+  - Usa Fake Out en el turno 1 en el 83 % de las partidas en que puede, al compañero del que pone el TR.
+  - El Fake Out al que pone sigue en 0 % porque en esos equipos suele ser Sinistcha, de tipo Fantasma e inmune a
+    Fake Out.
+  - Matar pronto al que pone vale mucho (95–98 % de victoria), pero BC6TR lo logra menos (18 %). Gana por otra vía.
+- **La vista previa es igual en los tres brazos** (v2.1b congelada).
+  - Contra TR trae a los rápidos: Arcanine-H 86–89 % y Staraptor 79–80 %. A los lentos: Primarina 75 %, Gholdengo
+    65–68 %, Rillaboom 39–40 %.
+  - Abre con Primarina + Raichu en el 40 % de las partidas. Bajo TR, los rápidos juegan en contra.
+- **Durante el TR:** el 38–42 % de las acciones gastan el turno (Protect o cambio), pero casi sin cambios (0,2 por
+  partida).
+- H 2.3 casi no juega TR (lo activa en 36–41 % de las partidas, en el turno 1 en el 18–20 %), así que no informa sobre
+  esto.
+
+**Propuestas, según el reanálisis y el criterio del usuario:**
+
+| Propuesta | Estado |
+|---|---|
+| Más variedad de equipos TR (PPO y BC) | **Descartada**: el usuario indica que el meta actual tiene poca variedad de TR |
+| PPO: atacar entre los dos al que pone en el turno 1 | **No se implementa**: con bloqueo no paga, y sin bloqueo BC6TR ya gana el 72 %. Queda como medida de `tr_phase` |
+| **PPO: vista previa ante TR** | **Implementada, apagada por defecto:** `PREVIEW_TR_CURRICULUM=p` en `team_preview_env.py`. Con prob. p, el rival de la vista previa es un equipo TR del grupo de entrenamiento (generador propio; con p = 0 el sorteo no cambia). Prueba `test_preview_tr_curriculum.py` |
+| **BC: regla de apoyo al TR** | **Implementada, apagada por defecto:** `HUMAN_BC_TR_SUPPORT=1` en `foe.py`. Mientras la regla de plan fuerza Trick Room en un hueco, el otro hace Fake Out (solo en su primer turno) al rival más ofensivo que no sea Fantasma, o Follow Me / Rage Powder. Cuenta `apoyo` / `apoyo_no_legal` en `plan`. Prueba en `test_human_bc_hybrid.py` |
+| Medición | `tr_phase` v2: bloqueo, ataques al que pone en t1, KO antes del TR, cambios y turnos gastados |
+
+Ninguna se ha medido ni encolado. Para medirlas hace falta un pre-registro, después de BC11.
+
 ### 5.41 BC9: la réplica independiente de BC6T > C5 queda en p = 0,051 (06-12-2026, código `02a8b6b`)
 
 Pre-registro §4.41. Corridas nuevas de C5 y BC6T (semillas de entrenamiento 10–12). La evaluación se repitió tras el
@@ -4758,3 +4809,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Incidente de BC9 (§4.41): las 42 evaluaciones fallaron por la ruta del checkpoint (`$3`/`$4` tras `shift 7`); el informe sin datos no vale. Corrección `02a8b6b`; se repite solo la evaluación tras BC10 (worktree `bc29`, marca `BC9B_DONE`), y BC11 pasa a esperarla. |
 | 2026-12-06 | Resultados de BC9 (§5.41): BC6T > C5 en la réplica independiente queda en p = 0,0514, no se confirma; efecto estable de ~+2 pts. Resultados de BC10 (§5.42): R-D1 ❌ (TR +1,7, p = 0,137), R-D2 ✅, **R-D3 ✅ (C5 → BC6TR +2,2, p = 0,005; N2b +2,8)**; Fake Out al que pone sigue en 0 %. Informe rehecho tras corregir el desborde binomial (`90ca7b6`). |
 | 2026-12-06 | Nota a §5.42: el 0 % de Fake Out al que pone el TR se explica en buena parte por los bloqueadores de prioridad (Farigiraf con Armor Tail, Indeedee con Psychic Surge; 7 de 10 equipos TR de `eval`), que la observación ya marca; `tr_phase` no los descontaba. |
+| 2026-12-06 | Anexo a §5.42: `tr_phase` v2 (bloqueos de prioridad). Con bloqueo (70 %) el TR es casi inevitable (victoria 53–57 %); sin bloqueo BC6TR gana 72 % (Fake Out al compañero 83 %); la vista previa trae rápidos contra TR. Implementadas y apagadas: `PREVIEW_TR_CURRICULUM` (vista previa) y `HUMAN_BC_TR_SUPPORT` (apoyo al TR en el BC); descartada la variedad de equipos TR (meta con poca variedad, usuario). |

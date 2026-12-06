@@ -71,6 +71,14 @@ def _fixed_own_team():
     return load_team_file(path)
 
 
+
+def _preview_tr_curriculum() -> float:
+    """``PREVIEW_TR_CURRICULUM`` ∈ [0, 1] (nota de §5.42): prob. de rival trick room al entrenar la vista previa."""
+    try:
+        return min(1.0, max(0.0, float(os.environ.get('PREVIEW_TR_CURRICULUM', '0') or 0)))
+    except ValueError:
+        return 0.0
+
 class TeamPreviewEnv:
     """
     Contextual bandit: one preview action → Cand.1 reward.
@@ -142,6 +150,19 @@ class TeamPreviewEnv:
             w = self._arq4_w.copy()
             w[i] = 0.0
             j = int(self._rng.choice(len(teams), p=w / w.sum()))
+        p_tr = _preview_tr_curriculum()
+        if p_tr > 0.0:
+            # Nota de §5.42: con prob. p el rival es un equipo trick room del mismo grupo, para que la vista previa
+            # aprenda qué traer contra TR (lentos frente a rápidos). Generador propio: con p = 0 no cambia el sorteo.
+            if getattr(self, '_tr_rng', None) is None:
+                self._tr_rng = np.random.default_rng(int(self._rng.integers(0, 2**31 - 1)) + 104729)
+            if self._tr_rng.random() < p_tr:
+                from showdown.rl.foe_pool import _plan_class
+                if getattr(self, '_tr_idx', None) is None:
+                    self._tr_idx = [k for k, t in enumerate(teams) if _plan_class(t) == 'trick_room']
+                cand = [k for k in self._tr_idx if k != i]
+                if cand:
+                    j = int(cand[int(self._tr_rng.integers(0, len(cand)))])
         ours, foes = teams[i], teams[j]
         own = _fixed_own_team()
         if own is not None:

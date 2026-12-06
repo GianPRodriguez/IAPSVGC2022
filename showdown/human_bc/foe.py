@@ -187,6 +187,60 @@ def plan_mode() -> str:
     return v
 
 
+def tr_support() -> bool:
+    """``HUMAN_BC_TR_SUPPORT=1`` (nota de §5.42): mientras un hueco pone Trick Room por la regla de plan, el otro lo
+    protege como lo hacen los humanos: Fake Out (solo en su primer turno en el campo) al rival más ofensivo que no sea
+    Fantasma, o Follow Me / Rage Powder. Apagado por defecto; solo actúa con ``HUMAN_BC_PLAN`` tr / trtw / plan."""
+    return os.environ.get('HUMAN_BC_TR_SUPPORT', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+SUPPORT_REDIRECT = ('followme', 'ragepowder')
+
+
+def _offense(mon) -> float:
+    bs = getattr(mon, 'base_stats', None) or {}
+    return float(max(bs.get('atk', 0), bs.get('spa', 0)))
+
+
+def support_action(battle, tr_slot: int, m_slot):
+    """(hueco, id de acción) de apoyo para el hueco que no pone el TR; None si no hay. ``m_slot``: máscara de ese hueco
+    (para el hueco 1 puede ser None: la legalidad se comprueba al elegir). Objetivos: 0 / 1 rivales, 3 uno mismo."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.rl.constants import N_MOVE_SLOTS, N_TARGETS
+    slot = 1 - tr_slot
+    moves = list(getattr(battle, 'available_moves', None) or [])
+    mv = list(moves[slot]) if slot < len(moves) else []
+    act = list(getattr(battle, 'active_pokemon', None) or [])
+    me = act[slot] if slot < len(act) else None
+    foes = list(getattr(battle, 'opponent_active_pokemon', None) or [])
+
+    def ok(aid: int) -> bool:
+        return m_slot is None or (aid < len(m_slot) and m_slot[aid] > 0)
+
+    ids = [A._id(getattr(m, 'id', m)) for m in mv[:N_MOVE_SLOTS]]
+    if 'fakeout' in ids and me is not None and getattr(me, 'first_turn', False):
+        mi = ids.index('fakeout')
+        cands = []
+        for ti in (0, 1):
+            f = foes[ti] if ti < len(foes) else None
+            if f is None or getattr(f, 'fainted', False):
+                continue
+            types = {str(getattr(t, 'name', t)).lower() for t in (getattr(f, 'types', None) or []) if t is not None}
+            if 'ghost' in types:
+                continue
+            cands.append((_offense(f), ti))
+        for _, ti in sorted(cands, reverse=True):
+            if ok(mi * N_TARGETS + ti):
+                return slot, mi * N_TARGETS + ti
+    for name in SUPPORT_REDIRECT:
+        if name in ids:
+            mi = ids.index(name)
+            for ti in range(N_TARGETS):
+                if ok(mi * N_TARGETS + ti):
+                    return slot, mi * N_TARGETS + ti
+    return None
+
+
 def team_plan(battle):
     """PlanFit del equipo propio contra el rival (regla de arquetipos del nivel 3); None si no tiene plan."""
     from showdown.battle_bots.greedy_joint import archetypes as A
@@ -377,6 +431,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self.team_class = None
             self.class_counts = {}
             self.plan_mode = plan_mode()
+            self.tr_support = tr_support() and bool(self.plan_mode)
             self.top_p = top_p()
             import numpy as _np
             self._rng = _np.random.default_rng()
@@ -602,7 +657,24 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                 return None
             slot, aid = pick
             obs = self._obs(battle)
-            if slot == 0:
+            sup = support_action(battle, slot, m1 if slot == 1 else None)                 if self.tr_support and 'trickroom' in needed else None
+            if sup is not None:  # nota de §5.42: el otro hueco protege al que pone el TR
+                s_slot, s_aid = sup
+                a0_id, a1_id = (aid, s_aid) if slot == 0 else (s_aid, aid)
+                only = np.zeros(len(m1), dtype=np.float32)
+                only[a0_id] = 1.0
+
+                def m2_both(a_first: int):
+                    m2 = np.asarray(m2_fn(a_first), dtype=np.float32)
+                    if m2[a1_id] <= 0:
+                        return m2
+                    out = np.zeros_like(m2)
+                    out[a1_id] = 1.0
+                    return out
+                a1, a2 = self._act(obs, only, m2_both)
+                both = int(a1) == a0_id and int(a2) == a1_id
+                self.plan_counts['apoyo' if both else 'apoyo_no_legal'] =                     self.plan_counts.get('apoyo' if both else 'apoyo_no_legal', 0) + 1
+            elif slot == 0:
                 only = np.zeros(len(m1), dtype=np.float32)
                 only[aid] = 1.0
                 a1, a2 = self._act(obs, only, m2_fn)  # §4.34: el hueco libre con la forma de elegir del BC (top-p)

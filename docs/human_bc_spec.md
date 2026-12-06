@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.38** (BC9 §5.41: p = 0,051; BC10 §5.42: R-D1 ❌, R-D3 ✅) |
+| **Versión** | **0.39** (regla de apoyo al TR `HUMAN_BC_TR_SUPPORT`, anexo de §5.42) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -422,10 +422,19 @@ niveles completo.
 - Cola `human_bc_bc11_queue.sh` (espera a BC10; salida `~/iapsvgc_runs/bc11`, marca `BC11_DONE`; encolada el 05-12-2026, 20:59),
   informe `bc11_report.py`, pruebas `test_bc11.py` y `test_human_bc_hybrid.py`.
 
+## 20. Regla de apoyo al TR (anexo de §5.42)
+
+- `HUMAN_BC_TR_SUPPORT=1` (apagada por defecto; solo con `HUMAN_BC_PLAN` tr / trtw / plan): mientras un hueco pone Trick
+  Room, el otro hace Fake Out (primer turno en el campo) al rival más ofensivo que no sea Fantasma, o Follow Me /
+  Rage Powder. Contadores `apoyo` / `apoyo_no_legal` en `plan_counts`.
+- Motivo: 11 de 13 equipos TR de entrenamiento llevan Fake Out para proteger al que pone el TR, y la regla actual
+  deja ese hueco al BC. Sin medir aún.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.39** | 2026-12-06 | Regla de apoyo al TR `HUMAN_BC_TR_SUPPORT` (apagada; anexo de protocolo §5.42) |
 | **0.38** | 2026-12-06 | Resultados: BC9 (protocolo §5.41) BC6T > C5 en la réplica, p = 0,0514, no se confirma; BC10 (§5.42) currículo de TR no mejora a BC6T (R-D1 ❌), pero BC6TR > C5 (R-D3 ✅, +2,2, p = 0,005) |
 | **0.37** | 2026-12-05 | Regla de plan de tailwind pre-registrada (protocolo §4.43): modo `trtw`, BC6TW, rival `htw_arq` |
 | **0.36** | 2026-12-05 | Opción D pre-registrada (protocolo §4.42): currículo de trick room (BC6TR) |
