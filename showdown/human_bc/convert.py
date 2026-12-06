@@ -32,6 +32,9 @@ import numpy as np
 
 from showdown.human_bc.audit import parse_showteam
 from showdown.human_bc.collect import line_type, toid
+from showdown.regulation import patch_pokeenv as _patch_pokeenv  # noqa: E402
+
+_patch_pokeenv()  # Reg M-D (CHAMPIONS_DEX=md): precisiones y efectos del parche de diciembre en poke-env
 
 LOG = logging.getLogger('human_bc.convert')
 LOG.setLevel(logging.ERROR)

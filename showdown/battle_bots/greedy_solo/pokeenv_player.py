@@ -43,7 +43,8 @@ _MOVES_PATH = Path(__file__).resolve().parents[3] / 'API' / 'JSONs' / 'moves.jso
 @lru_cache(maxsize=1)
 def _moves_dex() -> dict:
     try:
-        return json.loads(_MOVES_PATH.read_text(encoding='utf-8'))
+        from showdown.regulation import patch_moves_json
+        return patch_moves_json(json.loads(_MOVES_PATH.read_text(encoding='utf-8')))
     except Exception:
         return {}
 

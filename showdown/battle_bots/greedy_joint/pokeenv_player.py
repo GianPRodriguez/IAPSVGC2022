@@ -109,7 +109,8 @@ async def _log_joint_diversity(best_l, best_r, *args, **kwargs) -> None:
 @lru_cache(maxsize=1)
 def _moves_dex() -> dict:
     try:
-        return json.loads(_MOVES_PATH.read_text(encoding='utf-8'))
+        from showdown.regulation import patch_moves_json
+        return patch_moves_json(json.loads(_MOVES_PATH.read_text(encoding='utf-8')))
     except Exception:
         return {}
 

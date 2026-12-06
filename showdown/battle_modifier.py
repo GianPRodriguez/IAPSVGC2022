@@ -311,8 +311,9 @@ def _active_status_keys(status_dict) -> set:
 
 
 def _mega_forme_ability(forme_name: str) -> str:
+    from showdown.regulation import mega_ability
     key = _canonical_species_name(forme_name)
-    hit = MEGA_FORME_ABILITIES.get(key, '')
+    hit = mega_ability(key, MEGA_FORME_ABILITIES.get(key, ''))
     if hit:
         return hit
     # Showdown: floette-eternal-mega → Champions floette-mega
@@ -615,6 +616,8 @@ def _moves_json() -> dict:
             path = os.path.join('API', 'JSONs', 'moves.json')
             with open(path, encoding='utf-8') as handle:
                 _MOVES_JSON_CACHE = json.load(handle)
+            from showdown.regulation import patch_moves_json
+            patch_moves_json(_MOVES_JSON_CACHE)
         except Exception:
             _MOVES_JSON_CACHE = {}
     return _MOVES_JSON_CACHE

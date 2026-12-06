@@ -15,6 +15,9 @@ from showdown.rl.pe_adapter import (
     snapshot_from_battle,
 )
 from showdown.rl.snapshot import BattleSnapshot
+from showdown.regulation import patch_pokeenv as _patch_pokeenv  # noqa: E402
+
+_patch_pokeenv()  # Reg M-D (CHAMPIONS_DEX=md): precisiones y efectos del parche de diciembre en poke-env
 
 logger = logging.getLogger(__name__)
 
