@@ -2664,6 +2664,90 @@ Detalles de datos, pool y pesos en `human_bc_spec.md` §22 (0.43).
   La pregunta es por la receta, no por cada parte.
 - `pvMD` usa una sola semilla de entrenamiento.
 
+### 4.47 Línea Reg M-D, versión 2: BCMDW (receta M-D + regla de tailwind), fijado el 06-12-2026 antes de medir
+
+Pedido del usuario tras §5.43: preparar BC6TRW como versión 2 de la línea M-D. Solo PPO. **Preparado, no encolado**:
+se lanza con el OK del usuario.
+
+**Por qué** (§5.43 y §5.42):
+- BC6TR (currículo de TR) y BC6TW (regla de tailwind) superan a C5 en M-C (+2,2 y +2,6) y atacan huecos distintos.
+- En M-C, BC6TW no alcanzó a BC6T en tailwind (R-W1a p = 0,030, con Holm pedía < 0,025), pero el mecanismo fue claro:
+  el Fake Out al que pone el tailwind pasó de 19 a 35–37 %.
+- La combinación se mide en M-D, no en M-C: la línea M-C está por cerrarse y la regla condicional de §4.46 deja
+  `trtw` fuera de md1.
+
+**Intervención (una sola):**
+- **BCMDW** = receta BCMD de md1 (§4.46: BC M-D m3 como compañero, currículo de TR 0,6, `--obs-field-turns 1`, y apoyo
+  al TR solo si `md1/decision.json` lo activó) **con `HUMAN_BC_PLAN=trtw`** en el compañero en lugar de `tr`.
+- Fuerza Trick Room o Tailwind si es el plan del equipo; clima y campo quedan al BC.
+- **No cambia:** BC M-D (el mismo de md1, sin las partidas M-D nuevas de esta semana), vista previa `pvMD`, pool v2,
+  rival M-D al 30 %, cuota M-D 25 %, recompensa, observación, fases, pasos (+1M) ni arranques (`ppo_M_s{k mod 10}`).
+
+**Corridas:**
+- 6 entrenamientos BCMDW (semillas 0, 1, 2, 10, 11, 12), de uno en uno.
+- Evaluación de C5MD, BCMD (checkpoints de md1) y BCMDW con partidas nuevas, las mismas para los tres brazos:
+  semilla 35000 + 1000·índice; N2tw +500, N2md +700.
+- Sin solapamiento con md1 (29000–34500) ni con BC13 (23000–28000).
+- Pruebas de evaluación:
+  - N2a: H 2.3 y `htr_md`, 3 clases × 120 partidas pareadas, con log;
+  - **N2tw:** clase tailwind contra **`htw_md`** (= `htr_md` con `trtw`: el rival sí pone su tailwind), 120 pares,
+    con log;
+  - N2md: solo los equipos M-D de `eval`, 120 pares;
+  - N2b: 200 partidas;
+  - N2c: 20 series por clase.
+
+**Reglas (BCMD → BCMDW)**, las mismas de §4.43 con los brazos M-D:
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-MW1a** | N2a **solo tailwind** (H 2.3 + `htr_md`, 1 440 pares): McNemar unilateral | Con Holm |
+| **R-MW1b** | N2tw (tailwind contra `htw_md`, 720 pares): McNemar unilateral | Con Holm |
+| **R-MW1** | Se cumple si R-MW1a o R-MW1b se rechaza con Holm (α = 0,05: la menor p < 0,025, la otra p < 0,05) | Sí |
+| **R-MW2** | Sin retroceso: N2a de las 3 clases con cota inferior 95 % > −1,5 pts **y** N2b con cota > −1,5 pts | Sí |
+| | **BCMDW mejora si se cumplen R-MW1 y R-MW2** | |
+| **R-MW3** | C5MD → BCMDW: N2a de las 3 clases McNemar unilateral p < 0,05 **y** N2b con cota > −1,5 | Sí: pregunta del baseline 5 con la receta combinada |
+| S-MW1 | N2a de las 3 clases mejora frente a BCMD (p < 0,05) | No |
+| S-MW2 | N2c con cota > −1,5 | No |
+| S-MW3 | **Trick room sin retroceso** (N2a trick room BCMD → BCMDW, cota > −1,5): la regla nueva no debe deshacer lo del currículo | No |
+| S-MW4 | N2md (solo rivales M-D) mejora (p < 0,05) | No |
+
+**Comprobación de la regla** (antes de leer R-MW1b): tailwind rival activado contra `htw_md` en ≥ 60 % de las partidas
+de los 3 brazos y decisiones forzadas > 0. Si no se cumple, R-MW1b se informa pero se declara poco informativa.
+
+**Mecanismo** (descriptivo, `plan_phase`, clase tailwind contra `htr_md` y `htw_md`): mismas direcciones que §4.43. Se
+espera sobre todo que suban el Fake Out en el turno 1 al que pone el tailwind y el KO a ese Pokémon en t ≤ 2.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-MW1 | R-MW1: mejora en tailwind | ~35 % (en M-C se quedó en p = 0,030) |
+| H-MW2 | R-MW2: sin retroceso | ~65 % |
+| H-MW3 | R-MW3: BCMDW > C5MD | ~50 % (dos recetas que por separado superaron a C5) |
+| H-MW4 | S-MW3: trick room sin retroceso | ~70 % |
+| H-MW5 | El Fake Out en el turno 1 al que pone el tailwind sube ≥ 10 pts contra `htw_md` | ~60 % (en M-C subió +17) |
+
+**Siguiente paso fijado:**
+- Si BCMDW mejora (R-MW1 y R-MW2), BCMDW pasa a ser la base de la línea M-D. Se propone medir DDQN (decide el usuario).
+- Si R-MW1 se cumple pero S-MW3 falla, se informa el intercambio tailwind / trick room y decide el usuario.
+- Si R-MW1 no se cumple, BCMD sigue como base y `trtw` queda solo como herramienta de evaluación (`htw_md`).
+
+**Orden y costo:**
+- Espera a que md1 termine bien (`MD_DONE ok`) → pruebas → humo (3k pasos con el compañero `trtw` y 4 partidas
+  contra `htw_md` con decisiones forzadas) → 6 entrenamientos (~7,5 h) → evaluación de 18 checkpoints (~3,5 h) →
+  informe `md2_report.py`.
+- Unas 11–12 h en total.
+- Cola `md2_line_queue.sh`: carpeta dentro de `~/iapsvgc_scratch/md/` (motor M-D), salida `~/iapsvgc_runs/md2`,
+  puertos 8780–8785, calculadora 8799 con caché propia, marca `MD2_DONE`. Se lanza con su vigía de caché.
+
+**Limitaciones:**
+- Depende de md1: si md1 falla, la versión 2 no corre. La configuración heredada (`decision.json`) es la misma para
+  BCMD y BCMDW.
+- `htw_md` está construido con la misma regla que el compañero de entrenamiento: R-MW1b puede favorecer a BCMDW por
+  parecido de estilo (igual que en §4.43). Por eso R-MW1a también cuenta.
+- El BC M-D sigue siendo el de md1 (1 965 muestras M-D). Las partidas M-D nuevas de esta semana se dejan para otra
+  versión, para que haya un solo cambio.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |

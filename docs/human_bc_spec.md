@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.44** (BC11: BC6TW no mejora a BC6T, pero BC6TW > C5, §5.43; línea Reg M-D preparada, §4.46) |
+| **Versión** | **0.45** (línea Reg M-D v2 preparada: BCMDW = receta M-D + `trtw`, §4.47) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -509,10 +509,24 @@ Specs, Garchomp con Choice Band e Incineroar con Assault Vest; válido en `regmd
 puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `md_report.py`; reglas condicionales
 `md_report --decide`. Pruebas: `test_md_dataset.py`, `test_preview_vocab_adapter.py`, `test_pool_v2.py`.
 
+## 23. Línea Reg M-D, versión 2: BCMDW (protocolo §4.47)
+
+- Pedido del usuario tras §5.43. **Preparada, no encolada.**
+- BCMDW = receta BCMD de md1 con el compañero BC en `HUMAN_BC_PLAN=trtw` (el resto, incluida la configuración de
+  `md1/decision.json`, igual).
+- 6 corridas (semillas 0, 1, 2, 10, 11, 12) frente a BCMD y C5MD de md1, los 18 checkpoints evaluados de nuevo
+  (semilla 35000 + 1000·índice).
+- Nuevo rival de evaluación `htw_md` (`htr_md` con `trtw`) en la clase tailwind (N2tw).
+- Reglas como en BC11: R-MW1 (tailwind, Holm), R-MW2 (sin retroceso), R-MW3 (frente a C5MD). Secundarias propias de
+  v2: trick room sin retroceso y N2md.
+- Cola `md2_line_queue.sh` (espera `MD_DONE ok` de md1; salida `~/iapsvgc_runs/md2`, marca `MD2_DONE`, puertos
+  8780–8785), informe `md2_report.py` (reutiliza `bc11_report` con los brazos M-D), prueba `test_md2_report.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.45** | 2026-12-06 | Línea Reg M-D v2 (§23, protocolo §4.47): BCMDW = receta BCMD + regla `trtw` en el compañero; rival `htw_md`; reglas R-MW1–R-MW3 y secundarias de trick room y N2md; cola `md2_line_queue.sh` preparada sin encolar |
 | **0.44** | 2026-12-06 | Resultado de BC11 (§19, protocolo §5.43): R-W1 ❌ (tailwind +2,8, p = 0,030 con Holm), R-W2 ✅, **R-W3 ✅ BC6TW > C5** (+2,6, p = 0,0012). Fake Out al que pone el tailwind 19 → 35–37 % |
 | **0.43** | 2026-12-06 | Línea Reg M-D (§22, protocolo §4.46): segunda recolección M-D con umbrales BO3 ≥ 1200 / BO1 ≥ 1400 sin mitad superior; pool v2 (213 M-C + 47 M-D + 40 Las Vegas); rival M-D al 30 %, cuota M-D 25 % en el BC, rating M-D por percentil; conjunto unido (1 965 muestras M-D); vista previa con pesos ensanchados al vocabulario M-D; validación del motor M-D; cola `md_line_queue.sh` con reglas condicionales sobre BC11 / BC12 |
 | **0.42** | 2026-12-06 | **Reg M-D, primera pasada (terminó el 06-12 a las 14:42).** M-D empezó el 02-12, así que la escalera tiene 4 días. BO3: el índice trae 3.677 partidas, 1.297 con rating, repartidas así: 1.033 en 1000–1099, 224 en 1100–1199, 37 en 1200–1299 y solo **3 en ≥ 1300**. Con el corte de la mitad superior (1327) se baja **1 serie nueva**. BO1: 119 partidas con rating ≥ 1500; de las 60 de la mitad superior, las **60 son `sin_ots`** (en BO1 la hoja abierta es opcional), así que entran **0**. El cuello de botella no es la velocidad de descarga (la pasada tardó minutos) sino que la escalera todavía no madura. La pasada es acumulativa (`done_ids`), así que conviene repetirla periódicamente con los mismos filtros. **Arquetipo:** al indexar no se guarda ninguna etiqueta (el índice solo tiene id, rating y fecha). La clase se calcula después desde la hoja del equipo (`audit.plan_class` → `foe_pool._plan_class`, que usa `team_preview_obs._dex`). Para M-D hay que correrlo con `CHAMPIONS_DEX=md`, para que las Megas nuevas tengan su habilidad real (rl_env_spec v1.44). Validar los equipos M-D (`validate_regmc_teams`) necesita el Showdown actualizado (`7aa073fb2`), porque el fijado no tiene los formatos M-D (el nuevo sí conserva los de M-C, pero con la mecánica de M-D) |
