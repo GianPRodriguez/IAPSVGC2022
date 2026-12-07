@@ -76,9 +76,10 @@ cache_guard() {
     rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm; log "caché de ${gb} GB borrada"
   fi
 }
-pick_gpu() {
-  local g; g=$(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits 2>/dev/null | sort -t, -k2 -nr | head -1 | cut -d, -f1)
-  echo "${g:-0}"
+pick_gpu() {  # con NVML roto (desajuste del controlador), nvidia-smi escribe el error en stdout: solo índices numéricos
+  local g; g=$(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits 2>/dev/null | grep -E '^ *[0-9]+, *[0-9]+ *$'     | sort -t, -k2 -nr | head -1 | cut -d, -f1 | tr -d ' ')
+  [[ "$g" =~ ^[0-9]+$ ]] || g=0
+  echo "$g"
 }
 
 # 0. Espera y reglas condicionales.

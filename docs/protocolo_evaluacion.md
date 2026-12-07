@@ -2873,6 +2873,33 @@ Raichu y Staraptor, por clase y contra sol.
 - La vista previa del rival (`htr_md`, BC) sigue sin efectos de campo.
 - Pocos equipos de sol en `eval` del pool v2. N2sol es secundaria por eso.
 
+**Enmienda A a §4.48 (07-12-2026, tras §5.45 y antes de medir md3; decisión del usuario):**
+- BC13 (§5.45) dejó tres puntos que el diseño original no cubría:
+  - La v2.1b sin reentrenar ya gana el 72,6 % contra sol. El problema de BC12 aparece al reentrenar.
+  - Dejar fuera a Primarina contra sol cuesta: 60,4 % frente a 73,1 % cuando el sol se pone.
+  - Comparar solo vistas previas reentrenadas no dice si los efectos de campo recuperan el nivel de la v2.1b.
+- **Brazo de referencia nuevo, BCMDv21:** los mismos checkpoints BCMD con la v2.1b sin reentrenar (cargada con el
+  adaptador de vocabulario, sin efectos de campo). Se evalúa con las mismas partidas que los otros dos brazos.
+- **N2sol pasa a 240 partidas** por corrida (1 440 pares) y entra en la regla sin retroceso.
+- **Reglas enmendadas (BCMDc → BCMDF):**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-F1** | N2a clase clima: McNemar unilateral p < 0,05 (sin cambio) | Sí |
+| **R-F2** | Sin retroceso: N2a de las 3 clases, N2b **y N2sol**, cota inferior 95 % > −1,5 pts | Sí |
+| **R-F3** | **Primarina se conserva contra sol:** % de partidas N2sol que la traen con BCMDF ≥ el de BCMDc − 10 pts | Sí |
+| | **BCMDF mejora si se cumplen R-F1, R-F2 y R-F3** | |
+| S-F5 | Referencia v2.1b: BCMDv21 → BCMDF y BCMDv21 → BCMDc en N2a clima, N2a de las 3 clases y N2sol (McNemar y cota) | No: ¿recuperan los efectos de campo el nivel de la v2.1b? |
+
+- Las secundarias S-F1–S-F4 y el mecanismo no cambian. El mecanismo agrega la columna de la v2.1b.
+- **Hipótesis nuevas:**
+  - H-F5: R-F3 se cumple, ~55 %.
+  - H-F6: BCMDF queda sin retroceso frente a BCMDv21 en N2sol, ~40 %.
+- **Costo:** unas 1,5–2 h más de evaluación, ~10–11 h en total. La cola, la salida y los puertos son los mismos; md3
+  se relanza desde una carpeta nueva (`md/IAPSVGC2022_v3`), detrás de md2.
+- **Potencia de N2sol:** con 1 440 pares, la cota > −1,5 pide una diferencia observada de aproximadamente +1 pt o más.
+  Con 720 pares habría pedido aproximadamente +2,4.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -5577,3 +5604,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-07 | Pre-registro de §4.48 (línea M-D v3, opción 2): `obs_field` en la vista previa (clima, campo y auras cruzados en las matrices de daño y velocidad; rl_env_spec v1.46); intercambio de vista previa sobre los checkpoints BCMD de md1 (BCMDc frente a BCMDF, 3 semillas de vista previa por brazo); R-F1 (N2a clima), R-F2 (sin retroceso), secundarias N2a 3 clases, N2sol, N2md y N2c; cola `md3_line_queue.sh` preparada sin encolar. |
 | 2026-12-07 | **Desvío declarado (md1, md2, md3):** md1 se detuvo en sus pruebas (13:31). Con el pool v2, el sorteo M-D del entorno de la vista previa pisaba al currículo de TR (`test_preview_tr_curriculum`), y el snapshot del dex M-D no coincidía con la prueba que fija el commit M-C. El sorteo M-D pasa a ir antes del currículo, como en combate, y la prueba acepta el commit de cada regulación. md1 y md3 usan currículo 0 (`decision.json`), así que no cambia ninguna corrida. Las tres colas se relanzan desde el mismo commit nuevo, que solo agrega este arreglo a los de §4.46–§4.48; las marcas de la parada quedan renombradas como `*.fallido_1`. |
 | 2026-12-07 | §5.45 BC13: R-P1 ❌ (sin Primarina −2,2, p = 0,91); sin ella se pierde más cuando el sol se pone (60,4 % frente a 73,1 %); efecto opuesto por rival (H 2.3 +9,2, `htr_arq` −13,6). Desvío declarado: md3 (§4.48) sigue por pedido del usuario, previo al resultado. Incidente del puerto 8765 declarado. |
+| 2026-12-07 | Enmienda A a §4.48 (decisión del usuario tras §5.45, antes de medir): brazo de referencia BCMDv21 (v2.1b sin reentrenar), N2sol con 240 partidas y dentro de R-F2, R-F3 (Primarina contra sol, BCMDF ≥ BCMDc − 10 pts) y S-F5 frente a la v2.1b. **Desvío declarado (md1):** la segunda parada (13:59) vino de `pick_gpu`. Con NVML roto, `nvidia-smi` escribe el error en stdout y la cola lo usó como `CUDA_VISIBLE_DEVICES`. m1–m3 se entrenaron en CPU (resultados válidos: solo cambia el dispositivo) y la vista previa del BC falló. Se arregla aceptando solo índices numéricos y relanzando md1, md2 y md3; m1–m3 se reutilizan. |

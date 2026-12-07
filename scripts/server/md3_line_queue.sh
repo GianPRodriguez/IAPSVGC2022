@@ -6,12 +6,13 @@
 # Diseño de intercambio de vista previa (como la parte T de BC12): los MISMOS checkpoints de combate BCMD de md1, con
 #   - BCMDc: vista previa de control, receta pvMD sin efectos de campo (semilla 0 = pvMD de md1; 1 y 2 nuevas);
 #   - BCMDF: vista previa pvMDF, misma receta con efectos de campo (semillas 0, 1, 2).
+#   - BCMDv21 (referencia, enmienda del 07-12-2026 tras §5.45): la v2.1b sin reentrenar, la que mejor juega contra sol.
 # La corrida de combate k usa la vista previa de semilla k mód 10 (0, 1, 2, 0, 1, 2). Única diferencia: obs_field.
 #   0. espera MD2_DONE (de a un método en el servidor) y comprueba md1 (debe haber terminado bien)
 #   1. pruebas y humo (vista previa con efectos de campo, 1 actualización corta; 4 partidas contra sol)
 #   2. 5 vistas previas (pvMDF s0–s2, pvMDc s1–s2; ~1 h cada una), de una en una
-#   3. evaluación de BCMDc y BCMDF con partidas nuevas (semilla 41000 + 1000·índice; N2sol +300, N2md +500): N2a 3
-#      clases × 120, N2sol (equipos de clima que ponen sol) 120, N2md 120, N2b 200, N2c 20 series por clase
+#   3. evaluación de BCMDc, BCMDF y BCMDv21 con partidas nuevas (semilla 41000 + 1000·índice; N2sol +300, N2md +500):
+#      N2a 3 clases × 120, N2sol (equipos de clima que ponen sol) 240, N2md 120, N2b 200, N2c 20 series por clase
 #   4. informe md3_report
 # Corre desde una carpeta de trabajo dentro de ~/iapsvgc_scratch/md/ (motor M-D en la carpeta padre). Reanudable. Marca
 # MD3_DONE. Lanzar junto con su vigía de caché (regla de los 250 GB):
@@ -28,6 +29,7 @@ PV=${PV:-$HOME/iapsvgc_runs/preview_v21b/preview_s0/best.pt}
 PV_UPDATES=${PV_UPDATES:-100}
 JOBS=${JOBS:-5}
 N2A_GAMES=${N2A_GAMES:-120}
+N2SOL_GAMES=${N2SOL_GAMES:-240}  # enmienda: N2sol decide (sin retroceso), con el doble de pares
 CACHE_GB=${CACHE_GB:-120}
 TEAM=showdown/rl/data/ddqn_team.txt
 FOES_PV=greedy_joint,greedy_joint_arq3,greedy_joint_arq4,expectimax_bayesian
@@ -64,9 +66,10 @@ cache_guard() {
     rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm; log "caché de ${gb} GB borrada"
   fi
 }
-pick_gpu() {
-  local g; g=$(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits 2>/dev/null | sort -t, -k2 -nr | head -1 | cut -d, -f1)
-  echo "${g:-0}"
+pick_gpu() {  # con NVML roto (desajuste del controlador), nvidia-smi escribe el error en stdout: solo índices numéricos
+  local g; g=$(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits 2>/dev/null | grep -E '^ *[0-9]+, *[0-9]+ *$'     | sort -t, -k2 -nr | head -1 | cut -d, -f1 | tr -d ' ')
+  [[ "$g" =~ ^[0-9]+$ ]] || g=0
+  echo "$g"
 }
 # Puertos de evaluación: los primeros JOBS libres en 8790–8798 (8799 es la calculadora). Lección de BC13 (07-12-2026):
 # un servicio ajeno tomó 127.0.0.1:8765 y cada evaluación en ese puerto falló con HTTP 404.
@@ -75,7 +78,7 @@ PORTS=()
 for p in $(seq 8790 8798); do port_busy "$p" || PORTS+=("$p"); [ ${#PORTS[@]} -ge "$JOBS" ] && break; done
 
 # 0. Espera y comprobaciones.
-log "línea M-D v3 en $(git rev-parse --short HEAD) ($REPO); JOBS=$JOBS N2A_GAMES=$N2A_GAMES PV_UPDATES=$PV_UPDATES"
+log "línea M-D v3 (enmienda A) en $(git rev-parse --short HEAD) ($REPO); JOBS=$JOBS N2A_GAMES=$N2A_GAMES N2SOL_GAMES=$N2SOL_GAMES PV_UPDATES=$PV_UPDATES"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 while [ ! -e "$WAIT_MARK" ]; do sleep 300; done
 log "$WAIT_MARK encontrada: arranca la versión 3 ($(grep -o 'MD2_DONE.*' "$MD2/queue.log" | tail -1))"
@@ -154,6 +157,7 @@ pview() {  # brazo semilla_de_combate
   local s=$(( $2 % 10 ))
   case $1 in
     BCMDF) echo "$OUT/preview_pvMDF_s$s/final.pt" ;;
+    BCMDv21) echo "$PV" ;;
     *) if [ "$s" = 0 ]; then echo "$PVMD"; else echo "$OUT/preview_pvMDc_s$s/final.pt"; fi ;;
   esac
 }
@@ -179,7 +183,7 @@ launch() {
   PORT_PID[$p]=$!
 }
 NI=greedy_solo,greedy_joint,expectimax_bayesian,greedy_joint_arq3
-ARMS="BCMDc BCMDF"
+ARMS="BCMDc BCMDF BCMDv21"
 for k in $SEEDS; do
   for c in clima trick_room tailwind; do
     for arm in $ARMS; do
@@ -189,7 +193,7 @@ for k in $SEEDS; do
   done
   for arm in $ARMS; do
     launch "n2sol_ppo_${arm}_s${k}_sol" "$arm" "$k" htr_md_env mcts_h,human_bc \
-      "$OUT/replays/replays_ppo_${arm}_s${k}_sol.jsonl" 300 --foe-class clima --foe-weather sun --paired --games "$N2A_GAMES"
+      "$OUT/replays/replays_ppo_${arm}_s${k}_sol.jsonl" 300 --foe-class clima --foe-weather sun --paired --games "$N2SOL_GAMES"
     launch "n2md_ppo_${arm}_s${k}_md" "$arm" "$k" htr_md_env mcts_h,human_bc '' 500 --foe-regulation md --paired \
       --games "$N2A_GAMES"
     launch "n2b_ppo_${arm}_s$k" "$arm" "$k" '' "$NI" '' 0 --games 200

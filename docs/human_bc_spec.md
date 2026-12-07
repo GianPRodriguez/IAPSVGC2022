@@ -535,6 +535,8 @@ puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `
   `pvMD`) frente a BCMDF (`pvMDF`), 3 semillas de vista previa por brazo (corrida k → semilla k mód 10).
 - Reglas: R-F1 (N2a clima), R-F2 (sin retroceso en N2a de las 3 clases y en N2b); secundarias: N2a de las 3 clases,
   N2sol (equipos que ponen sol), N2md y N2c. Mecanismo: formaciones y especies traídas.
+- **Enmienda A** (tras §5.45, antes de medir): brazo de referencia BCMDv21 (v2.1b sin reentrenar), N2sol con 240
+  partidas y dentro de R-F2, R-F3 (Primarina contra sol) y S-F5 frente a la v2.1b.
 - Cola `md3_line_queue.sh` (espera `MD2_DONE`; salida `~/iapsvgc_runs/md3`, marca `MD3_DONE`, puertos libres en
   8790–8798), informe `md3_report.py`, pruebas `test_preview_field.py` y `test_md3_report.py`.
 
