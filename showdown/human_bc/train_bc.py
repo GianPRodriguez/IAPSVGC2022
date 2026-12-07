@@ -54,7 +54,45 @@ def load_dataset(data: Path) -> Dict[str, np.ndarray]:
         parts['reg'].append(z['reg'][keep] if 'reg' in z.files else np.zeros(int(keep.sum()), dtype=np.int8))
     if not parts:
         raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
-    return {k: np.concatenate(v) for k, v in parts.items()}
+    d = {k: np.concatenate(v) for k, v in parts.items()}
+    map_md_ratings(d)
+    return d
+
+
+def md_rating_mode() -> str:
+    """``HUMAN_BC_MD_RATING`` = ``percentil`` (por defecto, decisión del usuario 06-12-2026) o ``crudo``."""
+    v = os.environ.get('HUMAN_BC_MD_RATING', 'percentil').strip().lower() or 'percentil'
+    if v not in ('percentil', 'crudo'):
+        raise ValueError(f'HUMAN_BC_MD_RATING debe ser percentil o crudo: {v}')
+    return v
+
+
+def map_md_ratings(d: Dict[str, np.ndarray]) -> None:
+    """Lleva el rating de Reg M-D a la escala de M-C por percentil (en sitio; el original queda en ``rating_crudo``).
+
+    La escalera M-D es joven y sus ratings son más bajos: un 1250 de M-D no equivale a un 1250 de M-C. Para el
+    rating como entrada (``--rating-cond``) y el umbral ``--min-rating``, cada rating M-D se reemplaza por el cuantil de
+    los ratings M-C de entrenamiento en su percentil (rango medio) dentro de los ratings M-D de entrenamiento. Las
+    referencias son las del split de entrenamiento (0), así validación y prueba no influyen. Sin M-D o con
+    ``HUMAN_BC_MD_RATING=crudo`` no cambia nada."""
+    reg = d.get('reg')
+    if reg is None or md_rating_mode() == 'crudo':
+        return
+    md = reg == 1
+    if not md.any():
+        return
+    r = d['rating'].astype(np.float64)
+    tr = d['split'] == 0
+    ref_md = np.sort(r[md & tr]) if (md & tr).any() else np.sort(r[md])
+    ref_mc = r[~md & tr] if (~md & tr).any() else r[~md]
+    if not len(ref_mc):
+        return
+    lo = np.searchsorted(ref_md, r[md], side='left')
+    hi = np.searchsorted(ref_md, r[md], side='right')
+    p = np.clip((lo + hi) / (2.0 * len(ref_md)), 0.0, 1.0)
+    d['rating_crudo'] = d['rating'].copy()
+    d['rating'] = d['rating'].copy()
+    d['rating'][md] = np.round(np.quantile(ref_mc, p)).astype(d['rating'].dtype)
 
 
 def md_share() -> float:

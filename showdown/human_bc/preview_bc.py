@@ -127,6 +127,8 @@ def load_rows(data: Path, limit: Optional[int] = None) -> Tuple[Dict[str, np.nda
          'split': np.array([m[2] for m in meta], dtype=np.int8), 'clase': np.array([m[3] for m in meta]),
          'completo': np.array([m[4] for m in meta], dtype=bool), 'reg': np.array([m[5] for m in meta], dtype=np.int8)}
     st['ejemplos'] = int(len(obs))
+    from showdown.human_bc.train_bc import map_md_ratings
+    map_md_ratings(d)  # rating M-D en escala M-C por percentil (como el combate)
     return d, st
 
 
@@ -138,7 +140,7 @@ def build_agent(init: Optional[str], device: str):
     agent = PreviewPPOAgent(PreviewPPOConfig(device=device, canonical=True, obs_abilities=True))
     info = {'init': 'cero'}
     if init:
-        agent.load(init)
+        agent.load(init, widen=True)  # vista previa M-C bajo PREVIEW_VOCAB=md: pesos ensanchados
         agent.cfg.device = device
         agent.net.to(agent.device)
         if not agent.cfg.obs_abilities:

@@ -198,7 +198,7 @@ class PreviewPPOAgent:
         self._torch.save(payload, path)
         return path
 
-    def load(self, path: Union[str, Path]) -> None:
+    def load(self, path: Union[str, Path], widen: bool = False) -> None:
         self._ensure_torch()
         path = Path(path)
         try:
@@ -220,12 +220,16 @@ class PreviewPPOAgent:
         try:
             self.net.load_state_dict(sd)
         except RuntimeError:
-            # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md: red con la obs M-C y adaptador.
-            from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC
+            # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md. Para jugar: red con la obs M-C y
+            # adaptador. Para seguir entrenando (widen=True): pesos ensanchados al vocabulario M-D.
+            from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC, widen_state_dict
             from showdown.rl.team_preview_ppo.network import PreviewActorCritic
             if OBS_DIM_MC == _CUR:
                 raise
-            self.net = PreviewActorCritic(OBS_DIM_MC, N_ACTIONS).to(self.device)
-            self.net.load_state_dict(sd)
-            self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
+            if widen:
+                self.net.load_state_dict(widen_state_dict(sd))
+            else:
+                self.net = PreviewActorCritic(OBS_DIM_MC, N_ACTIONS).to(self.device)
+                self.net.load_state_dict(sd)
+                self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.net.to(self.device)

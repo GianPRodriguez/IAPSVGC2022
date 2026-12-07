@@ -55,3 +55,38 @@ def test_battle_obs_dim_fixed():
     out = {v: subprocess.run([sys.executable, '-c', code], env=dict(os.environ, PREVIEW_VOCAB=v), capture_output=True,
                              text=True, check=True).stdout.split() for v in ('mc', 'md')}
     assert out['mc'][:3] == out['md'][:3] and out['md'][3] != out['md'][2]
+
+
+@pytest.mark.skipif(not os.path.isfile('showdown/rl/data/preview_vocab_md.json'), reason='falta preview_vocab_md.json')
+def test_widened_equals_adapter(tmp_path):
+    """Pesos ensanchados (para seguir entrenando en M-D) = red M-C con adaptador, en obs reales con especies nuevas."""
+    ck = tmp_path / 'mc.pt'
+    save = ('import torch; torch.manual_seed(0)\n'
+            'from showdown.rl.team_preview_ppo.agent import PreviewPPOAgent; PreviewPPOAgent().save(r"%s")' % ck)
+    subprocess.run([sys.executable, '-c', save], check=True, env=dict(os.environ, PREVIEW_VOCAB='mc'))
+    code = r'''
+import sys, torch, numpy as np
+from showdown.rl import team_preview_obs as P
+from showdown.rl.team_preview_ppo.agent import PreviewPPOAgent
+from showdown.inference_sim.team_factory import load_scraped_teams
+from showdown.inference_sim.pool_v2 import MD_JSON
+from showdown.rl.team_preview_obs import PreviewObsBundle, encode_preview_obs, mon_feat_from_monset
+mc, md = load_scraped_teams(), load_scraped_teams(MD_JSON)
+xs = [encode_preview_obs(PreviewObsBundle(our=[mon_feat_from_monset(m, public_only=False) for m in a.mons],
+                                          foe=[mon_feat_from_monset(m, public_only=True) for m in b.mons]))
+      for a, b in zip(md[:6], mc[:6])]
+x = torch.as_tensor(np.stack(xs), dtype=torch.float32)
+ad = PreviewPPOAgent(); ad.load(sys.argv[1])
+wi = PreviewPPOAgent(); wi.load(sys.argv[1], widen=True)
+assert ad.net is not wi.net
+first = next(wi.net.parameters())
+with torch.no_grad():
+    la, va = ad.net(x)[:2]; lw, vw = wi.net(x)[:2]
+assert torch.allclose(la, lw, atol=1e-5) and torch.allclose(va, vw, atol=1e-5), (la - lw).abs().max()
+w = [p for n, p in wi.net.named_parameters() if p.dim() == 2 and p.shape[-1] in (P.MON_DIM, P.OBS_DIM)]
+assert w, 'sin capa ensanchada'
+print('ok')
+'''
+    r = subprocess.run([sys.executable, '-c', code, str(ck)], capture_output=True, text=True,
+                       env=dict(os.environ, PREVIEW_VOCAB='md', CHAMPIONS_DEX='md', REGMC_SKIP_PS_VALIDATE='1'))
+    assert r.returncode == 0 and 'ok' in r.stdout, r.stderr[-1500:]

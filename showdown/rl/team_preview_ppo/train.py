@@ -93,7 +93,7 @@ def train(
         # §4.37 (BC6): arranque desde una vista previa entrenada (p. ej. la v2.1b). Se copian los pesos; la receta de
         # esta corrida (semilla, dispositivo, entropía, lr, clip) y los contadores no vienen del origen.
         keep = {k: getattr(cfg, k) for k in ('seed', 'device', 'ent_coef', 'lr', 'clip_eps', 'rollout_episodes')}
-        agent.load(init_from)
+        agent.load(init_from, widen=True)  # M-C bajo PREVIEW_VOCAB=md: pesos ensanchados (entradas nuevas aprenden)
         for k, v in keep.items():
             setattr(agent.cfg, k, v)
         if bool(agent.cfg.canonical) != bool(canonical) or bool(agent.cfg.obs_abilities) != bool(cfg.obs_abilities):

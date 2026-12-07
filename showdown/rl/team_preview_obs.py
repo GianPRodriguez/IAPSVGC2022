@@ -757,6 +757,32 @@ def adapt_obs(x, target_dim: int):
     return out
 
 
+def widen_state_dict(sd):
+    """Pesos de un modelo con el vocabulario M-C → red con el vocabulario actual (M-D), para **seguir entrenando**.
+
+    Cada capa cuya entrada es la obs completa (``OBS_DIM_MC``) o un Pokémon (``MON_DIM_MC``) recibe una columna por
+    cada columna actual: la misma columna M-C si existe y la del índice desconocido si la entrada es nueva. Al arrancar
+    el modelo decide igual que con el adaptador (cada Pokémon tiene una sola especie, objeto y habilidad), pero las
+    entradas nuevas (Heatran, Latias, Choice Specs…) tienen columnas propias que el entrenamiento puede aprender.
+    Sin cambio de vocabulario devuelve ``sd`` tal cual."""
+    if OBS_DIM_MC == OBS_DIM:
+        return sd
+    idx, _ = _adapt_plan(OBS_DIM_MC)
+    import torch
+    full = torch.as_tensor(idx)
+    mon = torch.as_tensor(idx[:MON_DIM])  # bloque 0: destino con desplazamiento 0
+    out, n = {}, 0
+    for k, v in sd.items():
+        if hasattr(v, 'dim') and v.dim() == 2 and v.shape[-1] in (OBS_DIM_MC, MON_DIM_MC):
+            out[k] = v.index_select(1, full if v.shape[-1] == OBS_DIM_MC else mon).clone()
+            n += 1
+        else:
+            out[k] = v
+    if not n:
+        raise ValueError('widen_state_dict: ninguna capa con la entrada del vocabulario M-C')
+    return out
+
+
 def _move_infos(moves: Sequence[str], ability: str, types: Sequence[str], abilities: Optional[bool] = None
                 ) -> Tuple[List[_MoveInfo], np.ndarray, np.ndarray]:
     """Movimientos dañinos + agregados (poder por tipo, 4 mejores) + utilidades.
