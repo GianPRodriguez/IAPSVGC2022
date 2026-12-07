@@ -3807,6 +3807,73 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.44 BC12: ni la vista previa ante TR ni el apoyo al TR mejoran; los dos empeoran trick room (07-12-2026, código `f880cf5`)
+
+Pre-registro §4.44. Base BC6TR (6 corridas de BC10). 30 combinaciones evaluadas con las mismas partidas (semilla
+17000 + 1000·índice). La cola terminó a las 12:51 sin errores.
+
+**Parte T: vista previa ante TR (BC6TR con v2.1b → con `pvTR`)**
+
+| Regla | Pares | v2.1b | `pvTR` | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-T1: N2a trick room** | 1 440 | 73,6 % | 70,7 % | −2,9 [−6,0; −0,2] | p = 0,98 | ❌ |
+| **R-T2: N2a 3 clases sin retroceso** | 4 320 | 73,1 % | 68,9 % | −4,2 | cota −5,6 | ❌ |
+| **R-T2: N2b sin retroceso** | 4 800 | 84,4 % | 83,1 % | −1,2 | cota −2,3 | ❌ |
+| R-T3: `pvC` → `pvTR` en trick room | 1 440 | 74,0 % | 70,7 % | −3,3 [−6,2; −0,5] | p = 0,99 | ❌ |
+| N2c (secundaria) | 720 | 74,2 % | 69,4 % | −4,7 | cota −8,1 | ❌ |
+
+**La vista previa ante TR no mejora: empeora todas las clases** (clima −6,1, trick room −2,9, tailwind −3,5). R-T3
+muestra que la pérdida es del currículo: `pvTR` queda por debajo de `pvC`, que se reentrenó igual pero sin currículo.
+
+**Parte S: apoyo al TR en el BC (BC6TR → BC6TRS)**
+
+| Regla | Pares | BC6TR | BC6TRS | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-S1: N2a trick room** | 1 440 | 73,6 % | 70,8 % | −2,8 [−5,5; −0,1] | p = 0,98 | ❌ |
+| **R-S2: N2a 3 clases sin retroceso** | 4 320 | 73,1 % | 70,6 % | −2,5 | cota −3,8 | ❌ |
+| **R-S2: N2b sin retroceso** | 4 800 | 84,4 % | 84,3 % | −0,0 | cota −1,0 | ✅ |
+| N2c (secundaria) | 720 | 74,2 % | 71,7 % | −2,5 | cota −5,7 | ❌ |
+| **R-S3: C5 → BC6TRS, N2a 3 clases** | 4 320 | 70,4 % | 70,6 % | +0,3 [−1,3; +1,9] | p = 0,38 | ❌ |
+| R-S3: N2b | 4 800 | 83,8 % | 84,3 % | +0,5 | cota −0,5 | ✅ |
+
+**El apoyo al TR no mejora** y R-S3 no se cumple. Entrenar contra un TR protegido no le enseña al agente a cortarlo
+mejor: trick room baja −2,8 frente a BC6TR.
+- Frente a C5, BC6TRS gana en trick room (+5,2) pero pierde en clima (−5,2).
+
+**Descriptivo (mismas partidas):** C5 → BC6TR en N2a de las 3 clases da 70,4 → 73,1 % (+2,7). La ventaja de BC6TR
+sobre C5 (R-D3, §5.42) aparece de nuevo con partidas nuevas.
+
+**Mecanismo** (descriptivo, `htr_arq` en trick room, 720 partidas por brazo):
+
+| Brazo | Victoria | Con / sin bloqueo | KO al que pone antes del TR (sin bloqueo) | Lentos / rápidos traídos |
+|---|---|---|---|---|
+| C5 | 50,1 % | 47,8 / 55,6 % | 23,1 % | 61,1 / 74,0 % |
+| BC6TR | 63,2 % | 59,3 / 72,2 % | 17,1 % | 60,8 / 70,6 % |
+| BC6TRpvC | **80,1 %** | 75,2 / 91,7 % | 16,7 % | 66,6 / 58,7 % |
+| BC6TRpvTR | 62,4 % | 63,1 / 60,6 % | 0,0 % | 67,9 / 64,4 % |
+| BC6TRS | 58,1 % | 58,9 / 56,0 % | 28,2 % | 60,2 / 69,3 % |
+
+- `pvC` (vista previa reentrenada sin currículo) gana mucho contra `htr_arq` en trick room (80 % frente a 63 %), pero
+  en N2a trick room queda igual que v2.1b (74,0 frente a 73,6 %). Es decir, pierde contra H 2.3 lo que gana contra el
+  BC: es un intercambio, no una mejora. Es un dato post hoc y no se usa para decidir.
+- `pvTR` trae más lentos (+7 pts) y menos rápidos (−6 pts), en la dirección esperada pero por debajo de los +10 de
+  H-T3, y aun así pierde.
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-T1 (R-T1) | ~40 % | ❌ (en contra) |
+| H-T2 (R-T2) | ~55 % | ❌ |
+| H-T3 (`pvTR` trae +10 pts de lentos) | ~60 % | ❌ (+7) |
+| H-S1 (R-S1) | ~30 % | ❌ (en contra) |
+| H-S2 (R-S2) | ~65 % | ❌ (N2b sí, N2a no) |
+| H-S3 (R-S3) | ~45 % | ❌ |
+
+**Siguiente paso fijado (§4.44):** ninguna parte mejora, así que el hueco frente a TR con bloqueo sigue en el juego
+durante el TR. Decide el usuario. **Efecto en la línea M-D (§4.46):** por las reglas condicionales, md1 usa BC6TR como
+compañero (sin apoyo) y la vista previa `pvMD` sin currículo de TR. La versión 2 (§4.47) hereda lo mismo.
+
 ### 5.43 BC11: la regla de tailwind no mejora a BC6T (R-W1 ❌), pero BC6TW > C5 (R-W3) se cumple (06-12-2026, código `02a8b6b`, informe `90ca7b6`)
 
 Pre-registro §4.43. 6 corridas BC6TW (semillas 0, 1, 2, 10, 11, 12) frente a BC6T y C5 de las mismas semillas. Los

@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.45** (línea Reg M-D v2 preparada: BCMDW = receta M-D + `trtw`, §4.47) |
+| **Versión** | **0.46** (BC12: ni `pvTR` ni el apoyo al TR mejoran, §5.44; líneas M-D v1 y v2 encoladas) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -443,6 +443,10 @@ niveles completo.
 - Parte S: BC6TRS = BC6TR con el compañero `k_tr_arq` + `HUMAN_BC_TR_SUPPORT=1`. Reglas: R-S1, R-S2 y R-S3 (frente a C5).
 - Cola `human_bc_bc12_queue.sh` (espera a BC11; salida `~/iapsvgc_runs/bc12`, marca `BC12_DONE`), informe
   `bc12_report.py`, prueba `test_bc12.py`.
+- **Resultado (§5.44, 07-12-2026):** ninguna parte mejora.
+  - Parte T: `pvTR` empeora trick room (−2,9) y todas las clases (N2a −4,2); la pérdida es del currículo (R-T3).
+  - Parte S: BC6TRS empeora trick room (−2,8) y no supera a C5 (R-S3 +0,3).
+  - md1 usa BC6TR sin apoyo y `pvMD` sin currículo.
 
 ## 22. Línea Reg M-D (protocolo §4.46)
 
@@ -526,6 +530,7 @@ puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.46** | 2026-12-07 | Resultado de BC12 (§21, protocolo §5.44): R-T1 ❌ (`pvTR` −2,9 en trick room, −4,2 en las 3 clases), R-S1 ❌ (BC6TRS −2,8), R-S3 ❌. Las reglas condicionales de §4.46 dejan BC6TR y currículo 0 en md1 |
 | **0.45** | 2026-12-06 | Línea Reg M-D v2 (§23, protocolo §4.47): BCMDW = receta BCMD + regla `trtw` en el compañero; rival `htw_md`; reglas R-MW1–R-MW3 y secundarias de trick room y N2md; cola `md2_line_queue.sh` preparada sin encolar |
 | **0.44** | 2026-12-06 | Resultado de BC11 (§19, protocolo §5.43): R-W1 ❌ (tailwind +2,8, p = 0,030 con Holm), R-W2 ✅, **R-W3 ✅ BC6TW > C5** (+2,6, p = 0,0012). Fake Out al que pone el tailwind 19 → 35–37 % |
 | **0.43** | 2026-12-06 | Línea Reg M-D (§22, protocolo §4.46): segunda recolección M-D con umbrales BO3 ≥ 1200 / BO1 ≥ 1400 sin mitad superior; pool v2 (213 M-C + 47 M-D + 40 Las Vegas); rival M-D al 30 %, cuota M-D 25 % en el BC, rating M-D por percentil; conjunto unido (1 965 muestras M-D); vista previa con pesos ensanchados al vocabulario M-D; validación del motor M-D; cola `md_line_queue.sh` con reglas condicionales sobre BC11 / BC12 |
