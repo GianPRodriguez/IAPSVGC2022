@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.42** (dex de Reg M-D; primera recolección M-D casi vacía) |
+| **Versión** | **0.43** (línea Reg M-D: pool v2, conjunto M-C + M-D, cola preparada, protocolo §4.46) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -439,10 +439,76 @@ niveles completo.
 - Cola `human_bc_bc12_queue.sh` (espera a BC11; salida `~/iapsvgc_runs/bc12`, marca `BC12_DONE`), informe
   `bc12_report.py`, prueba `test_bc12.py`.
 
+## 22. Línea Reg M-D (protocolo §4.46)
+
+Decisiones del usuario del 06-12-2026: entrenar en Reg M-D apenas termine la cola actual, sin quitar los equipos ni
+las partidas de M-C, pero con más peso para M-D.
+
+**Recolección M-D (segunda pasada, `run_collect_md2.sh`).**
+- Umbrales: BO3 ≥ 1200 y BO1 ≥ 1400, **sin** el filtro de la mitad superior, con hoja abierta obligatoria y sin
+  jugadores bot (mismo esquema que M-C, `audit_md/bots.json`: 2 bots entre 52 jugadores).
+- Resultado: BO3 42 partidas decisivas nuevas + 54 previas de serie; BO1 20 nuevas (553 sin hoja abierta).
+- Conversión con el conversor M-D (`CHAMPIONS_DEX=md` en el motor M-D, prueba en seco del 06-12): 119 partidas,
+  226 perspectivas, **1 965 muestras** de 50 jugadores, legalidad de etiquetas 99,9 / 100 %, sin errores. Clases:
+  tailwind 993, clima 441, sin plan 245, terreno 173, trick room 113 muestras.
+
+**Pool de equipos v2** (`pool_v2.py`, `PS_TEAM_POOL=v2`).
+- 300 equipos: 213 de M-C v1 (tope de 3 por grupo de clones), **47 de M-D** y **40 del regional de Las Vegas 2027**
+  (M-C, candidatos agregados por decisión del usuario). 242 grupos de clones, 142 especies.
+- Cuotas por grupos: ningún arquetipo pasa el 40 %; trick room y clima, al menos 15 % si hay candidatos. Grupos:
+  tailwind 90, clima 49, trick room 37, terreno 36, sin plan 30.
+- Separación: `train` 200 (31 M-D), `eval` 100 (16 M-D), `val` 30 (4 M-D), `fit` 170. Cada grupo de M-C conserva su
+  lado de v1.
+- El raspador de MetaVGC (`scrape_metavgc --reg md`) exige que el título o el slug nombre la regulación: MetaVGC
+  etiqueta como `regd` a regionales que siguen siendo M-C (Las Vegas, Stuttgart, Frankfurt). De 534 equipos de Las
+  Vegas, 533 validan en M-C (el otro es válido en el motor M-D).
+- Ningún equipo del pool trae Heatran, Latias, Latios ni Tatsugiri: sus páginas no tenían los stat points completos.
+  28 equipos M-D llevan Choice Band / Specs o Assault Vest.
+- Las semanas siguientes, con más equipos M-D, se arma un v3 con las mismas reglas que reemplaza gradualmente M-C sin
+  perder arquetipos ni especies.
+
+**Pesos y rival.**
+- Rival de entrenamiento con equipo M-D: probabilidad **0,3** (`PS_TEAM_MD_PROB`, solo `train` / `fit`).
+- BC: M-D suma el **25 %** del peso de entrenamiento (`HUMAN_BC_MD_SHARE=0.25`). El peso por rating se normaliza dentro
+  de cada regulación, con el tope de 3 % por jugador. Con 1 965 muestras (1,1 % del conjunto), cada muestra M-D pesa
+  ~30 veces más que una M-C.
+- **Rating M-D por percentil** (decisión del usuario, `HUMAN_BC_MD_RATING=percentil`, `train_bc.map_md_ratings`).
+  Cada rating M-D se reemplaza por el cuantil de los ratings M-C de entrenamiento en su percentil dentro de M-D. Solo
+  el split de entrenamiento sirve de referencia. Afecta al rating como entrada (`--rating-cond`) y a `--min-rating`;
+  el original queda en `rating_crudo`. En los datos reales, la mediana M-D pasa de 1 298 a 1 444 (M-C: 1 440).
+
+**Conjunto unido** (`merge_datasets.py`).
+- Enlaces simbólicos a los fragmentos M-C (`human_bc_dataset_plan`) y M-D (`human_bc_dataset_plan_md`), renumerados.
+- `preview.jsonl.gz` concatenado. Total: 177 686 muestras de combate (1 965 M-D) y 18 816 filas de vista previa
+  (226 M-D).
+
+**Vocabulario M-D en las vistas previas.**
+- Para seguir entrenando una vista previa M-C con `PREVIEW_VOCAB=md`, los pesos se **ensanchan**
+  (`team_preview_obs.widen_state_dict`, `load(..., widen=True)`, usado por `--init-from` y por `preview_bc --init`).
+- Cada entrada nueva (especie, objeto o habilidad) recibe la columna del índice desconocido. Al arrancar, la red decide
+  igual que con el adaptador (diferencia máxima de logits 4·10⁻⁶ sobre v2.1b con equipos M-D), pero las entradas
+  nuevas tienen columnas propias que aprenden.
+- Para jugar (cargar sin `widen`) se sigue usando el adaptador.
+- La observación de combate queda en el formato M-C: PPO y el BC de combate ven las especies nuevas como desconocidas,
+  aunque sí ven sus efectos.
+
+**Validación del motor M-D** (06-12, equipo sintético con Heatran-Mega, Tatsugiri-Mega + Dondozo, Latias con Choice
+Specs, Garchomp con Choice Band e Incineroar con Assault Vest; válido en `regmdbo3`).
+- 24 partidas contra rivales M-D (`greedy_joint`, `mcts_h`, `human_bc`, `expectimax_bayesian`): sin errores.
+- Se vieron 16 Heatran-Mega con 12 activaciones de Water Compaction, 4 Tatsugiri-Mega con 4 de Special Order,
+  Commander con Dondozo y Order Up 17 veces. Los bloqueos de los objetos Choice los aplica el simulador.
+- La capa `showdown/regulation.py` corrige `moves.json` y poke-env (parche de diciembre, Order Up, Doodle) y la
+  habilidad de las Mega nuevas para las heurísticas.
+
+**Cola preparada:** `md_line_queue.sh` (carpeta M-D; espera `BC13_DONE`; salida `~/iapsvgc_runs/md1`, marca `MD_DONE`,
+puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `md_report.py`; reglas condicionales
+`md_report --decide`. Pruebas: `test_md_dataset.py`, `test_preview_vocab_adapter.py`, `test_pool_v2.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.43** | 2026-12-06 | Línea Reg M-D (§22, protocolo §4.46): segunda recolección M-D con umbrales BO3 ≥ 1200 / BO1 ≥ 1400 sin mitad superior; pool v2 (213 M-C + 47 M-D + 40 Las Vegas); rival M-D al 30 %, cuota M-D 25 % en el BC, rating M-D por percentil; conjunto unido (1 965 muestras M-D); vista previa con pesos ensanchados al vocabulario M-D; validación del motor M-D; cola `md_line_queue.sh` con reglas condicionales sobre BC11 / BC12 |
 | **0.42** | 2026-12-06 | **Reg M-D, primera pasada (terminó el 06-12 a las 14:42).** M-D empezó el 02-12, así que la escalera tiene 4 días. BO3: el índice trae 3.677 partidas, 1.297 con rating, repartidas así: 1.033 en 1000–1099, 224 en 1100–1199, 37 en 1200–1299 y solo **3 en ≥ 1300**. Con el corte de la mitad superior (1327) se baja **1 serie nueva**. BO1: 119 partidas con rating ≥ 1500; de las 60 de la mitad superior, las **60 son `sin_ots`** (en BO1 la hoja abierta es opcional), así que entran **0**. El cuello de botella no es la velocidad de descarga (la pasada tardó minutos) sino que la escalera todavía no madura. La pasada es acumulativa (`done_ids`), así que conviene repetirla periódicamente con los mismos filtros. **Arquetipo:** al indexar no se guarda ninguna etiqueta (el índice solo tiene id, rating y fecha). La clase se calcula después desde la hoja del equipo (`audit.plan_class` → `foe_pool._plan_class`, que usa `team_preview_obs._dex`). Para M-D hay que correrlo con `CHAMPIONS_DEX=md`, para que las Megas nuevas tengan su habilidad real (rl_env_spec v1.44). Validar los equipos M-D (`validate_regmc_teams`) necesita el Showdown actualizado (`7aa073fb2`), porque el fijado no tiene los formatos M-D (el nuevo sí conserva los de M-C, pero con la mecánica de M-D) |
 | **0.41** | 2026-12-06 | Decisión del usuario: se lanza la recolección de **Reg M-D** con los mismos filtros que M-C. BO3 `gen9championsvgc2026regmdbo3` con rating ≥ 1300 y BO1 `gen9championsvgc2026regmd` con rating ≥ 1500, ambos con `--top-frac 0.5`. Se exige hoja abierta (`\|showteam\|`) de los dos jugadores; si no, se descarta como `sin_ots`. Salida `human_replays/md_bo3` y `md_bo1`, con la misma sal que M-C (mismo id anónimo por jugador en las dos regulaciones). Todavía no se usa para el BC (faltan el dex y los equipos M-D) |
 | **0.40** | 2026-12-06 | BC12 pre-registrado (protocolo §4.44): vista previa ante TR y apoyo al TR |

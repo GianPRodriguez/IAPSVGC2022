@@ -2570,6 +2570,100 @@ min) → informe `bc13_report.py`. Cola `human_bc_bc13_queue.sh` (salida `~/iaps
 - Solo 6 equipos de sol en `eval`, 4 de ellos también con lluvia.
 - Mide la vista previa v2.1b con BC6TR: la mejor formación sin Primarina la elige la misma red, que no entiende el sol.
 
+### 4.46 Línea Reg M-D: C5 frente a la receta BC en M-D con el pool v2, fijado el 06-12-2026 antes de medir
+
+Decisión del usuario del 06-12-2026: empezar a entrenar en Reg M-D apenas termine la cola actual (BC11 → BC12 → BC13),
+sin quitar los equipos ni las partidas de M-C, con más peso para M-D. Solo PPO. Mismo objetivo de siempre: mejorar el BC
+como compañero de entrenamiento y validar que PPO juega mejor ante arquetipos gracias a entrenar con él, ahora en M-D.
+Detalles de datos, pool y pesos en `human_bc_spec.md` §22 (0.43).
+
+**Entorno (todo el experimento).**
+- Motor M-D (Showdown `7aa073fb2`, damage-calc `70dfff3`) en la carpeta M-D del servidor; `CHAMPIONS_DEX=md`,
+  `PREVIEW_VOCAB=md`.
+- Pool v2 (`PS_TEAM_POOL=v2`: 200 `train` con 31 M-D, 100 `eval` con 16 M-D, `fit` 170).
+- Rival de entrenamiento con equipo M-D al 30 % (`PS_TEAM_MD_PROB=0.3`). Equipo propio: el de siempre
+  (`ddqn_team.txt`, legal en M-D).
+
+**Pasos que no dependen de la cola actual** (se fijan ya):
+1. Conjunto M-D con el conversor M-D (mismas banderas que `human_bc_dataset_plan`), unido al M-C.
+2. BC M-D con la receta del paso 3 (§4.32): m1 (`--plan-obs`), m2 (+ `--rating-cond`), m3 (m2 afinado en clima y
+   trick room).
+   - Cuota M-D del 25 % del peso; rating M-D en escala M-C por percentil (decisión del usuario).
+   - Sin paso de elección: el compañero de entrenamiento es m3 (τ = 1, top-p 0,95, regla `tr`, vista previa `arq`),
+     como `k_tr_arq`.
+   - El rival de evaluación `htr_md` es m1 (τ = 0, regla `tr`, vista previa `arq`): hace el papel de M0 en `htr_arq`
+     (modelo sin rating ni afinado).
+3. Vista previa del BC desde v2.1b con pesos ensanchados al vocabulario M-D.
+4. Vista previa del agente `pvMD`: desde v2.1b ensanchada, piloto BC6TR s0, rivales `greedy_joint`, nivel 3, nivel 4 y
+   expectimax, 100 actualizaciones, grupo `fit`, se usa `final.pt` (receta de `pvC` / `pvTR`, §4.44). La misma para
+   los dos brazos entrenados.
+
+**Reglas condicionales** (fijadas antes de ver BC11, BC12 y M-D; `md_report --decide` → `decision.json`):
+
+| Qué | Regla |
+|---|---|
+| Compañero BC | Con apoyo al TR (`HUMAN_BC_TR_SUPPORT=1`, receta BC6TRS) solo si BC12 parte S mejora (R-S1 y R-S2); si no, BC6TR |
+| Currículo de TR de `pvMD` | 0,5 solo si BC12 parte T mejora (R-T1 y R-T2); si no, 0 |
+| Regla `trtw` (BC11) | No entra sola: BC6TW se mide frente a BC6T, no frente a BC6TR. Si mejora, se propone al usuario para la versión siguiente |
+| BC13 | Solo diagnóstico, no cambia nada |
+| Sin `bc12.json` | BC6TR y currículo 0; se declara el desvío en el registro |
+
+**Brazos** (6 corridas cada uno, semillas 0, 1, 2, 10, 11, 12, arranque `ppo_M_s{k mod 10}`, +1M pasos, vista previa
+`pvMD`):
+- **C5MD**: receta C5 (sin BC; fases y banderas de §4.35) entrenada en M-D;
+- **BCMD**: receta BC6TR (o BC6TRS por la regla) con el BC M-D como compañero (25 % de los pasos, currículo de TR 0,6
+  contra el BC, `--obs-field-turns 1`), entrenada en M-D;
+- **BC6TRmc** (solo evaluación): los checkpoints BC6TR de M-C (BC10) con la vista previa v2.1b, sin reentrenar.
+
+**Evaluación.** Mismas partidas para los tres brazos (semilla 29000 + 1000·índice; N2md: +500), equipos rivales de
+`eval` del pool v2:
+- N2a: H 2.3 y `htr_md`, 3 clases × 120 partidas pareadas, con log;
+- N2b: 200 partidas contra `greedy_solo`, `greedy_joint`, expectimax y nivel 3;
+- **N2md:** H 2.3 y `htr_md` solo con los 16 equipos M-D de `eval` (`--foe-regulation md`), 120 partidas pareadas;
+- N2c: 20 series por clase.
+
+**Reglas:**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-MD1** | C5MD → BCMD: N2a de las 3 clases (4 320 pares: 1 440 por clase) McNemar unilateral p < 0,05 **y** N2b con cota inferior 95 % > −1,5 pts | Sí: en M-D, entrenar con el BC hace mejor a PPO ante arquetipos |
+| S-MD1 | C5MD → BCMD en N2md, p < 0,05 | No (secundaria) |
+| S-MD2 | C5MD → BCMD en N2c, cota > −1,5 | No (secundaria) |
+| S-MD3 | BC6TRmc → BCMD en N2a de las 3 clases (y N2b, N2md, descriptivos) | No: ¿reentrenar en M-D suma frente a transferir los checkpoints M-C? |
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-MD1 | R-MD1 se cumple | ~40 % (en M-C, R-D3 dio +2,2 con p = 0,005; el BC M-D es casi todo M-C) |
+| H-MD2 | S-MD1: también contra los equipos M-D | ~25 % (16 equipos, pocos pares discordantes) |
+| H-MD3 | S-MD3: BCMD > BC6TRmc en N2a | ~45 % (misma receta; el entorno M-D cambia poco para el equipo propio) |
+
+**Siguiente paso fijado:**
+- Si R-MD1 se cumple, la receta BC (con la configuración de `decision.json`) pasa a ser la base de la línea M-D. Se
+  proponen DDQN y un pool v3 cuando haya más equipos M-D. Decide el usuario.
+- Si no, se informa por clase y por regulación del rival, y decide el usuario.
+- Si BC11 mejoró, se propone sumar `trtw` en la versión siguiente.
+
+**Orden y costo:**
+- Espera `BC13_DONE` → reglas condicionales → pruebas → conjunto M-D (~1 min) y unión → BC m1 / m2 / m3 y vista previa
+  del BC (~3–4 h) → `pvMD` (~1 h) → humo (3k pasos y 4 partidas estrictas contra rivales M-D) → 12 entrenamientos
+  (~15 h) → evaluación de 18 checkpoints (~4 h) → informe `md_report.py`.
+- Unas 24 h en total.
+- Cola `md_line_queue.sh` (carpeta M-D, salida `~/iapsvgc_runs/md1`, puertos 8770–8775, calculadora 8799 con caché
+  propia, marca `MD_DONE`).
+
+**Limitaciones:**
+- **Muy pocos datos M-D:** 1 965 muestras de 50 jugadores (1,1 % del conjunto). Con la cuota del 25 %, cada muestra M-D
+  pesa ~30 veces más; el tope de 3 % por jugador limita, pero hay riesgo de sobreajuste a esos jugadores.
+- La observación de combate usa el vocabulario M-C: PPO y el BC ven las especies, objetos y habilidades nuevas como
+  desconocidas (aunque sí ven sus efectos). Solo las vistas previas tienen el vocabulario M-D.
+- El pool v2 no tiene equipos con Heatran, Latias, Latios ni Tatsugiri.
+- El rival `htr_md` es otro modelo que `htr_arq`: los niveles de victoria no se comparan con los de M-C.
+- C5MD y BCMD difieren en el compañero BC, el currículo de TR y `--obs-field-turns` (la receta completa, como en R-D3).
+  La pregunta es por la receta, no por cada parte.
+- `pvMD` usa una sola semilla de entrenamiento.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
