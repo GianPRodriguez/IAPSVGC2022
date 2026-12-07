@@ -3874,6 +3874,73 @@ sobre C5 (R-D3, §5.42) aparece de nuevo con partidas nuevas.
 durante el TR. Decide el usuario. **Efecto en la línea M-D (§4.46):** por las reglas condicionales, md1 usa BC6TR como
 compañero (sin apoyo) y la vista previa `pvMD` sin currículo de TR. La versión 2 (§4.47) hereda lo mismo.
 
+#### Anexo a §5.44: diagnóstico con las repeticiones existentes (07-12-2026, descriptivo y post hoc, `bc12_diag.py` `a9c76b7`)
+
+Pedido del usuario: entender por qué ninguna parte de BC12 mejoró, sin entrenar nada. Se compararon pares por partida
+(mismo equipo rival, semilla y rival) frente a BC6TR, con las repeticiones N2a de las 6 corridas.
+
+**1. Parte T: la pérdida está entera en las partidas donde la vista previa cambió de formación, y sobre todo contra sol.**
+
+| Brazo | Clase | % de partidas con otra formación | Victoria con la misma (BC6TR / brazo) | Victoria con otra (BC6TR / brazo) |
+|---|---|---|---|---|
+| `pvTR` | clima | 45,8 % | 76,0 / 79,6 % | 77,9 / **60,3 %** |
+| `pvTR` | trick room | 50,0 % | 73,5 / 72,1 % | 73,8 / 69,3 % |
+| `pvTR` | tailwind | 72,5 % | 77,8 / 75,5 % | 65,4 / 61,4 % |
+| `pvC` | clima | 68,3 % | 77,0 / 79,2 % | 76,8 / **57,2 %** |
+| `pvC` | trick room | 60,0 % | 78,1 / 74,7 % | 70,6 / 73,6 % |
+
+- Contra **sol** (384 partidas por brazo): BC6TR 66,7 %, `pvTR` **43,2 %**, `pvC` **34,4 %**. Contra lluvia, `pvTR`
+  queda igual (81,9 frente a 81,8 %).
+- En clima, las vistas previas reentrenadas dejan a **Arcanine-H** (`pvC` −40 pts, `pvTR` −17), el contraataque de Roca y
+  Fuego contra Charizard-Mega-Y. Traen más **Gholdengo** (Acero; `pvTR` +20) y **Rillaboom** (Planta; `pvC` +23), los
+  dos débiles al Fuego potenciado por el sol.
+- Es lo que predice la auditoría de Mega (anexo 3 de §5.42): la vista previa no aplica el clima rival a los movimientos,
+  así que no ve cuánto pega el Fuego bajo sol. Reentrenarla con más presión la empuja a elecciones que empeoran ese
+  punto ciego.
+- `pvC` (sin currículo) gana mucho contra `htr_arq` en trick room (75,2 % con bloqueo frente a 59,3 %): abre con
+  Staraptor y Gholdengo (+30 pts cada uno) y deja de abrir con Raichu (−30). Como N2a trick room queda igual (74,0 frente
+  a 73,6 %), pierde contra H 2.3 lo que gana contra el BC.
+
+**2. El currículo de TR cambió el plan contra trick room: acepta el TR en lugar de presionar a quien lo pone.**
+
+| Brazo | Bloqueo | Victoria | TR activado | KO al que pone antes del TR |
+|---|---|---|---|---|
+| BC6TR | con (504) | 59,3 % | 99,4 % | 0,6 % |
+| BC6TR | sin (216) | 72,2 % | 82,9 % | 17,1 % |
+| `pvTR` | con | **63,1 %** (+3,8) | 99,4 % | 0,6 % |
+| `pvTR` | sin | **60,6 %** (−11,6) | 100,0 % | **0,0 %** |
+
+- Con bloqueo (el TR es inevitable), traer lentos ayuda: +3,8.
+- Sin bloqueo, `pvTR` ya no llega nunca al KO previo a quien pone el TR. En las partidas que BC6TR ganaba y `pvTR`
+  pierde, BC6TR había logrado ese KO en el 28 % y `pvTR` en el 0 %.
+- La vista previa necesitaría decidir **según** haya o no bloqueador; el currículo, en cambio, desplazó toda la
+  elección hacia un solo plan.
+
+**3. Parte S: el apoyo al TR cambió el combate, no las formaciones (son idénticas en el 100 % de los pares).**
+- Sin bloqueo, BC6TRS pierde 52 pares y gana 17 frente a BC6TR.
+- BC6TRS ataca más a quien pone el TR antes de que salga (0,40 frente a 0,23 ataques por partida) y lo mata más
+  (28,2 frente a 17,1 %). Pero cuando el TR sale igual, juega peor: en los pares que pierde, el TR se activó en los dos
+  brazos en el 100 %, y cambia menos durante el TR (0,21 frente a 0,33 por partida).
+- Lectura: entrenar contra un TR protegido le enseñó a volcarse sobre quien lo pone; contra un rival sin apoyo, ese
+  esfuerzo sale caro cuando no alcanza.
+- En clima, BC6TRS pierde contra lluvia (75,6 frente a 81,8 %) y sin clima rival (66,8 frente a 76,3 %), pero gana
+  contra sol (74,2 frente a 66,7 %). Apoya en parte la hipótesis de desplazamiento por exposición.
+- Por rival, pierde sobre todo contra el BC en trick room (−5,1).
+
+**4. Dato lateral:** con la misma vista previa (v2.1b), BC6TR rinde peor que C5 contra sol (66,7 frente a 76,0 %, 384
+pares). Entrenar con el BC y el currículo de TR ya había costado algo contra sol.
+
+**Conclusiones** (descriptivas; orientan, no deciden):
+- El fracaso de la parte T es de **la vista previa contra sol** (efectos de campo ausentes) y de **un plan único contra
+  TR** que no distingue si hay bloqueador. No es de desplazamiento del aprendizaje del combate: la red de combate es la
+  misma.
+- El fracaso de la parte S es de **comportamiento aprendido contra un compañero que el rival de evaluación no imita**.
+  Se descarta.
+- Las vistas previas reentrenadas sí encuentran valor contra TR (`pvC` +16 pts contra `htr_arq` con bloqueo), pero lo
+  pagan contra sol. Una vista previa que aplique los efectos de campo podría quedarse con lo primero sin lo segundo.
+  Es la "opción 2" (efectos de campo en la vista previa), que pasa a ser la mejora más respaldada; BC13 la mide
+  indirectamente.
+
 ### 5.43 BC11: la regla de tailwind no mejora a BC6T (R-W1 ❌), pero BC6TW > C5 (R-W3) se cumple (06-12-2026, código `02a8b6b`, informe `90ca7b6`)
 
 Pre-registro §4.43. 6 corridas BC6TW (semillas 0, 1, 2, 10, 11, 12) frente a BC6T y C5 de las mismas semillas. Los
