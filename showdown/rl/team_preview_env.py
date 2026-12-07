@@ -150,6 +150,15 @@ class TeamPreviewEnv:
             w = self._arq4_w.copy()
             w[i] = 0.0
             j = int(self._rng.choice(len(teams), p=w / w.sum()))
+        from showdown.rl.foe_pool import md_prob, regulation_foe
+        if md_prob() > 0.0:
+            # Pool v2: rival M-D con prob. p (generador propio, como el currículo de TR). Va antes del currículo de TR,
+            # que manda si se activa (igual que en combate, donde maybe_tr_curriculum_foe corre después; arreglo del
+            # 07-12-2026: antes el sorteo M-D pisaba al currículo).
+            if getattr(self, '_md_rng', None) is None:
+                self._md_rng = np.random.default_rng(int(self._rng.integers(0, 2**31 - 1)) + 7919)
+            from showdown.rl.pokeenv_backend import rl_team_split
+            j = regulation_foe(self._md_rng, teams, i, j, rl_team_split())
         p_tr = _preview_tr_curriculum()
         if p_tr > 0.0:
             # Nota de §5.42: con prob. p el rival es un equipo trick room del mismo grupo, para que la vista previa
@@ -163,13 +172,6 @@ class TeamPreviewEnv:
                 cand = [k for k in self._tr_idx if k != i]
                 if cand:
                     j = int(cand[int(self._tr_rng.integers(0, len(cand)))])
-        from showdown.rl.foe_pool import md_prob, regulation_foe
-        if md_prob() > 0.0:
-            # Pool v2: rival M-D con prob. p (generador propio, como el currículo de TR).
-            if getattr(self, '_md_rng', None) is None:
-                self._md_rng = np.random.default_rng(int(self._rng.integers(0, 2**31 - 1)) + 7919)
-            from showdown.rl.pokeenv_backend import rl_team_split
-            j = regulation_foe(self._md_rng, teams, i, j, rl_team_split())
         ours, foes = teams[i], teams[j]
         own = _fixed_own_team()
         if own is not None:

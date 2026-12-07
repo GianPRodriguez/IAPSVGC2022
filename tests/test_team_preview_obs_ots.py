@@ -20,7 +20,8 @@ def _salamence(sp=None, nature='Naive'):
 
 
 def test_dex_snapshot_pinned_to_showdown_commit():
-    assert T._dex()['meta']['ps_commit'] == '5b01be810'
+    # Cada regulación tiene su snapshot fijado (CHAMPIONS_DEX=md: motor M-D, PS 7aa073fb2).
+    assert T._dex()['meta']['ps_commit'] == {'mc': '5b01be810', 'md': '7aa073fb2'}[T.dex_regulation()]
 
 
 def test_vocab_covers_whole_pool():
