@@ -3932,6 +3932,46 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.45 BC13: dejar fuera a Primarina contra sol no mejora (R-P1 ❌) (07-12-2026, código `23c53de`)
+
+Pre-registro §4.45. Son 12 evaluaciones (BC6TR × 6 corridas, con Primarina y sin ella, contra los equipos de clima de
+`eval` que ponen sol), todas con rc = 0.
+- Incidente declarado: el puerto 8765 estaba tomado por un servicio ajeno. Las 5 evaluaciones lanzadas en él fallaron
+  con HTTP 404 y se repitieron con 5 puertos (8760–8764), con las mismas semillas.
+
+| Regla | Pares | Con Primarina (v2.1b) | Sin Primarina | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-P1: sin Primarina mejora** | 1 440 | 72,6 % | 70,4 % | −2,2 [−5,6, +1,1] | b/c = 306/274, p = 0,91 (bilateral 0,198) | ❌ |
+| H 2.3 (secundaria) | 720 | 68,8 % | 77,9 % | +9,2 [+4,7, +13,6] | p = 0,0001 | — |
+| `htr_arq` (secundaria) | 720 | 76,5 % | 62,9 % | −13,6 [−17,9, −9,0] | — | — |
+
+Por corrida (con → sin): s0 83,8 → 69,6; s1 72,1 → 78,3; s2 73,3 → 70,8; s10 65,4 → 66,7; s11 76,2 → 67,5;
+s12 65,0 → 69,6.
+
+**Mecanismo** (descriptivo):
+
+| Brazo | Sol rival puesto | Victoria con sol / sin sol | Traídos (% de partidas) |
+|---|---|---|---|
+| Con Primarina | 65,2 % | 73,1 % / 71,9 % | Staraptor 100, Arcanine-H 99, Primarina 80, Rillaboom 57, Gholdengo 45 |
+| Sin Primarina | 65,7 % | **60,4 %** / 89,7 % | Staraptor 100, Arcanine-H 93, Gholdengo 92, Rillaboom 84 |
+
+- **R-P1 no se cumple.** Primarina no es un error contra sol: sin ella, el agente pierde mucho más cuando el sol llega a
+  ponerse (60,4 % frente a 73,1 %).
+- El efecto depende del rival. Sin Primarina se gana más contra H 2.3 (+9,2) y bastante menos contra `htr_arq`
+  (−13,6). En la suma no hay ganancia.
+- Arcanine-H ya va en el 99 % de las partidas con la v2.1b. Por eso la pérdida de los reentrenados de BC12 (anexo a
+  §5.44) no está en "Primarina en vez de Arcanine-H", sino en vistas previas que dejan a Arcanine-H.
+- **Según la regla de §4.45, R-P1 ❌ implica "no se toca la vista previa por el sol".**
+- **Desvío declarado:** la línea M-D v3 (§4.48, opción 2) la pidió el usuario el 07-12-2026, antes de este resultado,
+  a partir del diagnóstico de BC12. No se apoya en R-P1, sino en que las vistas previas reentrenadas pierden contra sol
+  sin efectos de campo.
+  - BC13 apunta en la misma dirección: la v2.1b sin reentrenar (con Primarina y Arcanine-H) ya gana el 72,6 % contra
+    sol, y el problema aparece al reentrenar.
+  - La lectura de §4.48 no cambia: R-F1 y R-F2 deciden.
+  - Queda como riesgo nuevo que una vista previa con efectos de campo vea a Primarina debilitada por el sol y la deje
+    fuera, que es justo lo que BC13 muestra que cuesta. El mecanismo de md3 informa el porcentaje de partidas con
+    Primarina.
+
 ### 5.44 BC12: ni la vista previa ante TR ni el apoyo al TR mejoran; los dos empeoran trick room (07-12-2026, código `f880cf5`)
 
 Pre-registro §4.44. Base BC6TR (6 corridas de BC10). 30 combinaciones evaluadas con las mismas partidas (semilla
@@ -5536,3 +5576,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Anexo 3 a §5.42: auditoría de Mega (la vista previa no aplica efectos de campo cruzados: clima, campo, Fairy Aura, velocidad por clima; el combate solo falla en el turno previo a la Mega). Reg M-D: 4 Mega nuevas, y el dex tiene desactualizadas Heatran-Mega (Water Compaction) y Tatsugiri-Mega (Special Order). Pre-registro de §4.45 (BC13): BC6TR contra equipos de sol con y sin Primarina en la vista previa (`PREVIEW_EXCLUDE`, `--foe-weather`), R-P1; cola detrás de BC12. |
 | 2026-12-07 | Pre-registro de §4.48 (línea M-D v3, opción 2): `obs_field` en la vista previa (clima, campo y auras cruzados en las matrices de daño y velocidad; rl_env_spec v1.46); intercambio de vista previa sobre los checkpoints BCMD de md1 (BCMDc frente a BCMDF, 3 semillas de vista previa por brazo); R-F1 (N2a clima), R-F2 (sin retroceso), secundarias N2a 3 clases, N2sol, N2md y N2c; cola `md3_line_queue.sh` preparada sin encolar. |
 | 2026-12-07 | **Desvío declarado (md1, md2, md3):** md1 se detuvo en sus pruebas (13:31). Con el pool v2, el sorteo M-D del entorno de la vista previa pisaba al currículo de TR (`test_preview_tr_curriculum`), y el snapshot del dex M-D no coincidía con la prueba que fija el commit M-C. El sorteo M-D pasa a ir antes del currículo, como en combate, y la prueba acepta el commit de cada regulación. md1 y md3 usan currículo 0 (`decision.json`), así que no cambia ninguna corrida. Las tres colas se relanzan desde el mismo commit nuevo, que solo agrega este arreglo a los de §4.46–§4.48; las marcas de la parada quedan renombradas como `*.fallido_1`. |
+| 2026-12-07 | §5.45 BC13: R-P1 ❌ (sin Primarina −2,2, p = 0,91); sin ella se pierde más cuando el sol se pone (60,4 % frente a 73,1 %); efecto opuesto por rival (H 2.3 +9,2, `htr_arq` −13,6). Desvío declarado: md3 (§4.48) sigue por pedido del usuario, previo al resultado. Incidente del puerto 8765 declarado. |
