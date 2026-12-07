@@ -2748,6 +2748,131 @@ espera sobre todo que suban el Fake Out en el turno 1 al que pone el tailwind y 
 - El BC M-D sigue siendo el de md1 (1 965 muestras M-D). Las partidas M-D nuevas de esta semana se dejan para otra
   versión, para que haya un solo cambio.
 
+### 4.48 Línea Reg M-D, versión 3: vista previa con efectos de campo (opción 2), fijado el 07-12-2026 antes de medir
+
+Pedido del usuario tras el anexo a §5.44: preparar la opción 2 como versión 3 de la línea M-D. Solo PPO.
+**Preparado, no encolado**: se lanza con el OK del usuario.
+
+**Por qué:**
+- El anexo a §5.44 muestra que la pérdida de las vistas previas reentrenadas en BC12 está en las partidas con otra
+  formación. Se concentra en clima: contra sol, BC6TR gana el 66,7 %, `pvTR` el 43,2 % y `pvC` el 34,4 %. Además, las
+  vistas previas reentrenadas dejan fuera a Arcanine-H.
+- La auditoría de Mega (anexo 3 a §5.42) explica por qué: las matrices de daño y velocidad de la vista previa usan
+  siempre el campo vacío. Ni el sol de Charizard-Mega-Y baja los ataques de Agua de Primarina ni sube los de Fuego de
+  Arcanine-H. Solo hay una marca de habilidad en el bloque de cada Pokémon.
+
+**Intervención (una sola): `obs_field`** (`PREVIEW_OBS_FIELD`, `--obs-field 1`; rl_env_spec v1.46). Las matrices
+`D_us→foe`, `D_foe→us` y `S` pasan a ser el promedio ponderado sobre los escenarios de campo de cada par (nuestro i,
+rival j):
+- **Quién pone el campo:** cuenta la habilidad efectiva (la de la Mega si lleva su piedra) de los 12 Pokémon.
+  - Si el clima o el campo lo pone uno de los dos del par, entra con peso 1. Si lo ponen los dos, mitad y mitad.
+  - Si solo lo ponen otros (compañeros o rivales que pueden no salir), entra con peso 0,5 repartido entre ellos; el
+    resto del peso es campo vacío.
+  - Las auras (Fairy / Dark Aura) de otro Pokémon cuentan con probabilidad 1 (del par) o 0,5 (otros). La del propio
+    atacante ya estaba en P5.
+- **Efectos de clima:** sol y lluvia ×1,5 / ×0,5 a Fuego y Agua; Utility Umbrella los anula; Cloud Nine y Air Lock
+  anulan todo el clima. Arena: SpD ×1,5 a los tipo Roca. Nieve: Def ×1,5 a los tipo Hielo. Weather Ball cambia de tipo
+  y de potencia. Habilidades: Solar Power, Protosynthesis, Sand Force.
+- **Efectos de campo:** campo eléctrico, de hierba y psíquico ×1,3 al tipo del campo para un atacante en el suelo;
+  campo de niebla ×0,5 a Dragón contra un defensor en el suelo; campo de hierba ×0,5 a Earthquake y Bulldoze; campo
+  psíquico anula el daño de prioridad contra un defensor en el suelo. Habilidades: Quark Drive, Hadron Engine.
+- **Velocidad:** Swift Swim, Chlorophyll, Sand Rush y Slush Rush ×2 con su clima; Surge Surfer ×2 con campo eléctrico.
+- **No cambia:** la dimensión de la observación (la v2.1b carga igual), los bloques de cada Pokémon, el combate, los
+  rivales ni su vista previa (sin efectos de campo). Apagado, la observación es idéntica bit a bit (prueba
+  `test_off_is_unchanged`).
+- Cada checkpoint de vista previa guarda `obs_field`. La política congelada aplica la versión del checkpoint, no la
+  del entorno.
+- **Fuera:** Mega Sol (Meganium-Mega), Flower Gift, Aura Break, Water Compaction y el clima de los movimientos (Sunny
+  Day, Rain Dance), que quedan como estaban.
+
+**Prueba en seco** (laptop, nuestro equipo contra los 300 equipos M-C, 19 ms por observación con y sin efectos):
+
+| Clima del rival | Equipos | Celdas cambiadas `D_us→foe` | `D_foe→us` | `S` |
+|---|---|---|---|---|
+| Sol | 31 | 27,7 % | 41,2 % | 0,8 % |
+| Lluvia | 42 | 28,5 % | 32,7 % | 6,9 % |
+| Arena | 17 | 18,0 % | 19,1 % | 7,0 % |
+| Nieve | 18 | 16,5 % | 8,5 % | 0 % |
+| Sin clima | 183 | 17,1 % | 13,4 % | 0 % |
+
+- En los equipos sin clima también cambian celdas, por los campos de nuestro propio equipo: Grassy Surge de Rillaboom
+  y Electric Surge de Raichu-Mega-X.
+- Contra sol, cambio medio en la fila de cada Pokémon propio:
+  - Arcanine-H: +0,094 de daño hecho.
+  - Primarina: −0,059 de daño hecho.
+  - Gholdengo: +0,118 de daño recibido.
+  - Rillaboom: +0,12 de daño hecho, por su propio campo de hierba.
+- Va en la dirección que pide el diagnóstico.
+
+**Diseño: intercambio de vista previa** (como la parte T de BC12). Los combates son los mismos 6 checkpoints BCMD de
+md1 (semillas 0, 1, 2, 10, 11, 12), así que lo único que cambia es la vista previa:
+- **BCMDc** (control): receta `pvMD` sin efectos de campo. La semilla 0 es la `pvMD` de md1 y las semillas 1 y 2 se
+  entrenan nuevas.
+- **BCMDF**: la misma receta con `obs_field = 1`, semillas 0, 1 y 2.
+- La receta es la de md1: arranque desde v2.1b con pesos ensanchados, 100 actualizaciones, piloto BC6TR s0, currículo
+  de TR según `md1/decision.json` (0) y `fit`.
+- La corrida de combate k usa la vista previa de semilla k mód 10, de modo que cada vista previa sirve a 2 corridas.
+  Tres semillas por brazo reducen el ruido de reentrenar la vista previa, que en BC12 fue grande (`pvC`).
+
+**Evaluación:** partidas nuevas, las mismas para los dos brazos (semilla 41000 + 1000·índice; N2sol +300, N2md +500).
+No se solapan con md1 (29000–34500) ni con md2 (35000–40700).
+- N2a: H 2.3 y `htr_md`, 3 clases × 120 partidas pareadas, con log.
+- **N2sol:** clase clima, solo equipos de `eval` que ponen sol (`--foe-weather sun`), 120 pares, con log.
+- N2md: solo los equipos M-D de `eval`, 120 pares.
+- N2b: 200 partidas.
+- N2c: 20 series por clase.
+
+**Reglas (BCMDc → BCMDF):**
+
+| Id | Regla | Decide |
+|---|---|---|
+| **R-F1** | N2a **clase clima** (H 2.3 + `htr_md`, 720 pares): McNemar unilateral p < 0,05 | Sí: es donde el diagnóstico ubica la pérdida |
+| **R-F2** | Sin retroceso: N2a de las 3 clases con cota inferior 95 % > −1,5 pts **y** N2b con cota > −1,5 pts | Sí |
+| | **BCMDF mejora si se cumplen R-F1 y R-F2** | |
+| S-F1 | N2a de las 3 clases mejora (p < 0,05) | No |
+| S-F2 | N2sol mejora (p < 0,05) | No |
+| S-F3 | N2md mejora (p < 0,05) | No |
+| S-F4 | N2c con cota > −1,5 | No |
+
+**Mecanismo** (descriptivo): porcentaje de partidas con otra formación y victoria en las partidas con la misma
+formación y con otra. También el porcentaje de partidas en que se trae a Arcanine-H, Primarina, Gholdengo, Rillaboom,
+Raichu y Staraptor, por clase y contra sol.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Expectativa |
+|---|---|---|
+| H-F1 | R-F1: mejora en clima | ~40 % (el diagnóstico apunta aquí, pero reentrenar la vista previa tiene mucho ruido) |
+| H-F2 | R-F2: sin retroceso | ~60 % (`pvC` empeoró trick room en BC12 sin cambiar la observación) |
+| H-F3 | S-F2: mejora contra sol | ~50 % |
+| H-F4 | BCMDF trae a Arcanine-H contra sol ≥ 15 pts más que BCMDc | ~55 % |
+
+**Siguiente paso fijado:**
+- Si BCMDF mejora, `obs_field` pasa a la vista previa de la línea M-D. Se propone afinar juntos vista previa y combate
+  (PPO con la vista previa nueva), con un pre-registro aparte. Decide el usuario.
+- Si R-F1 se cumple y R-F2 no, se informa el intercambio entre clases y decide el usuario.
+- Si R-F1 no se cumple, se mira el mecanismo. Si la vista previa trae otra vez a Arcanine-H contra sol pero no gana,
+  el problema está en el combate. Si no la trae, la señal de las matrices no basta y habría que probar el aprendizaje
+  supervisado de la vista previa con las partidas humanas.
+
+**Orden y costo:**
+- Espera a que md2 termine (`MD2_DONE`) y comprueba que md1 terminó bien → pruebas → humo (1 actualización corta con
+  `obs_field`, que el checkpoint guarde `obs_field`, y 4 partidas contra sol) → 5 vistas previas (~1 h cada una) →
+  evaluación de 12 combinaciones (~3 h) → informe `md3_report.py`.
+- Unas 8–9 h en total.
+- Cola `md3_line_queue.sh`: carpeta nueva dentro de `~/iapsvgc_scratch/md/` (motor M-D), salida `~/iapsvgc_runs/md3`,
+  calculadora 8799 con caché propia, marca `MD3_DONE`. Se lanza con su vigía de caché.
+- Puertos: los primeros 5 libres en 8790–8798, comprobados con `ss` al arrancar. Es la lección de BC13: un servicio
+  ajeno tomó el 8765.
+
+**Limitaciones:**
+- Los checkpoints de combate se entrenaron con `pvMD` (sin efectos de campo). Una vista previa que elige otras
+  formaciones los pone en situaciones menos vistas. Esto juega en contra de BCMDF, igual que en BC12.
+- Los pesos de mezcla (1 / 0,5) son una aproximación fija, no aprendida. Una vista previa que conoce sus 4 elegidos
+  podría usar escenarios por formación, pero eso cambia la forma de la observación.
+- La vista previa del rival (`htr_md`, BC) sigue sin efectos de campo.
+- Pocos equipos de sol en `eval` del pool v2. N2sol es secundaria por eso.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -5409,3 +5534,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-06 | Pre-registro de §4.44 (BC12, solo PPO, base BC6TR): parte T, vista previa ante TR (`pvTR` con `PREVIEW_TR_CURRICULUM=0,5` frente a v2.1b; control `pvC`), R-T1 / R-T2 / R-T3; parte S, apoyo al TR en el BC (BC6TRS), R-S1 / R-S2 / R-S3 frente a C5; cola `human_bc_bc12_queue.sh` detrás de BC11 (rehace su informe), informe `bc12_report.py`. |
 | 2026-12-06 | Anexo 2 a §5.42: contra equipos de sol (Charizard-Mega-Y, Drought), la vista previa v2.1b trae a Primarina y abre con ella en el 100 % de las partidas; victoria 67 % contra `htr_arq` (85 % con lluvia). La vista previa ve la Mega y la marca de sol, pero no aplica el clima rival a los movimientos propios. |
 | 2026-12-06 | Anexo 3 a §5.42: auditoría de Mega (la vista previa no aplica efectos de campo cruzados: clima, campo, Fairy Aura, velocidad por clima; el combate solo falla en el turno previo a la Mega). Reg M-D: 4 Mega nuevas, y el dex tiene desactualizadas Heatran-Mega (Water Compaction) y Tatsugiri-Mega (Special Order). Pre-registro de §4.45 (BC13): BC6TR contra equipos de sol con y sin Primarina en la vista previa (`PREVIEW_EXCLUDE`, `--foe-weather`), R-P1; cola detrás de BC12. |
+| 2026-12-07 | Pre-registro de §4.48 (línea M-D v3, opción 2): `obs_field` en la vista previa (clima, campo y auras cruzados en las matrices de daño y velocidad; rl_env_spec v1.46); intercambio de vista previa sobre los checkpoints BCMD de md1 (BCMDc frente a BCMDF, 3 semillas de vista previa por brazo); R-F1 (N2a clima), R-F2 (sin retroceso), secundarias N2a 3 clases, N2sol, N2md y N2c; cola `md3_line_queue.sh` preparada sin encolar. |

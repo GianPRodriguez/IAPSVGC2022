@@ -67,6 +67,7 @@ def train(
     eval_periodic_episodes: int = 256,
     obs_abilities: Optional[bool] = None,
     init_from: str = '',
+    obs_field: Optional[bool] = None,
 ) -> PreviewPPOAgent:
     from showdown.rl.parallel import resolve_device
     from showdown.rl.preview_live import make_preview_env, provenance_lines, provenance_meta
@@ -88,11 +89,18 @@ def train(
     # Observación del preview (y de sus entornos, que heredan la variable): sigue a la config (P5).
     os.environ['RL_OBS_ABILITIES'] = '1' if cfg.obs_abilities else '0'
     print(f'[preview] observación: corrección de habilidades (P5) = {bool(cfg.obs_abilities)}', flush=True)
+    if obs_field is not None:
+        cfg.obs_field = bool(obs_field)
+    os.environ['PREVIEW_OBS_FIELD'] = '1' if cfg.obs_field else '0'
+    print(f'[preview] observación: efectos de campo en las matrices (opción 2) = {bool(cfg.obs_field)}', flush=True)
     agent = PreviewPPOAgent(cfg)
     if init_from:
         # §4.37 (BC6): arranque desde una vista previa entrenada (p. ej. la v2.1b). Se copian los pesos; la receta de
         # esta corrida (semilla, dispositivo, entropía, lr, clip) y los contadores no vienen del origen.
-        keep = {k: getattr(cfg, k) for k in ('seed', 'device', 'ent_coef', 'lr', 'clip_eps', 'rollout_episodes')}
+        # obs_field es de esta corrida: la opción 2 arranca de una vista previa sin efectos de campo (mismas
+        # dimensiones; cambian los valores de las matrices).
+        keep = {k: getattr(cfg, k) for k in ('seed', 'device', 'ent_coef', 'lr', 'clip_eps', 'rollout_episodes',
+                                             'obs_field')}
         agent.load(init_from, widen=True)  # M-C bajo PREVIEW_VOCAB=md: pesos ensanchados (entradas nuevas aprenden)
         for k, v in keep.items():
             setattr(agent.cfg, k, v)
@@ -108,7 +116,7 @@ def train(
         'agent': 'team_preview_ppo', 'seed': seed, 'device': device, 'smoke': smoke,
         'updates': updates, 'episodes_per_update': n, 'lr': float(cfg.lr),
         'clip_eps': float(cfg.clip_eps), 'obs_version': OBS_VERSION, 'obs_dim': OBS_DIM,
-        'obs_abilities': bool(cfg.obs_abilities),
+        'obs_abilities': bool(cfg.obs_abilities), 'obs_field': bool(cfg.obs_field),
         'backend': env.provenance, 'eval_baseline': eval_baseline, 'eval_seed': eval_seed,
     })
     n_periodic = resolve_eval_n(eval_periodic_episodes, smoke=smoke, smoke_n=32)
@@ -219,6 +227,8 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--obs-abilities', type=int, choices=(0, 1), default=None,
                    help='observación con la corrección de habilidades (P5): 1 = preview v2.1 (defecto), 0 = como v2')
     p.add_argument('--init-from', default='', help='§4.37: arranque desde una vista previa entrenada')
+    p.add_argument('--obs-field', type=int, choices=(0, 1), default=None,
+                   help='§4.48 (opción 2): matrices de pares con clima, campo y auras cruzados (defecto 0)')
     p.add_argument('--own-team', default='',
                    help='Equipo propio fijo (archivo export; p. ej. showdown/rl/data/ddqn_team.txt)')
     from showdown.rl.preview_live import add_live_cli_args, live_options_from_args
@@ -244,6 +254,7 @@ def main(argv: Optional[list] = None) -> int:
         canonical=bool(args.canonical),
         ent_coef=args.ent_coef,
         obs_abilities=None if args.obs_abilities is None else bool(args.obs_abilities),
+        obs_field=None if args.obs_field is None else bool(args.obs_field),
         live=live_options_from_args(args),
         eval_episodes=args.eval_episodes,
         eval_baseline=args.eval_baseline,

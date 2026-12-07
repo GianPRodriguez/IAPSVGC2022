@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.46** (BC12: ni `pvTR` ni el apoyo al TR mejoran, §5.44; líneas M-D v1 y v2 encoladas) |
+| **Versión** | **0.47** (línea M-D v3 preparada: vista previa con efectos de campo, §4.48) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -526,10 +526,23 @@ puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `
 - Cola `md2_line_queue.sh` (espera `MD_DONE ok` de md1; salida `~/iapsvgc_runs/md2`, marca `MD2_DONE`, puertos
   8780–8785), informe `md2_report.py` (reutiliza `bc11_report` con los brazos M-D), prueba `test_md2_report.py`.
 
+## 24. Línea Reg M-D, versión 3: vista previa con efectos de campo (protocolo §4.48)
+
+- Pedido del usuario tras el anexo a §5.44 ("opción 2"). **Preparada, no encolada.**
+- `obs_field` (rl_env_spec v1.46): las matrices de daño y velocidad de la vista previa aplican el clima, el campo y
+  las auras que pone cualquiera de los 12 Pokémon (Mega incluidas), ponderados por quién los pone.
+- Intercambio de vista previa sobre los 6 checkpoints BCMD de md1: BCMDc (control sin efectos de campo; semilla 0 =
+  `pvMD`) frente a BCMDF (`pvMDF`), 3 semillas de vista previa por brazo (corrida k → semilla k mód 10).
+- Reglas: R-F1 (N2a clima), R-F2 (sin retroceso en N2a de las 3 clases y en N2b); secundarias: N2a de las 3 clases,
+  N2sol (equipos que ponen sol), N2md y N2c. Mecanismo: formaciones y especies traídas.
+- Cola `md3_line_queue.sh` (espera `MD2_DONE`; salida `~/iapsvgc_runs/md3`, marca `MD3_DONE`, puertos libres en
+  8790–8798), informe `md3_report.py`, pruebas `test_preview_field.py` y `test_md3_report.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.47** | 2026-12-07 | Línea Reg M-D v3 (§24, protocolo §4.48): vista previa con efectos de campo (`obs_field`), intercambio de vista previa BCMDc → BCMDF sobre los checkpoints BCMD de md1, R-F1 / R-F2; cola `md3_line_queue.sh` preparada sin encolar |
 | **0.46** | 2026-12-07 | Resultado de BC12 (§21, protocolo §5.44): R-T1 ❌ (`pvTR` −2,9 en trick room, −4,2 en las 3 clases), R-S1 ❌ (BC6TRS −2,8), R-S3 ❌. Las reglas condicionales de §4.46 dejan BC6TR y currículo 0 en md1 |
 | **0.45** | 2026-12-06 | Línea Reg M-D v2 (§23, protocolo §4.47): BCMDW = receta BCMD + regla `trtw` en el compañero; rival `htw_md`; reglas R-MW1–R-MW3 y secundarias de trick room y N2md; cola `md2_line_queue.sh` preparada sin encolar |
 | **0.44** | 2026-12-06 | Resultado de BC11 (§19, protocolo §5.43): R-W1 ❌ (tailwind +2,8, p = 0,030 con Holm), R-W2 ✅, **R-W3 ✅ BC6TW > C5** (+2,6, p = 0,0012). Fake Out al que pone el tailwind 19 → 35–37 % |

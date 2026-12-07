@@ -31,6 +31,9 @@ class PreviewPPOConfig:
     # Observación nueva (P5 completo, rl_env_spec v1.33): preview v2.1 en adelante. Los checkpoints
     # anteriores (preview v2, congelado con PPO v1) cargan con False.
     obs_abilities: bool = True
+    # Opción 2 (§4.48, rl_env_spec v1.46): matrices de pares con clima, campo y auras cruzados. Los checkpoints
+    # anteriores cargan con False.
+    obs_field: bool = False
 
 
 class PreviewPPOAgent:
@@ -209,6 +212,7 @@ class PreviewPPOAgent:
             sd = payload['state_dict']
             cfg = payload.get('cfg') or {}
             self.cfg.obs_abilities = False  # anteriores a P5 (preview v2)
+            self.cfg.obs_field = False  # anteriores a la opción 2
             if isinstance(cfg, dict):
                 for k, v in cfg.items():
                     if hasattr(self.cfg, k):

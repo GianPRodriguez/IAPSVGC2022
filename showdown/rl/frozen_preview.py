@@ -155,6 +155,8 @@ class FrozenPreviewPolicy:
     last_order: Optional[Tuple[int, ...]] = None  # formación de la última batalla (diagnósticos)
     # Versión de la observación con que se entrenó el preview (P5): v2 False, v2.1 True.
     obs_abilities: bool = False
+    # Opción 2 (§4.48): matrices de pares con efectos de campo (lo guarda el checkpoint).
+    obs_field: bool = False
     # Preview no determinista (P1b): temperatura del sorteo cuando greedy=False; y la formación que
     # habría elegido el modo determinista en la última batalla (para medir cuánto se aparta).
     temperature: float = 1.0
@@ -185,6 +187,7 @@ class FrozenPreviewPolicy:
                 agent.cfg.device = self.device
                 agent.load(path)
                 self.obs_abilities = bool(getattr(agent.cfg, 'obs_abilities', False))
+                self.obs_field = bool(getattr(agent.cfg, 'obs_field', False))
                 self._agent = agent
 
                 canon = np.asarray(canonical_mask(), dtype=np.float32) if getattr(agent.cfg, 'canonical', False) else None
@@ -283,8 +286,8 @@ class FrozenPreviewPolicy:
         self._ensure()
         if self._chooser is None:
             return 0, FIXED_EXPORT_ORDER
-        from showdown.rl.team_preview_obs import obs_abilities_scope
-        with obs_abilities_scope(self.obs_abilities):
+        from showdown.rl.team_preview_obs import preview_obs_scope
+        with preview_obs_scope(self.obs_abilities, self.obs_field):
             obs = encode_preview_obs(PreviewObsBundle(our=_pad6(our), foe=_pad6(foe)))
         mask = np.asarray(legal_mask(6), dtype=np.float32)
         a = int(self._chooser(obs, mask))
@@ -307,8 +310,8 @@ class FrozenPreviewPolicy:
         if self._agent is None:
             return None
         import torch
-        from showdown.rl.team_preview_obs import obs_abilities_scope
-        with obs_abilities_scope(self.obs_abilities):
+        from showdown.rl.team_preview_obs import preview_obs_scope
+        with preview_obs_scope(self.obs_abilities, self.obs_field):
             obs = encode_preview_obs(PreviewObsBundle(our=_pad6(our), foe=_pad6(foe)))
         mask = np.asarray(legal_mask(6), dtype=np.float32)
         canon = getattr(self, '_canon', None)
@@ -341,9 +344,9 @@ class FrozenPreviewPolicy:
         self._ensure()
         if self._chooser is None:
             return 0, FIXED_EXPORT_ORDER
-        from showdown.rl.team_preview_obs import obs_abilities_scope
+        from showdown.rl.team_preview_obs import preview_obs_scope
         self.last_foe_keep = tuple(foe_keep) if foe_keep else None
-        with obs_abilities_scope(self.obs_abilities):
+        with preview_obs_scope(self.obs_abilities, self.obs_field):
             bundle = obs_bundle_from_pokeenv_battle(battle, foe_keep=foe_keep)
             obs = encode_preview_obs(bundle)
         mask = exclude_mask(np.asarray(legal_mask(6), dtype=np.float32), [m.species for m in bundle.our])

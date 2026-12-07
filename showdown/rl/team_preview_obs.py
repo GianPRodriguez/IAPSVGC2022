@@ -277,6 +277,54 @@ class obs_abilities_scope:
         return False
 
 
+# Efectos de campo cruzados en las matrices de pares (opción 2, protocolo §4.48; rl_env_spec v1.46). Apagado por
+# defecto: las vistas previas anteriores no cambian. Cada checkpoint de vista previa guarda ``obs_field``.
+_OBS_FIELD: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('preview_obs_field', default=None)
+
+
+def obs_field_default() -> bool:
+    return _os.environ.get('PREVIEW_OBS_FIELD', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def obs_field_on() -> bool:
+    v = _OBS_FIELD.get()
+    return obs_field_default() if v is None else bool(v)
+
+
+class obs_field_scope:
+    """``with obs_field_scope(flag):`` fija si las matrices de pares aplican los efectos de campo."""
+
+    def __init__(self, flag: Optional[bool]):
+        self.flag, self._tok = flag, None
+
+    def __enter__(self):
+        if self.flag is not None:
+            self._tok = _OBS_FIELD.set(bool(self.flag))
+        return self
+
+    def __exit__(self, *exc):
+        if self._tok is not None:
+            _OBS_FIELD.reset(self._tok)
+        return False
+
+
+class preview_obs_scope:
+    """Versión completa de la observación de una vista previa: P5 (habilidades) y efectos de campo."""
+
+    def __init__(self, abilities: Optional[bool], field: Optional[bool] = None):
+        self._a, self._f = obs_abilities_scope(abilities), obs_field_scope(field)
+
+    def __enter__(self):
+        self._a.__enter__()
+        self._f.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        self._f.__exit__(*exc)
+        self._a.__exit__(*exc)
+        return False
+
+
 _P5_FLAG_POWER = {'toughclaws': ('contact', 1.3), 'ironfist': ('punch', 1.2), 'strongjaw': ('bite', 1.5),
                   'megalauncher': ('pulse', 1.5), 'sharpness': ('slicing', 1.5), 'punkrock': ('sound', 1.3)}
 _P5_WEATHER_BALL = {'sun': 'Fire', 'rain': 'Water', 'sand': 'Rock', 'snow': 'Ice'}
@@ -1061,17 +1109,59 @@ def _mid(lo: Dict[str, float], hi: Dict[str, float], k: str) -> float:
     return 0.5 * (lo[k] + hi[k])
 
 
-def expected_damage_frac(att: _Profile, dfn: _Profile) -> float:
-    """Daño esperado del mejor movimiento de ``att`` sobre ``dfn`` (fracción de HP)."""
+@dataclass(frozen=True)
+class FieldState:
+    """Un escenario de campo para las matrices de la vista previa (opción 2, §4.48).
+
+    ``aura``: probabilidad de que cada aura (``fairy`` / ``dark``) esté activa por un Pokémon distinto del atacante
+    (la del propio atacante ya entra en ``preview_move_mods``)."""
+    weather: Optional[str] = None
+    terrain: Optional[str] = None
+    aura: Tuple[Tuple[str, float], ...] = ()
+
+
+_NO_FIELD = FieldState()
+_WEATHER_NEGATE = {'cloudnine', 'airlock'}
+_WEATHER_SPEED = {'swiftswim': 'rain', 'chlorophyll': 'sun', 'sandrush': 'sand', 'slushrush': 'snow'}
+_TERRAIN_BOOST = {'electric': 'Electric', 'grassy': 'Grass', 'psychic': 'Psychic'}
+_GRASSY_HALF = {'earthquake', 'bulldoze', 'magnitude'}
+# Peso de un efecto que pone un compañero o un Pokémon del otro equipo que no es parte del par (puede no salir a
+# combate): mezcla 50 / 50 con el campo vacío. Si lo pone uno de los dos del par, el efecto entra con peso 1.
+FIELD_TEAM_WEIGHT = 0.5
+
+
+def _grounded(p: _Profile) -> bool:
+    return 'Flying' not in p.types and p.ability != 'levitate' and p.item != 'airballoon'
+
+
+def expected_damage_frac(att: _Profile, dfn: _Profile, field: Optional[FieldState] = None) -> float:
+    """Daño esperado del mejor movimiento de ``att`` sobre ``dfn`` (fracción de HP).
+
+    ``field`` (opción 2): clima, campo y auras ajenas del escenario; None = campo vacío (vista previa ≤ v2.1)."""
     if not att.present or not dfn.present or not att.damaging:
         return 0.0
+    f = field or _NO_FIELD
+    weather = f.weather
+    if weather and (att.ability in _WEATHER_NEGATE or dfn.ability in _WEATHER_NEGATE):
+        weather = None
+    umbrella = 'utilityumbrella' in (att.item, dfn.item)
+    aura = dict(f.aura)
     hp = max(1.0, _mid(dfn.smin, dfn.smax, 'hp'))
     immune_type = IMMUNITY_ABILITIES.get(dfn.ability)
     best = 0.0
     for mv in att.damaging:
-        if immune_type and normalize_type(mv.type) == immune_type and att.ability != 'moldbreaker':
+        mtype, power = mv.type, mv.power
+        if field is not None and mv.mid == 'weatherball':
+            if weather:
+                mtype, power = _P5_WEATHER_BALL[weather], 100.0
+            else:
+                mtype, power = 'Normal', 50.0
+        ntype = normalize_type(mtype)
+        if immune_type and ntype == immune_type and att.ability != 'moldbreaker':
             continue
-        eff = type_effectiveness(mv.type, dfn.types)
+        if f.terrain == 'psychic' and mv.priority > 0 and _grounded(dfn):
+            continue
+        eff = type_effectiveness(mtype, dfn.types)
         if eff <= 0:
             continue
         if mv.fixed_damage is not None:
@@ -1087,23 +1177,54 @@ def expected_damage_frac(att: _Profile, dfn: _Profile) -> float:
                     a *= 1.5
                 if mv.category == 'Special' and att.item == 'choicespecs':
                     a *= 1.5
+                if weather == 'sun' and att.ability == 'solarpower' and mv.category == 'Special':
+                    a *= 1.5
+                if mv.offensive_stat in ('atk', 'spa') and (
+                        (weather == 'sun' and att.ability == 'protosynthesis')
+                        or (f.terrain == 'electric' and att.ability == 'quarkdrive')):
+                    hi = max(('atk', 'spa', 'def', 'spd', 'spe'), key=lambda k: _mid(att.smin, att.smax, k))
+                    if hi == mv.offensive_stat:
+                        a *= 1.3
+                if f.terrain == 'electric' and att.ability == 'hadronengine' and mv.category == 'Special':
+                    a *= 4.0 / 3.0
             d = max(1.0, _mid(dfn.smin, dfn.smax, mv.defensive_stat))
             if mv.defensive_stat == 'spd' and dfn.item == 'assaultvest':
                 d *= 1.5
-            base = math.floor(math.floor(22.0 * mv.power * a / d) / 50.0) + 2.0
+            if weather == 'sand' and mv.defensive_stat == 'spd' and 'Rock' in dfn.types:
+                d *= 1.5
+            if weather == 'snow' and mv.defensive_stat == 'def' and 'Ice' in dfn.types:
+                d *= 1.5
+            base = math.floor(math.floor(22.0 * power * a / d) / 50.0) + 2.0
             mod = 0.925  # media del factor aleatorio 0.85–1.00
             if mv.spread:
                 mod *= 0.75
-            if mv.type in att.types:
+            if field is not None:
+                if weather in ('sun', 'rain') and not umbrella:
+                    if ntype == 'Fire':
+                        mod *= 1.5 if weather == 'sun' else 0.5
+                    elif ntype == 'Water':
+                        mod *= 1.5 if weather == 'rain' else 0.5
+                if weather == 'sand' and att.ability == 'sandforce' and ntype in ('Rock', 'Ground', 'Steel'):
+                    mod *= 1.3
+                if f.terrain and _grounded(att) and _TERRAIN_BOOST.get(f.terrain) == ntype:
+                    mod *= 1.3
+                if f.terrain == 'misty' and ntype == 'Dragon' and _grounded(dfn):
+                    mod *= 0.5
+                if f.terrain == 'grassy' and mv.mid in _GRASSY_HALF and _grounded(dfn):
+                    mod *= 0.5
+                pa = aura.get(ntype.lower(), 0.0) if ntype in ('Fairy', 'Dark') else 0.0
+                if pa > 0 and att.ability not in _AURA:
+                    mod *= 1.0 + pa / 3.0
+            if mtype in att.types:
                 mod *= 2.0 if att.ability == 'adaptability' else 1.5
             mod *= eff
             if att.item == 'lifeorb':
                 mod *= 1.3
             elif att.item == 'expertbelt' and eff > 1.0:
                 mod *= 1.2
-            elif TYPE_BOOST_ITEMS.get(att.item) == normalize_type(mv.type):
+            elif TYPE_BOOST_ITEMS.get(att.item) == ntype:
                 mod *= 1.2
-            if eff > 1.0 and RESIST_BERRIES.get(dfn.item) == normalize_type(mv.type):
+            if eff > 1.0 and RESIST_BERRIES.get(dfn.item) == ntype:
                 mod *= 0.5
             if dfn.ability in ('multiscale', 'shadowshield'):
                 mod *= 0.5
@@ -1114,17 +1235,23 @@ def expected_damage_frac(att: _Profile, dfn: _Profile) -> float:
     return float(min(best, 2.0))
 
 
-def _speed_range(p: _Profile) -> Tuple[float, float]:
+def _speed_range(p: _Profile, field: Optional[FieldState] = None) -> Tuple[float, float]:
     mult = 1.5 if p.item == 'choicescarf' else 1.0
+    if field is not None:
+        w = _WEATHER_SPEED.get(p.ability)
+        if (w and field.weather == w) or (p.ability == 'surgesurfer' and field.terrain == 'electric'):
+            mult *= 2.0
     return p.smin['spe'] * mult, p.smax['spe'] * mult
 
 
-def speed_relation(a: _Profile, b: _Profile) -> float:
+def speed_relation(a: _Profile, b: _Profile, field: Optional[FieldState] = None) -> float:
     """+1 siempre más rápido, −1 siempre más lento, (−0.5, 0.5) si depende."""
     if not a.present or not b.present:
         return 0.0
-    alo, ahi = _speed_range(a)
-    blo, bhi = _speed_range(b)
+    if field is not None and field.weather and (a.ability in _WEATHER_NEGATE or b.ability in _WEATHER_NEGATE):
+        field = FieldState(None, field.terrain, field.aura)
+    alo, ahi = _speed_range(a, field)
+    blo, bhi = _speed_range(b, field)
     if alo > bhi:
         return 1.0
     if ahi < blo:
@@ -1133,9 +1260,41 @@ def speed_relation(a: _Profile, b: _Profile) -> float:
     return float(0.5 * (am - bm) / max(am, bm, 1.0))
 
 
-def pair_matrices(our: Sequence[PreviewMonFeat], foe: Sequence[PreviewMonFeat]
-                  ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(D_us→foe, D_foe→us, S) con forma (6,6); índices [nuestro i, rival j]."""
+def _mix(direct: Sequence[Optional[str]], team: Sequence[Optional[str]]) -> List[Tuple[Optional[str], float]]:
+    """Distribución de un efecto excluyente (clima o campo) para un par: si lo pone uno de los dos, uniforme entre
+    esos; si solo lo ponen otros, ``FIELD_TEAM_WEIGHT`` repartido entre esos y el resto sin efecto."""
+    d = sorted({v for v in direct if v})
+    if d:
+        return [(v, 1.0 / len(d)) for v in d]
+    t = sorted({v for v in team if v})
+    if t:
+        return [(None, 1.0 - FIELD_TEAM_WEIGHT)] + [(v, FIELD_TEAM_WEIGHT / len(t)) for v in t]
+    return [(None, 1.0)]
+
+
+def field_scenarios(pair: Sequence[_Profile], others: Sequence[_Profile]) -> List[Tuple[FieldState, float]]:
+    """Escenarios de campo (y su peso) para el par (nuestro i, rival j), según quién pone clima, campo o aura
+    entre los 12 Pokémon de la vista previa (habilidad efectiva: la de la Mega si lleva su piedra)."""
+    src = lambda ps, table: [table.get(p.ability) for p in ps if p is not None and p.present]  # noqa: E731
+    weathers = _mix(src(pair, _WEATHER_AB), src(others, _WEATHER_AB))
+    terrains = _mix(src(pair, _TERRAIN_AB), src(others, _TERRAIN_AB))
+    aura = []
+    for ab, key in (('fairyaura', 'fairy'), ('darkaura', 'dark')):
+        if any(p is not None and p.present and p.ability == ab for p in pair):
+            aura.append((key, 1.0))
+        elif any(p is not None and p.present and p.ability == ab for p in others):
+            aura.append((key, FIELD_TEAM_WEIGHT))
+    aura_t = tuple(aura)
+    return [(FieldState(w, t, aura_t), pw * pt) for w, pw in weathers for t, pt in terrains]
+
+
+def pair_matrices(our: Sequence[PreviewMonFeat], foe: Sequence[PreviewMonFeat],
+                  field: Optional[bool] = None) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(D_us→foe, D_foe→us, S) con forma (6,6); índices [nuestro i, rival j].
+
+    ``field`` (opción 2, §4.48; None = ``obs_field_on()``): cada celda es el promedio ponderado sobre los escenarios
+    de campo del par (``field_scenarios``). Apagado = campo vacío, igual que la vista previa ≤ v2.1."""
+    use_field = obs_field_on() if field is None else bool(field)
     po = [mon_profile(our[i]) if i < len(our) else None for i in range(N_POOL)]
     pf = [mon_profile(foe[j]) if j < len(foe) else None for j in range(N_POOL)]
     d_of = np.zeros((N_POOL, N_POOL), dtype=np.float32)
@@ -1146,9 +1305,16 @@ def pair_matrices(our: Sequence[PreviewMonFeat], foe: Sequence[PreviewMonFeat]
             a, b = po[i], pf[j]
             if a is None or b is None:
                 continue
-            d_of[i, j] = expected_damage_frac(a, b)
-            d_fo[i, j] = expected_damage_frac(b, a)
-            s[i, j] = speed_relation(a, b)
+            if not use_field:
+                d_of[i, j] = expected_damage_frac(a, b)
+                d_fo[i, j] = expected_damage_frac(b, a)
+                s[i, j] = speed_relation(a, b)
+                continue
+            others = [p for k, p in enumerate(po) if k != i] + [p for k, p in enumerate(pf) if k != j]
+            for fs, w in field_scenarios((a, b), others):
+                d_of[i, j] += w * expected_damage_frac(a, b, fs)
+                d_fo[i, j] += w * expected_damage_frac(b, a, fs)
+                s[i, j] += w * speed_relation(a, b, fs)
     return d_of, d_fo, s
 
 
