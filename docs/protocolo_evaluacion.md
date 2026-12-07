@@ -3723,6 +3723,71 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.43 BC11: la regla de tailwind no mejora a BC6T (R-W1 ❌), pero BC6TW > C5 (R-W3) se cumple (06-12-2026, código `02a8b6b`, informe `90ca7b6`)
+
+Pre-registro §4.43. 6 corridas BC6TW (semillas 0, 1, 2, 10, 11, 12) frente a BC6T y C5 de las mismas semillas. Los
+18 checkpoints se evaluaron de nuevo con las mismas partidas. La cola terminó a las 23:04. Su informe falló por el
+desborde binomial ya conocido (código viejo) y BC12 lo rehizo a las 23:06 con el código corregido (`90ca7b6`).
+
+**Comprobación de la regla:** el tailwind rival se activa contra `htw_arq` en el 92,4 / 89,6 / 79,7 % de las
+partidas (C5 / BC6T / BC6TW), con decisiones forzadas en los 3 brazos. La regla funciona, así que R-W1b es informativa.
+
+| Regla | Pares | BC6T | BC6TW | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-W1a: N2a tailwind (H 2.3 + `htr_arq`)** | 1 440 | 67,9 % | 70,7 % | +2,8 [−0,1; +5,6] | b/c = 196/236, p = 0,030 | ❌ (Holm: pedía < 0,025) |
+| **R-W1b: tailwind contra `htw_arq`** | 720 | 58,5 % | 61,9 % | +3,5 [−1,2; +8,1] | b/c = 132/157, p = 0,079 | ❌ |
+| **R-W2: N2a 3 clases sin retroceso** | 4 320 | 71,9 % | 72,8 % | +0,9 | cota −0,5 > −1,5 | ✅ |
+| **R-W2: N2b sin retroceso** | 4 800 | 85,0 % | 84,9 % | −0,2 | cota −1,2 > −1,5 | ✅ |
+| S1: N2a 3 clases mejora | 4 320 | 71,9 % | 72,8 % | +0,9 [−0,7; +2,5] | p = 0,15 | ❌ |
+| S2: N2c series | 720 | 73,3 % | 70,6 % | −2,8 | cota −5,9 | ❌ |
+
+**BC6TW mejora a BC6T (R-W1 y R-W2): no.** El tailwind sube en las dos pruebas (+2,8 y +3,5 pts), pero ninguna
+pasa Holm. R-W1a quedó cerca: p = 0,030 frente a 0,025.
+
+**R-W3, pregunta del baseline 5 (C5 → BC6TW):**
+
+| Indicador | Pares | C5 | BC6TW | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| N2a 3 clases | 4 320 | 70,2 % | 72,8 % | **+2,6** [+0,9; +4,2] | p = 0,0012 | ✅ |
+| N2b | 4 800 | 83,8 % | 84,9 % | +1,0 | cota +0,0 > −1,5 | ✅ |
+| N2c (descriptivo) | 720 | 67,4 % | 70,6 % | +3,2 | cota +0,1 | — |
+
+**R-W3 se cumple:** entrenar con el BC con la regla de tailwind hace mejor a PPO ante arquetipos que el control sin BC.
+- Por clase (C5 → BC6TW): clima −0,1 [−2,8; +2,6]; trick room +3,5 [+0,6; +6,4]; tailwind +4,4 [+1,6; +7,2];
+  tailwind contra `htw_arq` +8,5 [+4,0; +13,1].
+- Referencia C5 → BC6T con las mismas partidas: +1,7 [+0,1; +3,4].
+- Es la segunda vez que la pregunta del baseline 5 se responde que sí con una receta BC; la primera fue BC6TR en
+  §5.42 (+2,2, p = 0,005).
+
+**Mecanismo** (descriptivo, clase tailwind, BC6T → BC6TW): 5 de las 6 direcciones fijadas se cumplen en los dos rivales.
+
+| Medida | `htr_arq` | `htw_arq` |
+|---|---|---|
+| Fake Out t1 al que pone (si puede) | 19,2 → **34,7 %** | 20,1 → **37,4 %** |
+| KO al que pone en t ≤ 2 | 31,8 → 37,1 % | 34,3 → 40,3 % |
+| Tailwind propio con el rival activo | 5,4 → 5,8 % | 26,8 → 28,5 % |
+| % de turnos de TW rival con velocidades igualadas | 11,2 → 13,4 % | 16,7 → 19,5 % |
+| % de ataques al que aprovecha durante el TW | 63,6 → 57,4 % (✗) | 62,3 → 64,0 % |
+| Brecha de victoria con / sin TW rival | 5,2 → 4,7 pts | 33,0 → 25,4 pts |
+
+- BC6TW aprendió a cortar el tailwind antes de que salga: casi duplica el Fake Out al que lo pone y mata más a ese
+  Pokémon en los dos primeros turnos.
+- Por eso el tailwind rival se activa menos contra BC6TW (79,7 % frente a 89,6 %).
+
+**Hipótesis:**
+
+| Id | Expectativa | Resultado |
+|---|---|---|
+| H-W1 (R-W1) | ~40 % | ❌ (cerca en N2a) |
+| H-W2 (R-W2) | ~65 % | ✅ |
+| H-W3 (tailwind propio > 10 % contra `htw_arq`) | ~35 % | La premisa era errónea: contra `htw_arq` ya era 23–27 % en los 3 brazos; BC6TW sube +1,7 pts. Contra `htr_arq` queda en 5,8 % |
+| H-W4 (S1) | ~20 % | ❌ |
+| H-W5 (R-W3) | ~35 % | ✅ |
+
+**Siguiente paso fijado (§4.43):** R-W1 no se cumple, así que exponer al agente a un tailwind bien ejecutado no basta
+para superar a BC6T en tailwind. R-W3 sí se cumple: como en §5.42, una receta BC supera a C5. Para la línea M-D
+(§4.46), la regla `trtw` no entra sola, y la regla condicional lo registra como "no mejora".
+
 ### 5.42 BC10, opción D: el currículo de TR no pasa R-D1, pero BC6TR > C5 (R-D3) se cumple (06-12-2026, código `a8e302a`, informe `90ca7b6`)
 
 Pre-registro §4.42. 6 corridas por brazo (semillas 0, 1, 2, 10, 11, 12). C5, BC6T y BC6TR se evaluaron de nuevo en la

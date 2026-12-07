@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.43** (línea Reg M-D: pool v2, conjunto M-C + M-D, cola preparada, protocolo §4.46) |
+| **Versión** | **0.44** (BC11: BC6TW no mejora a BC6T, pero BC6TW > C5, §5.43; línea Reg M-D preparada, §4.46) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -421,6 +421,11 @@ niveles completo.
   - Comprobación de la regla: tailwind rival activado ≥ 60 % contra `htw_arq`. El mecanismo se mide con `plan_phase`.
 - Cola `human_bc_bc11_queue.sh` (espera a BC10; salida `~/iapsvgc_runs/bc11`, marca `BC11_DONE`; encolada el 05-12-2026, 20:59),
   informe `bc11_report.py`, pruebas `test_bc11.py` y `test_human_bc_hybrid.py`.
+- **Resultado (§5.43, 06-12-2026):**
+  - BC6TW no mejora a BC6T: R-W1 ❌ (tailwind +2,8, p = 0,030, Holm pedía < 0,025; contra `htw_arq` +3,5,
+    p = 0,079). R-W2 ✅.
+  - **R-W3 ✅: BC6TW > C5** (N2a +2,6, p = 0,0012; N2b cota 0,0).
+  - Mecanismo: el Fake Out al que pone el tailwind casi se duplica (19 → 35–37 %).
 
 ## 20. Regla de apoyo al TR (anexo de §5.42)
 
@@ -508,6 +513,7 @@ puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.44** | 2026-12-06 | Resultado de BC11 (§19, protocolo §5.43): R-W1 ❌ (tailwind +2,8, p = 0,030 con Holm), R-W2 ✅, **R-W3 ✅ BC6TW > C5** (+2,6, p = 0,0012). Fake Out al que pone el tailwind 19 → 35–37 % |
 | **0.43** | 2026-12-06 | Línea Reg M-D (§22, protocolo §4.46): segunda recolección M-D con umbrales BO3 ≥ 1200 / BO1 ≥ 1400 sin mitad superior; pool v2 (213 M-C + 47 M-D + 40 Las Vegas); rival M-D al 30 %, cuota M-D 25 % en el BC, rating M-D por percentil; conjunto unido (1 965 muestras M-D); vista previa con pesos ensanchados al vocabulario M-D; validación del motor M-D; cola `md_line_queue.sh` con reglas condicionales sobre BC11 / BC12 |
 | **0.42** | 2026-12-06 | **Reg M-D, primera pasada (terminó el 06-12 a las 14:42).** M-D empezó el 02-12, así que la escalera tiene 4 días. BO3: el índice trae 3.677 partidas, 1.297 con rating, repartidas así: 1.033 en 1000–1099, 224 en 1100–1199, 37 en 1200–1299 y solo **3 en ≥ 1300**. Con el corte de la mitad superior (1327) se baja **1 serie nueva**. BO1: 119 partidas con rating ≥ 1500; de las 60 de la mitad superior, las **60 son `sin_ots`** (en BO1 la hoja abierta es opcional), así que entran **0**. El cuello de botella no es la velocidad de descarga (la pasada tardó minutos) sino que la escalera todavía no madura. La pasada es acumulativa (`done_ids`), así que conviene repetirla periódicamente con los mismos filtros. **Arquetipo:** al indexar no se guarda ninguna etiqueta (el índice solo tiene id, rating y fecha). La clase se calcula después desde la hoja del equipo (`audit.plan_class` → `foe_pool._plan_class`, que usa `team_preview_obs._dex`). Para M-D hay que correrlo con `CHAMPIONS_DEX=md`, para que las Megas nuevas tengan su habilidad real (rl_env_spec v1.44). Validar los equipos M-D (`validate_regmc_teams`) necesita el Showdown actualizado (`7aa073fb2`), porque el fijado no tiene los formatos M-D (el nuevo sí conserva los de M-C, pero con la mecánica de M-D) |
 | **0.41** | 2026-12-06 | Decisión del usuario: se lanza la recolección de **Reg M-D** con los mismos filtros que M-C. BO3 `gen9championsvgc2026regmdbo3` con rating ≥ 1300 y BO1 `gen9championsvgc2026regmd` con rating ≥ 1500, ambos con `--top-frac 0.5`. Se exige hoja abierta (`\|showteam\|`) de los dos jugadores; si no, se descarta como `sin_ots`. Salida `human_replays/md_bo3` y `md_bo1`, con la misma sal que M-C (mismo id anónimo por jugador en las dos regulaciones). Todavía no se usa para el BC (faltan el dex y los equipos M-D) |
