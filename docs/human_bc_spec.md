@@ -566,10 +566,38 @@ Sonda `live_probe.py` (invitado, sin cuenta, sin guardar nombres ni partidas), 3
 - El espectador recibe el registro completo al entrar (incluido `showteam`) y lo sigue hasta `win`. Es el mismo
   registro que una repetición, compatible con el conversor.
 
+## 26. Robot espectador Reg M-D: implementación (09-12-2026)
+
+Pedido del usuario: "impleméntalo y déjalo listo para lanzar, solo considerar BO3, ya no BO1. Que el tope sea 10 GB".
+La implementación no usa Claude ni red de pago. Es un proceso Python en el servidor que entra como invitado.
+
+| Pieza | Qué hace |
+|---|---|
+| `showdown/human_bc/live_spectator.py` | Pide `roomlist` de `gen9championsvgc2026regmdbo3` cada 60 s, entra a las salas de jugadores del ranking público con ≥ 1200 (como mucho 20 a la vez, una cada 2 s) y sigue cada una hasta `win`. Al terminar la partida la filtra y la guarda |
+| Filtros (`build_record`) | Rechaza la partida si: no terminó (`sin_fin`); no hay `showteam` de **ambos** antes del primer `|turn|` (`sin_ots_inicio`); faltan jugadores; queda algún nombre sin anonimizar (`residuo`); el mínimo de los dos ratings es menor que 1200 (`bajo_umbral`). El rating sale de `|player|` y, si falta, del ranking público (se refresca cada 10 min) |
+| Anonimización | Usa la misma sal que la recolección (`human_replays/.salt`) y `anonymize` de `collect`, así que los ids `anon_…` coinciden con `md_bo3`. Descarta el chat; no se guardan nombres. `bots.json` marca cuentas con aspecto de robot por id anónimo |
+| Salida (`--out`, por defecto `~/iapsvgc_data/human_replays/md_live`) | `replays.jsonl.gz` (un miembro gzip por partida, el mismo formato que la recolección, con `fuente: espectador`); `skipped.jsonl` con el motivo; `done_ids.txt` (deduplica, también contra `md_bo3`); `stats.json` por día; `live.log` |
+| Tope de disco | Cuando la carpeta llega a **10 GB** escribe `CAP_REACHED` y se detiene. Al ritmo medido (unas 200 partidas por día) el tope tarda años en llenarse |
+| `scripts/server/live_spectator_run.sh` | Usa `flock`, así que corre una sola copia. Reinicia el robot 60 s después de una caída; se reconecta con espera de 10 a 600 s. Corre con `nice 10`. Para con `touch <out>/STOP`. El comentario del script trae una línea `@reboot` de crontab, opcional |
+
+Pruebas:
+
+| Prueba | Resultado |
+|---|---|
+| `tests/test_live_spectator.py` (3) | ✅: anonimización sin nombres ni chat, filtros, respaldo con el ranking, guardado, deduplicación, bots, tope |
+| Local, 15 min con umbral 1200 (de noche) | 9–20 salas en la lista, 0 que cumplan (pocos jugadores del ranking a esa hora). No es un fallo: la sonda midió 8,3 por hora de promedio |
+| Local, 9 min con `--min-rating 0` (solo prueba) | 39 partidas guardadas, todas con `showteam` ×2 antes del turno 1, serie y partida completas, sin nombres |
+| Conversor `build_dataset` sobre esas 39 | Sin errores: 70 perspectivas, 579 muestras; etiquetas legales 100 % (slot 0) y 99,8 % (slot 1) |
+
+- Para usar estas partidas en un BC futuro: sumar `md_live` como carpeta de entrada, deduplicada por id contra
+  `md_bo3`. Esto no cambia md1–md3 ni sus pre-registros.
+- Lanzarlo requiere el OK del usuario. El robot no publica nada, solo lee como espectador.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.49** | 2026-12-09 | Robot espectador M-D implementado (§26): solo BO3, ≥ 1200 por el mínimo, OTS desde el inicio, tope de 10 GB; listo para lanzar |
 | **0.48** | 2026-12-09 | Robot espectador M-D, sonda (§25): BO3 8,3 partidas por hora que cumplen ≥ 1200 con OTS desde el inicio; BO1 sin OTS |
 | **0.47** | 2026-12-07 | Línea Reg M-D v3 (§24, protocolo §4.48): vista previa con efectos de campo (`obs_field`), intercambio de vista previa BCMDc → BCMDF sobre los checkpoints BCMD de md1, R-F1 / R-F2; cola `md3_line_queue.sh` preparada sin encolar |
 | **0.46** | 2026-12-07 | Resultado de BC12 (§21, protocolo §5.44): R-T1 ❌ (`pvTR` −2,9 en trick room, −4,2 en las 3 clases), R-S1 ❌ (BC6TRS −2,8), R-S3 ❌. Las reglas condicionales de §4.46 dejan BC6TR y currículo 0 en md1 |
