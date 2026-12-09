@@ -591,7 +591,7 @@ Pruebas:
 
 - Para usar estas partidas en un BC futuro: sumar `md_live` como carpeta de entrada, deduplicada por id contra
   `md_bo3`. Esto no cambia md1–md3 ni sus pre-registros.
-- Lanzarlo requiere el OK del usuario. El robot no publica nada, solo lee como espectador.
+- **Lanzado el 09-12-2026 a las 03:27** con el OK del usuario, desde la copia fija `~/iapsvgc_scratch/live/IAPSVGC2022` en 1f9026b, junto con una línea `@reboot` en el crontab del servidor para que vuelva solo tras un reinicio. El robot no publica nada, solo lee como espectador.
 
 ## Historial
 
