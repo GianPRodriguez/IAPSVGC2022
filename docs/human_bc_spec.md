@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.47** (línea M-D v3 preparada: vista previa con efectos de campo, §4.48) |
+| **Versión** | **0.48** (sonda del robot espectador M-D, §25) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -540,10 +540,37 @@ puertos 8770–8775, calculadora en el puerto 8799 con caché propia). Informe `
 - Cola `md3_line_queue.sh` (espera `MD2_DONE`; salida `~/iapsvgc_runs/md3`, marca `MD3_DONE`, puertos libres en
   8790–8798), informe `md3_report.py`, pruebas `test_preview_field.py` y `test_md3_report.py`.
 
+## 25. Robot espectador Reg M-D: sonda (09-12-2026)
+
+Pedido del usuario: un robot sin Claude que mire partidas M-D en vivo y guarde las que cumplan los requisitos, para
+sumar partidas al BC aunque los jugadores no suban la repetición. Decisiones del usuario:
+- uso anonimizado y sin republicar;
+- umbral sobre el mínimo de los dos jugadores;
+- **OTS desde el inicio** (`showteam` de ambos antes del turno 1);
+- correr indefinidamente con tope de disco;
+- primero una sonda de solo lectura.
+
+Sonda `live_probe.py` (invitado, sin cuenta, sin guardar nombres ni partidas), 31 min en el servidor, 09-12 a las
+~03:30 (Lima):
+
+| Formato | Batallas nuevas por hora | Cumplen el umbral, por hora | OTS antes del turno 1 (salas vistas) |
+|---|---|---|---|
+| BO3 (`…regmdbo3`, ≥ 1200: los dos en el ranking público, 500 jugadores ≥ 1228) | 207 | **8,3** | 1 de 1 (y 2 de 2 en la prueba local) |
+| BO1 (`…regmd`, ≥ 1400 por `minElo`) | 1 329 | 55,9 | **0 de 3** (la recolección descartó el 97 % de BO1 M-D por no tener OTS) |
+
+- Solo el BO3 da partidas útiles. En BO1, el filtro de OTS deja casi nada.
+- A 8,3 por hora son unas 200 partidas BO3 por día, aunque la tasa variará según la hora. La recolección M-D completa
+  juntó 99 partidas BO3 (unas 16 muestras por partida).
+- La lista de salas BO3 no trae rating, así que el filtro usa el ranking público. Quedan fuera los jugadores entre 1200
+  y 1228 y las batallas ocultas por sus jugadores.
+- El espectador recibe el registro completo al entrar (incluido `showteam`) y lo sigue hasta `win`. Es el mismo
+  registro que una repetición, compatible con el conversor.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.48** | 2026-12-09 | Robot espectador M-D, sonda (§25): BO3 8,3 partidas por hora que cumplen ≥ 1200 con OTS desde el inicio; BO1 sin OTS |
 | **0.47** | 2026-12-07 | Línea Reg M-D v3 (§24, protocolo §4.48): vista previa con efectos de campo (`obs_field`), intercambio de vista previa BCMDc → BCMDF sobre los checkpoints BCMD de md1, R-F1 / R-F2; cola `md3_line_queue.sh` preparada sin encolar |
 | **0.46** | 2026-12-07 | Resultado de BC12 (§21, protocolo §5.44): R-T1 ❌ (`pvTR` −2,9 en trick room, −4,2 en las 3 clases), R-S1 ❌ (BC6TRS −2,8), R-S3 ❌. Las reglas condicionales de §4.46 dejan BC6TR y currículo 0 en md1 |
 | **0.45** | 2026-12-06 | Línea Reg M-D v2 (§23, protocolo §4.47): BCMDW = receta BCMD + regla `trtw` en el compañero; rival `htw_md`; reglas R-MW1–R-MW3 y secundarias de trick room y N2md; cola `md2_line_queue.sh` preparada sin encolar |
