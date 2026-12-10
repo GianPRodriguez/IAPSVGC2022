@@ -849,6 +849,9 @@ Estadística: `scripts/server/gh_conf_stats.py`. Código congelado en el commit 
 
 ### 4.22 Confirmación de H-P1 (plan propio) y H-P2 (serie con Trick Room), fijada el 29-11-2026 antes de medir
 
+> **Reemplazada por §4.49 (decisión del usuario, 09-12-2026).** No se midió nada de este bloque (C20 sigue sin usar).
+> H-P1 y H-P2 se prueban en una sola corrida en Reg M-D, con lo que se aprenda de md2 y md3.
+
 Aprobada por el usuario. Viene de la exploración §5.20b:
 - Conocer el plan vale +11–17 pts al pilotar equipos de clima, y la extensión A no lo captura.
 - La memoria de serie ayudó más a G con equipos de Trick Room (GS − G +7,3).
@@ -2899,6 +2902,54 @@ Raichu y Staraptor, por clase y contra sol.
   se relanza desde una carpeta nueva (`md/IAPSVGC2022_v3`), detrás de md2.
 - **Potencia de N2sol:** con 1 440 pares, la cota > −1,5 pide una diferencia observada de aproximadamente +1 pt o más.
   Con 720 pares habría pedido aproximadamente +2,4.
+
+### 4.49 G y H en Reg M-D: H-P1 y H-P2 en una sola corrida (BORRADOR del 09-12-2026, no fijado)
+
+Decisión del usuario del 09-12-2026: una sola corrida, con H-P1 y H-P2 mejoradas, ya en Reg M-D y con los
+descubrimientos de lo encolado (md2 y md3). Reemplaza a §4.22. **Esto es un borrador:** las reglas, los brazos y las
+semillas se fijan cuando terminen md2 y md3, antes de medir. No hay nada encolado.
+
+**Lo que ya se puede decidir:**
+
+| Tema | Propuesta |
+|---|---|
+| Entorno | Motor M-D, `CHAMPIONS_DEX=md`, `PS_TEAM_POOL=v2` (253 equipos M-C y 47 M-D). Resultado total y por regulación |
+| Prior de SP | `META_SP_PRIOR_POOL=1` para todos los jugadores: el prior sale del pool v2 y no solo del compendio M-C. Apagada por defecto, así que no cambia md1–md3 |
+| Base | G 8 y H 2.3, cada uno con y sin la mejora, con las mismas partidas |
+| Preguntas | (1) ¿el plan propio mejora a G y a H?; (2) ¿la memoria de serie ayuda más a G con Trick Room?; (3) ¿G y H siguen por encima de los heurísticos en M-D? |
+| Rivales | Nivel 3 y joint normal, como en §4.22. Falta decidir si se suma el BC M-D |
+
+**Equipos por plan principal** (`detect_plans`, dex M-D):
+
+| Plan | Reg M-C | Reg M-D | Total |
+|---|---|---|---|
+| Clima (lluvia, sol, arena, nieve) | 42 | 15 | 57 |
+| Trick Room | 34 | 8 | 42 |
+| Tailwind | 106 | 15 | 121 |
+| Campo | 41 | 3 | 44 |
+| Sin plan | 30 | 6 | 36 |
+
+Los equipos M-D solos son pocos por clase, así que las pruebas van sobre el total y M-D se informa aparte.
+
+**Lo que depende de md2 y md3:**
+
+| Resultado | Qué cambiaría en el diseño |
+|---|---|
+| md1 (§5.46, ya medido): la receta BC gana en Trick Room | Candidata: extender el plan propio, hoy solo para clima y campo, a Trick Room |
+| md2: ¿la regla de tailwind mejora? | Si mejora, el plan propio también cubriría tailwind; si no, queda fuera |
+| md3: ¿los efectos de campo en la vista previa mejoran en clima? | Si mejoran, revisar que la vista previa por búsqueda valore bien el clima propio y el rival |
+
+**Comprobado el 09-12-2026:**
+- La extensión P pasa sus pruebas con el dex M-D y el pool v2.
+- Sin la bandera, al 10 % de los Pokémon de los equipos M-D (28 de 282) le falta su especie en el prior; en M-C, al 4 %
+  (61 de 1 518). Parte son diferencias de nombre. Con la bandera, la especie de todos los equipos del pool está en el
+  prior. Con la separación `eval`, el prior sigue viendo solo `train`.
+
+**Por revisar antes de fijar:**
+- 39 conjuntos del pool están guardados con el nombre de la Mega (`charizard-mega-y`) y la búsqueda del prior usa la
+  especie base. Esos conjuntos podrían no usarse.
+- En sol con Charizard-Mega-Y el clima llega al megaevolucionar, no al entrar. La extensión P lo trata como si lo pusiera
+  al entrar.
 
 ## 5. Plantilla de reporte
 
@@ -5667,3 +5718,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-07 | §5.45 BC13: R-P1 ❌ (sin Primarina −2,2, p = 0,91); sin ella se pierde más cuando el sol se pone (60,4 % frente a 73,1 %); efecto opuesto por rival (H 2.3 +9,2, `htr_arq` −13,6). Desvío declarado: md3 (§4.48) sigue por pedido del usuario, previo al resultado. Incidente del puerto 8765 declarado. |
 | 2026-12-07 | Enmienda A a §4.48 (decisión del usuario tras §5.45, antes de medir): brazo de referencia BCMDv21 (v2.1b sin reentrenar), N2sol con 240 partidas y dentro de R-F2, R-F3 (Primarina contra sol, BCMDF ≥ BCMDc − 10 pts) y S-F5 frente a la v2.1b. **Desvío declarado (md1):** la segunda parada (13:59) vino de `pick_gpu`. Con NVML roto, `nvidia-smi` escribe el error en stdout y la cola lo usó como `CUDA_VISIBLE_DEVICES`. m1–m3 se entrenaron en CPU (resultados válidos: solo cambia el dispositivo) y la vista previa del BC falló. Se arregla aceptando solo índices numéricos y relanzando md1, md2 y md3; m1–m3 se reutilizan. |
 | 2026-12-09 | §5.46 md1: **R-MD1 ❌** (C5MD → BCMD, N2a +1,3 [−0,4, +3,0], p = 0,076; N2b sin retroceso ✅); trick room +7,0, clima −2,8; S-MD3 ✅ (reentrenar en M-D +3,8 frente a transferir M-C). Decide el usuario; md2 y md3 siguen |
+| 2026-12-09 | Decisión del usuario: H-P1 / H-P2 en una sola corrida en Reg M-D tras md2 y md3. §4.22 queda reemplazada sin medirse; borrador en §4.49 (no fijado). Prior de SP con el pool v2 (`META_SP_PRIOR_POOL`, apagado por defecto) |

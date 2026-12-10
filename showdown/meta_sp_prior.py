@@ -7,6 +7,7 @@ con las observaciones de combate. Nunca poda StatBelief.candidates.
 from __future__ import annotations
 
 import json
+import os
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -51,10 +52,39 @@ def _reset_indexes() -> None:
     _loaded_path = None
 
 
+def pool_sources_on() -> bool:
+    """``META_SP_PRIOR_POOL=1`` con ``PS_TEAM_POOL=v2``: el prior sale de los equipos del pool v2 (M-C, M-D y M-C
+    extra). Apagado por defecto: sin la bandera solo cuenta el compendio M-C, como en md1–md3 (protocolo §4.46–4.48)."""
+    if os.environ.get('META_SP_PRIOR_POOL', '').strip().lower() not in ('1', 'true', 'yes', 'on'):
+        return False
+    from showdown.inference_sim.team_split import team_pool
+    return team_pool() == 'v2'
+
+
+def _pool_rows() -> List[dict]:
+    """Filas JSON de los equipos del pool v2, sin repetir (mismo orden que ``team_factory._pool_teams``)."""
+    from showdown.inference_sim.pool_v2 import MC_EXTRA_JSON, MC_JSON, MD_JSON, POOL_PATH
+    from showdown.inference_sim.team_split import team_key
+    keys = json.loads(POOL_PATH.read_text(encoding='utf-8'))['regulacion']
+    out, seen = [], set()
+    for src in (MC_JSON, MD_JSON, MC_EXTRA_JSON):
+        for t in json.loads(src.read_text(encoding='utf-8')):
+            k = team_key(t)
+            if k in keys and k not in seen:
+                seen.add(k)
+                out.append(t)
+    return out
+
+
 def load_meta_sp_prior(path: Optional[Path] = None, *, force: bool = False) -> int:
     """Carga/recarga el JSON MetaVGC. Devuelve nº de mons indexados."""
     global _loaded_path, _sample_count, _loaded_split
-    p = Path(path) if path is not None else _JSON_PATH
+    pooled = path is None and pool_sources_on()
+    if pooled:
+        from showdown.inference_sim.pool_v2 import POOL_PATH
+        p = POOL_PATH
+    else:
+        p = Path(path) if path is not None else _JSON_PATH
     from showdown.inference_sim.team_split import prior_split, split_keys
     split = prior_split() if path is None else 'all'
     if (
@@ -74,7 +104,7 @@ def load_meta_sp_prior(path: Optional[Path] = None, *, force: bool = False) -> i
     if not p.is_file():
         return 0
     try:
-        raw = json.loads(p.read_text(encoding='utf-8'))
+        raw = _pool_rows() if pooled else json.loads(p.read_text(encoding='utf-8'))
     except (json.JSONDecodeError, OSError):
         return 0
     if not isinstance(raw, list):
