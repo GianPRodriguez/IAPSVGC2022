@@ -4009,7 +4009,11 @@ Por corrida: s0 +0,0; s1 +6,4; s2 −1,5; s10 +1,0; s11 −4,2; s12 +6,0.
 - **Reentrenar en M-D sí suma** frente a transferir los checkpoints M-C (S-MD3 ✅ en los tres bloques). BC6TRmc usa además
   la vista previa v2.1b, así que la comparación mezcla el combate con la vista previa. En clima el sentido es el contrario
   (−3,6 [−6,7, −0,6]): reentrenado pierde más.
-- La caída en clima de los reentrenados es la pregunta de md3 (§4.48, vista previa con efectos de campo).
+- **La vista previa no explica la caída en clima de BCMD frente a C5MD.** Los dos brazos usan la misma `pvMD`
+  (`obs_field = False`, sin efectos de campo cruzados), así que esa diferencia sale de la política de combate. Además,
+  C5MD con `pvMD` queda casi igual que BC6TRmc con la v2.1b en clima (68,0 % y 68,8 %).
+- md3 (§4.48) mide si una vista previa con efectos de campo sube el nivel de BCMD en clima. No mide por qué BCMD cae
+  frente a C5MD.
 
 **Hipótesis:** H-MD1 ❌ (se esperaba ~40 %), H-MD2 ❌ (~25 %), H-MD3 ✅ (~45 %).
 
