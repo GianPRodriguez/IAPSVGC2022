@@ -3959,6 +3959,63 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.46 Línea M-D (md1): la receta BC no supera a C5 en el total (R-MD1 ❌); mejora trick room (09-12-2026, código `e08ec4e`)
+
+Pre-registro §4.46. Son 12 entrenamientos y 144 evaluaciones, todos con rc = 0 (los incidentes previos y el reinicio del
+servidor están en el historial). Configuración de las reglas condicionales: compañero BC6TR, sin apoyo al TR y currículo
+de TR 0 en `pvMD`.
+
+**R-MD1: C5MD → BCMD**
+
+| Regla | Pares | C5MD | BCMD | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-MD1: N2a 3 clases** | 4 320 | 68,6 % | 69,8 % | +1,3 [−0,4, +3,0] | b/c = 682/737, p = 0,076 | ❌ |
+| **R-MD1: N2b sin retroceso** | 4 800 | 83,8 % | 83,6 % | −0,1 | cota −1,2 > −1,5 | ✅ |
+| S-MD1: N2md (solo rivales M-D) | 1 440 | 71,7 % | 72,2 % | +0,5 [−2,2, +3,3] | p = 0,387 | ❌ |
+| S-MD2: N2c | 720 | 71,8 % | 72,6 % | +0,8 | cota −2,3 > −1,5 | ❌ |
+
+**S-MD3: BC6TRmc → BCMD** (reentrenar en M-D frente a transferir los checkpoints M-C)
+
+| Bloque | Pares | BC6TRmc | BCMD | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| N2a 3 clases | 4 320 | 66,1 % | 69,8 % | +3,8 [+2,0, +5,4] | p < 0,0001 | ✅ |
+| N2b | 4 800 | 82,1 % | 83,6 % | +1,6 | cota +0,4 | ✅ |
+| N2md | 1 440 | 67,2 % | 72,2 % | +5,0 [+1,9, +8,1] | p = 0,0009 | ✅ |
+
+**Desglose de C5MD → BCMD en N2a** (descriptivo, sin corrección por comparaciones múltiples; `md1_breakdown.py`):
+
+| Corte | Pares | C5MD | BCMD | Diferencia (IC 95 %) |
+|---|---|---|---|---|
+| **Trick room** | 1 440 | 70,1 % | 77,1 % | **+7,0 [+4,3, +9,7]** |
+| Clima | 1 440 | 68,0 % | 65,2 % | −2,8 [−5,8, +0,4] |
+| Tailwind | 1 440 | 67,6 % | 67,2 % | −0,4 [−3,3, +2,7] |
+| H 2.3 | 2 160 | 75,2 % | 75,1 % | −0,0 [−2,3, +2,3] |
+| `htr_md` | 2 160 | 61,9 % | 64,5 % | +2,6 [−0,0, +5,2] |
+| Equipos rivales M-C | 3 564 | 69,8 % | 70,0 % | +0,2 [−1,7, +2,0] |
+| Equipos rivales M-D | 756 | 62,6 % | 69,0 % | +6,5 [+2,1, +10,8] |
+| Clima, equipos M-C | 1 116 | 70,0 % | 65,3 % | −4,7 [−8,1, −1,2] |
+| Clima, equipos M-D | 324 | 61,1 % | 64,8 % | +3,7 [−2,8, +10,2] |
+
+Por corrida: s0 +0,0; s1 +6,4; s2 −1,5; s10 +1,0; s11 −4,2; s12 +6,0.
+
+- **R-MD1 no se cumple.** En M-D no queda demostrado que entrenar con el BC haga mejor a PPO ante los tres arquetipos
+  juntos. El estimado (+1,3) es menor que en M-C (R-D3: +2,2) y el intervalo incluye el 0.
+- **La ganancia está en trick room** (+7,0, contra los dos rivales), que es lo que apuntan el currículo de TR y la regla
+  `tr` del compañero. En clima hay una caída probable (−2,8) y en tailwind no cambia nada.
+- El efecto varía mucho entre corridas (de −4,2 a +6,4). Los intervalos por partida no incluyen esa variación, así que
+  son optimistas.
+- **Equipos M-D: evidencia mixta.** En N2a la diferencia es +6,5, pero N2md, el bloque pre-registrado para esa pregunta,
+  da +0,5. El corte de N2a es posterior a los datos y sale de pocos equipos repetidos. No se concluye una mejora.
+- **Reentrenar en M-D sí suma** frente a transferir los checkpoints M-C (S-MD3 ✅ en los tres bloques). BC6TRmc usa además
+  la vista previa v2.1b, así que la comparación mezcla el combate con la vista previa. En clima el sentido es el contrario
+  (−3,6 [−6,7, −0,6]): reentrenado pierde más.
+- La caída en clima de los reentrenados es la pregunta de md3 (§4.48, vista previa con efectos de campo).
+
+**Hipótesis:** H-MD1 ❌ (se esperaba ~40 %), H-MD2 ❌ (~25 %), H-MD3 ✅ (~45 %).
+
+**Siguiente paso** (regla de §4.46): R-MD1 no se cumple, así que la receta BC no pasa sola a ser la base de la línea M-D
+y decide el usuario. md2 y md3 siguen como estaban pre-registradas: ninguna depende de que R-MD1 se cumpla.
+
 ### 5.45 BC13: dejar fuera a Primarina contra sol no mejora (R-P1 ❌) (07-12-2026, código `23c53de`)
 
 Pre-registro §4.45. Son 12 evaluaciones (BC6TR × 6 corridas, con Primarina y sin ella, contra los equipos de clima de
@@ -5605,3 +5662,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-07 | **Desvío declarado (md1, md2, md3):** md1 se detuvo en sus pruebas (13:31). Con el pool v2, el sorteo M-D del entorno de la vista previa pisaba al currículo de TR (`test_preview_tr_curriculum`), y el snapshot del dex M-D no coincidía con la prueba que fija el commit M-C. El sorteo M-D pasa a ir antes del currículo, como en combate, y la prueba acepta el commit de cada regulación. md1 y md3 usan currículo 0 (`decision.json`), así que no cambia ninguna corrida. Las tres colas se relanzan desde el mismo commit nuevo, que solo agrega este arreglo a los de §4.46–§4.48; las marcas de la parada quedan renombradas como `*.fallido_1`. |
 | 2026-12-07 | §5.45 BC13: R-P1 ❌ (sin Primarina −2,2, p = 0,91); sin ella se pierde más cuando el sol se pone (60,4 % frente a 73,1 %); efecto opuesto por rival (H 2.3 +9,2, `htr_arq` −13,6). Desvío declarado: md3 (§4.48) sigue por pedido del usuario, previo al resultado. Incidente del puerto 8765 declarado. |
 | 2026-12-07 | Enmienda A a §4.48 (decisión del usuario tras §5.45, antes de medir): brazo de referencia BCMDv21 (v2.1b sin reentrenar), N2sol con 240 partidas y dentro de R-F2, R-F3 (Primarina contra sol, BCMDF ≥ BCMDc − 10 pts) y S-F5 frente a la v2.1b. **Desvío declarado (md1):** la segunda parada (13:59) vino de `pick_gpu`. Con NVML roto, `nvidia-smi` escribe el error en stdout y la cola lo usó como `CUDA_VISIBLE_DEVICES`. m1–m3 se entrenaron en CPU (resultados válidos: solo cambia el dispositivo) y la vista previa del BC falló. Se arregla aceptando solo índices numéricos y relanzando md1, md2 y md3; m1–m3 se reutilizan. |
+| 2026-12-09 | §5.46 md1: **R-MD1 ❌** (C5MD → BCMD, N2a +1,3 [−0,4, +3,0], p = 0,076; N2b sin retroceso ✅); trick room +7,0, clima −2,8; S-MD3 ✅ (reentrenar en M-D +3,8 frente a transferir M-C). Decide el usuario; md2 y md3 siguen |

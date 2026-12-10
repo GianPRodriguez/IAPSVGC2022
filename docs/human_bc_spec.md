@@ -597,6 +597,7 @@ Pruebas:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.50** | 2026-12-09 | Resultado de md1 (§22, protocolo §5.46): R-MD1 ❌ (N2a +1,3, p = 0,076); trick room +7,0, clima −2,8; reentrenar en M-D suma +3,8 frente a transferir (S-MD3 ✅) |
 | **0.49** | 2026-12-09 | Robot espectador M-D implementado (§26): solo BO3, ≥ 1200 por el mínimo, OTS desde el inicio, tope de 10 GB; listo para lanzar |
 | **0.48** | 2026-12-09 | Robot espectador M-D, sonda (§25): BO3 8,3 partidas por hora que cumplen ≥ 1200 con OTS desde el inicio; BO1 sin OTS |
 | **0.47** | 2026-12-07 | Línea Reg M-D v3 (§24, protocolo §4.48): vista previa con efectos de campo (`obs_field`), intercambio de vista previa BCMDc → BCMDF sobre los checkpoints BCMD de md1, R-F1 / R-F2; cola `md3_line_queue.sh` preparada sin encolar |
