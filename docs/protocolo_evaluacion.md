@@ -3054,8 +3054,8 @@ congeladas con el código anterior.
 **Decisiones de diseño de la etapa 0** (se pueden cambiar antes de fijar las reglas):
 - **J juega series completas en sus enfrentamientos** (16 series por hijo en vez de 32 partidas). Todo lo que J aprende sale
   de ellos y, con partidas sueltas, la memoria de serie estaría siempre vacía. I y K la entrenan en sus rollouts.
-- **La parte por arquetipo usa el grupo `train`, no solo `val`.** En el pool v2, `val` tiene 2 equipos de clima y 4 de trick
-  room; elegir con eso sería elegir para esos equipos. `train` tiene 32 y 24. El costo es que la base ya entrenó contra la
+- **La parte por arquetipo usa el grupo `train`, no solo `val`.** En el pool v2, `val` tiene 3 equipos de clima y 4 de trick
+  room; elegir con eso sería elegir para esos equipos. `train` tiene 39 y 28. El costo es que la base ya entrenó contra la
   mayoría, pero eso afecta a todas las élites por igual. El grupo `eval` no se toca.
 - **H 2.3 no participa en la elección:** queda como rival no visto para la evaluación final.
 - **Los descriptores siguen siendo los de M-C** (agresividad y foco de ataque). Cambiarlos por otros ligados al arquetipo

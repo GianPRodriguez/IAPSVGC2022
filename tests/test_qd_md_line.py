@@ -382,19 +382,19 @@ def test_deploy_picks_best_and_confirms_specialists(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------- guardia de la regulación
 def test_regulation_guard(monkeypatch, tmp_path):
     import showdown.inference_sim.paths as P
-    for k in ('CHAMPIONS_DEX', 'PREVIEW_VOCAB', 'PS_TEAM_POOL', 'PS_TEAM_MD_PROB'):
+    for k in ('CHAMPIONS_DEX', 'PREVIEW_VOCAB', 'PS_TEAM_POOL', 'PS_TEAM_MD_PROB', 'POKEMON_MODE'):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv('HUMAN_BC_CHECKPOINT', str(tmp_path / 'falta.pt'))
     monkeypatch.setattr(P, 'BATTLE_FORMAT', 'gen9championsvgc2026regmc')
     with pytest.raises(RuntimeError) as e:
         ML.check_regulation('md', mosaic='bcmd', preview_checkpoint=None)
     for k in ('CHAMPIONS_DEX', 'PREVIEW_VOCAB', 'PS_TEAM_POOL', 'PS_TEAM_MD_PROB', 'INFERENCE_SIM_FORMAT',
-              'HUMAN_BC_CHECKPOINT', '--preview-checkpoint'):
+              'POKEMON_MODE', 'HUMAN_BC_CHECKPOINT', '--preview-checkpoint'):
         assert k in str(e.value)
     ML.check_regulation('mc', mosaic='ppo_v2', preview_checkpoint=None)   # recetas cerradas de M-C
     (tmp_path / 'bc.pt').write_text('x')
     for k, v in (('CHAMPIONS_DEX', 'md'), ('PREVIEW_VOCAB', 'md'), ('PS_TEAM_POOL', 'v2'), ('PS_TEAM_MD_PROB', '0.3'),
-                 ('HUMAN_BC_CHECKPOINT', str(tmp_path / 'bc.pt'))):
+                 ('POKEMON_MODE', 'gen9championsvgc2026regmdbo3'), ('HUMAN_BC_CHECKPOINT', str(tmp_path / 'bc.pt'))):
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(P, 'BATTLE_FORMAT', 'gen9championsvgc2026regmd')
     ML.check_regulation('md', mosaic='bcmd', preview_checkpoint='pv.pt')

@@ -8,7 +8,7 @@
   mismos enfrentamientos, generales (equipos ``val``) y por arquetipo. Ronda 2: las 3 mejores de cada arquetipo se miden
   con partidas nuevas contra el mejor agente único; solo si lo superan ahí quedan como especialistas.
 
-Equipos de la parte por arquetipo: grupo ``train`` (``fit`` + ``val``), porque ``val`` solo tiene 2 equipos de clima y 4 de
+Equipos de la parte por arquetipo: grupo ``train`` (``fit`` + ``val``), porque ``val`` solo tiene 3 equipos de clima y 4 de
 trick room en el pool v2. El grupo ``eval`` y el rival H 2.3 no se usan aquí: quedan para la evaluación final.
 """
 from __future__ import annotations
@@ -77,6 +77,9 @@ def check_regulation(regulation: str, *, mosaic: str, preview_checkpoint: Option
             bad.append(f'{k}={got or "(vacío)"}, debe ser {want}')
     if 'regmd' not in BATTLE_FORMAT:
         bad.append(f'INFERENCE_SIM_FORMAT={BATTLE_FORMAT}, debe ser de Reg M-D')
+    mode = os.environ.get('POKEMON_MODE', '')
+    if 'regmd' not in mode:   # el validador M-C descartaría en silencio la mayoría de los equipos M-D del pool
+        bad.append(f'POKEMON_MODE={mode or "(vacío)"}, debe ser de Reg M-D')
     if md_prob() <= 0.0:
         bad.append('PS_TEAM_MD_PROB=0, sin cuota de rivales M-D (la línea usa 0.3)')
     if 'human_bc' in MOSAICS[mosaic][0]:
