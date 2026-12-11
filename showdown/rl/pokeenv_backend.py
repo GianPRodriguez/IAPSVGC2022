@@ -456,6 +456,19 @@ class PokeEnvBattleBackend(BattleBackend):
         # Recreate foe on next reset via _ensure_players
         if self._agent is not None:
             self._ensure_players(seed=None, force_new_foe=True)
+            if self._series_on and not self._series.records:
+                # Sin partidas jugadas, los equipos los sortea el siguiente ``reset`` con su semilla (antes quedaban
+                # fijados los de este sorteo sin semilla y la semilla del reset no tenía efecto).
+                self._series_teams = None
+
+    def break_series(self) -> None:
+        """La próxima partida empieza una serie nueva (equipos y rival nuevos), aunque la actual no esté decidida.
+
+        Lo usan los enfrentamientos fijos de la familia QD (``vec_env._EnvRunner.start_match``): sin esto, en modo
+        serie el cambio de rival se difiere y se repiten los equipos de la partida anterior.
+        """
+        if self._series_on:
+            self._series_broken = True
 
     # --- BattleBackend -----------------------------------------------------
 

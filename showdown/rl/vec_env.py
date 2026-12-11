@@ -186,6 +186,20 @@ def bd_step_proxies(c0, c1) -> Tuple[float, float]:
     return float(d1), float(d2)
 
 
+_TEAMS_BY_KEY: Dict[str, Any] = {}
+
+
+def team_by_key(key: str):
+    """Equipo del pool activo con esa clave (``team_split.team_key``); memo por proceso."""
+    if key not in _TEAMS_BY_KEY:
+        from showdown.inference_sim.team_factory import active_teams
+        from showdown.inference_sim.team_split import team_key
+        _TEAMS_BY_KEY.update({team_key(t): t for t in active_teams('all')})
+    if key not in _TEAMS_BY_KEY:
+        raise KeyError(f'equipo rival fuera del pool activo: {key!r}')
+    return _TEAMS_BY_KEY[key]
+
+
 class _EnvRunner:
     """Lógica de un entorno (compartida por el worker y la versión síncrona)."""
 
@@ -194,6 +208,8 @@ class _EnvRunner:
         self.seed = int(seed)
         self.env = make_env(spec)
         self._episodes = 0
+        self._match: Optional[Dict[str, Any]] = None  # enfrentamiento fijo en curso (start_match)
+        self._base_backend: Optional[Tuple[Any, Any]] = None  # (grupo, equipo rival) del entorno fuera de ellos
 
     def reset(self, seed: Optional[int] = None) -> Tuple[np.ndarray, np.ndarray]:
         s = self.seed + 7919 * self._episodes if seed is None else int(seed)
@@ -202,20 +218,51 @@ class _EnvRunner:
         return _observe(self.env, self.spec.obs_kind), _mask(self.env, self.spec.mask_kind)
 
     def start_match(self, match: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
-        """Empieza una partida concreta: ``{'opponent', 'seed', 'split'}`` (QD I 2.0, pareada).
+        """Empieza una partida concreta: ``{'opponent', 'seed', 'split'[, 'foe_team', 'bo3']}`` (QD I 2.0, pareada).
 
         La semilla fija los equipos (``_default_team_metas``) y ``split`` el grupo de equipos
         (``None`` = el de entrenamiento); con el mismo ``match`` dos políticas juegan el mismo
-        enfrentamiento (el azar del simulador sigue siendo propio de cada partida).
+        enfrentamiento (el azar del simulador sigue siendo propio de cada partida). ``foe_team`` (clave
+        de ``team_split.team_key``) fija el equipo rival. Con series BO3 activas el enfrentamiento empieza
+        siempre una serie nueva; con ``bo3`` se juega la serie entera (ver ``step``).
         """
+        match = dict(match)
+        self._break_series()
         opp = match.get('opponent')
         if opp and str(opp) != self.spec.opponent:
             self.env, self.spec = _set_opponent(self.env, self.spec, str(opp))
         backend = getattr(self.env, 'backend', None)
         if backend is not None and hasattr(backend, '_team_split'):
+            if self._base_backend is None:
+                self._base_backend = (backend._team_split, getattr(backend, '_opp_team_arg', None))
             backend._team_split = match.get('split')
+            key = match.get('foe_team')
+            backend._opp_team_arg = team_by_key(str(key)) if key else self._base_backend[1]
+        self._match = match
         seed = match.get('seed')
-        return self.reset(None if seed is None else int(seed))
+        out = self.reset(None if seed is None else int(seed))
+        self._sync_opponent()
+        return out
+
+    def _break_series(self) -> None:
+        backend = getattr(self.env, 'backend', None)
+        if hasattr(backend, 'break_series'):
+            backend.break_series()
+
+    def _leave_match(self) -> None:
+        """Vuelve a las partidas sorteadas: serie nueva y el grupo de equipos propio del entorno."""
+        if self._match is None:
+            return
+        self._match = None
+        self._break_series()
+        backend = getattr(self.env, 'backend', None)
+        if self._base_backend is not None and backend is not None and hasattr(backend, '_team_split'):
+            backend._team_split, backend._opp_team_arg = self._base_backend
+
+    def _series_continues(self, terminated: bool, info: Dict[str, Any]) -> bool:
+        """Enfrentamiento ``bo3`` con la serie aún sin decidir tras una partida terminada."""
+        st = info.get('series')
+        return bool(terminated and self._match and self._match.get('bo3') and st and not st.get('decidida'))
 
     def _bd_counts(self) -> Tuple[int, int, int, int]:
         bd = getattr(self.env, '_bd', None)
@@ -251,10 +298,22 @@ class _EnvRunner:
                 out['aux_species'] = AX.slot_species(self.env)
             return out
         out['final_obs'] = obs
+        if self._series_continues(bool(terminated), lite):
+            # Misma serie, mismo rival y equipos: sigue la partida 2 o 3 del enfrentamiento en curso.
+            seed = self._match.get('seed')
+            out['obs'], out['mask'] = self.reset(None if seed is None else int(seed))
+            out['next_opponent'] = self.spec.opponent
+            out['match_continues'] = True
+            if aux_on():
+                out['aux_species'] = AX.slot_species(self.env)
+            return out
         if isinstance(on_done_opponent, dict):  # siguiente partida concreta (start_match)
             out['obs'], out['mask'] = self.start_match(on_done_opponent)
             out['next_opponent'] = self.spec.opponent
+            if aux_on():
+                out['aux_species'] = AX.slot_species(self.env)
             return out
+        self._leave_match()
         if on_done_opponent and on_done_opponent != self.spec.opponent:
             self.env, self.spec = _set_opponent(self.env, self.spec, on_done_opponent)
         out['obs'], out['mask'] = self.reset()
@@ -274,8 +333,11 @@ class _EnvRunner:
         return _mask2(self.env, a1)
 
     def set_opponent(self, opponent: str) -> Tuple[np.ndarray, np.ndarray]:
+        self._leave_match()
         self.env, self.spec = _set_opponent(self.env, self.spec, opponent)
-        return self.reset()
+        out = self.reset()
+        self._sync_opponent()  # en modo serie el cambio se aplica dentro del reset
+        return out
 
     def set_reward(self, candidate: str) -> None:
         """Cambia el candidato de recompensa (Cand. 1 evaluar / Cand. 2 mejorar)."""

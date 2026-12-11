@@ -29,6 +29,12 @@ MOSAICS = {
     # checkpoint al azar de PPO_FOE_CHECKPOINTS por partida (aquí, élites de K 2.0).
     'pool': (('random', 'greedy_solo', 'greedy_joint', 'expectimax_bayesian', 'ppo_v1'),
              (0.10, 0.20, 0.25, 0.25, 0.20)),
+    # Reg M-D (protocolo §4.50): rivales de BCMD. BC al 25 % (su cuota en BCMD) y el resto en las proporciones de la
+    # última fase de BCMD (todos los rivales abiertos, expectimax ≈ 1/3 del peso de los demás).
+    'bcmd': (('human_bc', 'random', 'greedy_solo', 'greedy_joint', 'greedy_joint_arq3', 'greedy_joint_arq4',
+              'expectimax_bayesian'), (0.25, 0.14, 0.14, 0.14, 0.14, 0.14, 0.05)),
+    # Parte general de la elección del desplegado en M-D: los 4 rivales de la prueba N2b, por igual.
+    'n2b': (('greedy_solo', 'greedy_joint', 'expectimax_bayesian', 'greedy_joint_arq3'), (0.25, 0.25, 0.25, 0.25)),
 }
 
 

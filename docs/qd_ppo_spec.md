@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Versión** | **2.0** (I 2.0: desde PPO v2, comparación pareada, reevaluación al desplegar; §I 2.0). 1.7 = diseño original, nunca entrenado |
+| **Versión** | **2.2** (Reg M-D; protocolo §4.50). 2.0 = I 2.0: desde PPO v2, comparación pareada, reevaluación al desplegar (§I 2.0). 1.7 = diseño original, nunca entrenado |
 | **Estado** | FROZEN; `showdown/rl/qd_ppo/` |
 | **Training** | **Sí**: MAP-Elites serial con PPO como operador de mejora |
 | **Inferencia** | Despliega \(\pi^\*=\arg\max f\) desde `best_elite.pt` |
@@ -328,6 +328,7 @@ siendo la suite de \(\pi^\*\), no coverage por sí sola.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **2.2** | 2026-12-10 | **Reg M-D (protocolo §4.50, etapa 0; sin entrenar).** Piezas comunes de I, J, K y el control en `md_line.py`: opciones del checkpoint base (memoria de serie, series BO3, turnos del campo, máscara de Protect, tarea auxiliar), guardia de la regulación (`--regulation md` por defecto; `mc` = recetas cerradas) y `deploy` (400 partidas generales con los rivales de N2b y equipos `val`, 200 por arquetipo con equipos `train`, segunda ronda de 200 para confirmar especialistas; `repertorio.json`, `elite_<arquetipo>.pt`). Mosaicos `bcmd` y `n2b`. Las mejoras PPO pasan las etiquetas de la tarea auxiliar. Enfrentamientos: `foe_team` (equipo rival fijo), `bo3` (serie entera, resultado = media) y serie nueva siempre (rl_env_spec v1.47). En vivo en M-D la vista previa es `team_preview_ppo` y es obligatoria. |
 | **2.1.5** | 2026-11-27 | F2b (protocolo §5.14): el selector con equipos no vistos tampoco supera al control (−2,33 pts); las élites difieren ~1,5 pts por rival. Se cierra la línea del selector. |
 | **2.1.4** | 2026-11-27 | F4b (protocolo §5.13): PPO con el mosaico `pool` (20 % élites de K) 81,3 % frente a 82,2 % del control (−0,87 pts); 22 reinicios de entorno con los rivales en espejo. |
 | **2.1.3** | 2026-11-26 | `selector_f2 play --fit-split val --eval-from`: datos del selector con equipos no vistos y la prueba `eval` reutilizada (F2b, protocolo §4.15). |

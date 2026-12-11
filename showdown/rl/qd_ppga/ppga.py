@@ -85,7 +85,8 @@ class SoftArchive:
 # --------------------------------------------------------------------------- parámetros
 def actor_keys(state: Dict[str, Any]) -> List[str]:
     import torch
-    return [k for k, v in state.items() if not k.startswith('value.') and torch.is_floating_point(v)]
+    from showdown.rl.qd_pga.pgame import NON_ACTOR
+    return [k for k, v in state.items() if not k.startswith(NON_ACTOR) and torch.is_floating_point(v)]
 
 
 def param_delta(new: Dict[str, Any], base: Dict[str, Any]) -> Dict[str, Any]:
@@ -131,8 +132,12 @@ def objective_reward(kind: str, coef: Optional[Sequence[float]] = None) -> Calla
 
 
 def ppo_iterations(agent, venv, *, n_iters: int, rollout: int, rng, sampler, reward_fn,
-                   heartbeat=None, hb_offset: int = 0, phase: str = '') -> int:
-    """``n_iters`` iteraciones de PPO (``rollout`` pasos cada una) con ``reward_fn(resultado)``."""
+                   heartbeat=None, hb_offset: int = 0, phase: str = '', use_aux: bool = True) -> int:
+    """``n_iters`` iteraciones de PPO (``rollout`` pasos cada una) con ``reward_fn(resultado)``.
+
+    ``use_aux=False`` no pasa las etiquetas de la tarea auxiliar: en las copias de δ1/δ2 de VPPO la dirección de
+    parámetros debe venir solo de su recompensa.
+    """
     from showdown.rl.reward import RewardCandidate
     from showdown.rl.vec_rollout import run_vec_rollout
 
@@ -153,7 +158,9 @@ def ppo_iterations(agent, venv, *, n_iters: int, rollout: int, rng, sampler, rew
         agent.observe(obs=rec['obs'], a1=rec['a1'], a2=rec['a2'], logp=rec['logp'],
                       reward=float(reward_fn(r)), value=rec['value'], terminated=bool(r['terminated']),
                       m1=rec['m1'], m2=rec['m2'], skip_buffer=rec['skip'],
-                      trunc_reason=r['info']['trunc_reason'], bootstrap_value=rec['boot_v'], env_index=i)
+                      trunc_reason=r['info']['trunc_reason'], bootstrap_value=rec['boot_v'], env_index=i,
+                      aux_species=rec.get('aux_species') if use_aux else None,
+                      aux_labels=r.get('aux_labels') if use_aux else None)
 
     def flush(obs, last_skip):
         if len(agent.buffer) == 0:

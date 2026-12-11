@@ -5,6 +5,10 @@ lados (``pokeenv_backend._default_team_metas``) y ``split`` el grupo de equipos 
 entrenamiento, ``'val'`` = validación reservada). Dos políticas que juegan la misma lista de
 enfrentamientos se comparan con números aleatorios comunes: la varianza por equipos y rival
 desaparece de la diferencia (el azar del simulador sigue siendo propio de cada partida).
+
+Reg M-D (protocolo §4.50): ``foe_team`` fija el equipo rival (enfrentamientos por arquetipo,
+``class_matchups``) y ``bo3`` juega la serie entera contra el mismo rival y equipos; su resultado es la
+media de sus partidas. ``bo3`` solo actúa en el entorno vectorizado con series activas (``RL_SERIES_BO3``).
 """
 from __future__ import annotations
 
@@ -24,12 +28,36 @@ def make_matchups(
     foe_sampler: Callable[[np.random.Generator], str],
     *,
     split: Optional[str] = None,
+    bo3: bool = False,
 ) -> List[Match]:
     """``n`` enfrentamientos: rival del mosaico y semilla de equipos al azar."""
+    extra = {'bo3': True} if bo3 else {}
     return [
-        {'opponent': foe_sampler(rng), 'seed': int(rng.integers(0, 2**31 - 1)), 'split': split}
+        {'opponent': foe_sampler(rng), 'seed': int(rng.integers(0, 2**31 - 1)), 'split': split, **extra}
         for _ in range(int(n))
     ]
+
+
+def class_matchups(rng: np.random.Generator, n: int, foes: Sequence[str], foe_class: str, *,
+                   split: str = 'train') -> List[Match]:
+    """``n`` enfrentamientos contra equipos de un arquetipo, equilibrados por equipo y rival.
+
+    Recorre los equipos de la clase (``foe_pool._plan_class``) en orden barajado y reparte ``foes`` por
+    igual; cada equipo se repite como mucho una vez más que otro.
+    """
+    from showdown.inference_sim.team_factory import active_teams
+    from showdown.inference_sim.team_split import team_key
+    from showdown.rl.foe_pool import _plan_class
+    keys = sorted(team_key(t) for t in active_teams(split) if _plan_class(t) == foe_class)
+    if not keys:
+        raise ValueError(f'sin equipos de clase {foe_class!r} en el grupo {split!r}')
+    order: List[str] = []
+    while len(order) < int(n):
+        order += [keys[int(k)] for k in rng.permutation(len(keys))]
+    shift = int(rng.integers(0, len(foes)))
+    return [{'opponent': str(foes[(k + k // len(keys) + shift) % len(foes)]),
+             'seed': int(rng.integers(0, 2**31 - 1)), 'split': split, 'foe_team': order[k],
+             'foe_class': foe_class} for k in range(int(n))]
 
 
 @dataclass
@@ -61,6 +89,28 @@ def paired_diff(a: MatchResults, b: MatchResults) -> float:
     """Diferencia media de retorno, partida a partida (mismos enfrentamientos; sin las caídas)."""
     d = [float(x) - float(y) for x, y in zip(a.returns, b.returns) if x is not None and y is not None]
     return float(np.mean(d)) if d else 0.0
+
+
+class _Tally:
+    """Partidas de un enfrentamiento (1, o 2–3 con ``bo3``); el resultado es su media. Las caídas no cuentan."""
+
+    def __init__(self):
+        self.returns: List[float] = []
+        self.bds: List[Tuple[float, float]] = []
+
+    def add(self, info) -> None:
+        if info.get('trunc_reason') == 'crash':   # una caída no es un empate
+            return
+        self.returns.append(_ret(info))
+        if info.get('archive_eligible') and info.get('bd_raw') is not None:
+            self.bds.append((float(info['bd_raw'][0]), float(info['bd_raw'][1])))
+
+    def result(self) -> Tuple[Optional[float], Optional[Tuple[float, float]]]:
+        r = float(np.mean(self.returns)) if self.returns else None
+        b = None
+        if self.bds:
+            b = (float(np.mean([x[0] for x in self.bds])), float(np.mean([x[1] for x in self.bds])))
+        return r, b
 
 
 Transition = Dict[str, object]
@@ -126,6 +176,7 @@ def _play_vec(agent, venv, matches: List[Match], *, reward: str = 'sparse',
         obs: Dict[int, np.ndarray] = {i: o[k] for k, i in enumerate(first)}
         mask: Dict[int, np.ndarray] = {i: m[k] for k, i in enumerate(first)}
         playing: Dict[int, int] = {i: i for i in first}  # entorno -> índice de partida
+        tally: Dict[int, _Tally] = {k: _Tally() for k in range(n_games)}
         reserved: Dict[int, int] = {}                     # entorno -> partida siguiente
         nxt = len(first)
         while playing:
@@ -154,11 +205,11 @@ def _play_vec(agent, venv, matches: List[Match], *, reward: str = 'sparse',
                         'next_mask': None if done else r['mask'], 'bd_step': info.get('bd_step'),
                     })
                 if done:
-                    if not crash:   # una caída no es un empate
-                        returns[k] = _ret(info)
-                        if info.get('archive_eligible') and info.get('bd_raw') is not None:
-                            b = info['bd_raw']
-                            bds[k] = (float(b[0]), float(b[1]))
+                    tally[k].add(info)
+                    if r.get('match_continues'):    # serie BO3 sin decidir: sigue el mismo enfrentamiento
+                        obs[i], mask[i] = r['obs'], r['mask']
+                        continue
+                    returns[k], bds[k] = tally[k].result()
                     if i not in reserved:
                         playing.pop(i)
                         continue
@@ -253,6 +304,7 @@ def play_matchups_multi(agents, env, groups: Sequence[Sequence[Match]], *, rewar
         return [MatchResults([], []) for _ in groups]
     venv = env
     n = int(venv.num_envs)
+    same = [next(h for h, b in enumerate(agents) if b is a) for a in agents]
     venv.set_reward((RewardCandidate.DENSE if reward == 'dense' else RewardCandidate.SPARSE).value)
     try:
         first = list(range(min(n, len(flat))))
@@ -265,6 +317,7 @@ def play_matchups_multi(agents, env, groups: Sequence[Sequence[Match]], *, rewar
         nxt = len(first)
         busy = set()
         last_act: Dict[int, Tuple[int, int]] = {}
+        tally: Dict[int, _Tally] = {k: _Tally() for k in range(len(flat))}
         while playing:
             ready = [i for i in sorted(playing) if i not in busy]
             for i in ready:
@@ -272,8 +325,8 @@ def play_matchups_multi(agents, env, groups: Sequence[Sequence[Match]], *, rewar
                     reserved[i] = nxt
                     nxt += 1
             by_agent: Dict[int, List[int]] = {}
-            for i in ready:
-                by_agent.setdefault(flat[playing[i]][0], []).append(i)
+            for i in ready:   # un solo lote por política, aunque tenga varios grupos de enfrentamientos
+                by_agent.setdefault(same[flat[playing[i]][0]], []).append(i)
             for gi, idx in by_agent.items():
                 a1, a2, _lp, _v, _m2 = _act(agents[gi], venv, idx, obs, mask, greedy)
                 acts = [(int(a1[k]), int(a2[k])) for k in range(len(idx))]
@@ -299,11 +352,11 @@ def play_matchups_multi(agents, env, groups: Sequence[Sequence[Match]], *, rewar
                         'bd_step': info.get('bd_step'), 'group': gi,
                     })
                 if done:
-                    if not crash:
-                        out_r[gi][pk] = _ret(info)
-                        if info.get('archive_eligible') and info.get('bd_raw') is not None:
-                            b = info['bd_raw']
-                            out_b[gi][pk] = (float(b[0]), float(b[1]))
+                    tally[k].add(info)
+                    if r.get('match_continues'):
+                        obs[i], mask[i] = r['obs'], r['mask']
+                        continue
+                    out_r[gi][pk], out_b[gi][pk] = tally[k].result()
                     if i not in reserved:
                         playing.pop(i)
                         continue

@@ -19,6 +19,8 @@ import numpy as np
 
 N_SLOT = 40
 N_JOINT = N_SLOT * N_SLOT
+# Cabezas que no deciden jugadas (valor y tarea auxiliar, §4.24): fuera de la variación y del gradiente del actor.
+NON_ACTOR = ('value.', 'aux.')
 
 
 # --------------------------------------------------------------------------- replay
@@ -161,7 +163,7 @@ def pg_steps(net, critic: TwinCritic, replay: JointReplay, rng, *, n_steps: int,
     pasa su optimizador persistente.
     """
     import torch
-    params = [p for n, p in net.named_parameters() if not n.startswith('value.')]
+    params = [p for n, p in net.named_parameters() if not n.startswith(NON_ACTOR)]
     opt = optim or torch.optim.Adam(params, lr=lr)
     net.train()
     loss_v = 0.0
@@ -181,13 +183,16 @@ def pg_steps(net, critic: TwinCritic, replay: JointReplay, rng, *, n_steps: int,
 # --------------------------------------------------------------------------- Iso+LineDD
 def iso_line(sd1: Dict[str, Any], sd2: Dict[str, Any], rng: np.random.Generator, *,
              iso_sigma: float = 0.005, line_sigma: float = 0.05) -> Dict[str, Any]:
-    """θ' = θ1 + σ_iso·ε + σ_line·ξ·(θ2 − θ1); ε por peso, ξ un escalar por par (QDax)."""
+    """θ' = θ1 + σ_iso·ε + σ_line·ξ·(θ2 − θ1); ε por peso, ξ un escalar por par (QDax).
+
+    Las cabezas de ``NON_ACTOR`` se copian del padre 1 sin cambios.
+    """
     import torch
     xi = float(rng.normal(0.0, 1.0)) * float(line_sigma)
     out = {}
     for k, v1 in sd1.items():
         v2 = sd2.get(k, v1)
-        if not torch.is_floating_point(v1):
+        if not torch.is_floating_point(v1) or k.startswith(NON_ACTOR):
             out[k] = v1.clone()
             continue
         eps = torch.as_tensor(rng.normal(0.0, float(iso_sigma), size=tuple(v1.shape)), dtype=v1.dtype)

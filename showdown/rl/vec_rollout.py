@@ -53,7 +53,8 @@ def run_vec_rollout(
 
     - ``act_fn(obs[k], m1[k], idx) -> {a1, a2, logp, value, m2}`` (arrays de k).
     - ``on_step(i, rec)``: ``rec`` con obs, m1, a1, a2, logp, value, m2, el
-      resultado del worker (``result``) y ``boot_v`` (V(s') si turn_cap).
+      resultado del worker (``result``), ``boot_v`` (V(s') si turn_cap) y ``aux_species`` (especies de los
+      bloques rivales de ``obs`` para la tarea auxiliar; ``None`` si está apagada o en el primer paso).
     - ``foe_sampler()``: rival del siguiente episodio de cada entorno (mosaico).
     - ``should_flush`` / ``flush_fn(obs_actual, last_skip)``: actualización
       on-policy; antes se esperan los entornos en vuelo.
@@ -74,6 +75,7 @@ def run_vec_rollout(
         ep_counts[f] = ep_counts.get(f, 0) + 1
     pending = [foe_sampler() if foe_sampler else None for _ in range(n)]
     flight: Dict[int, tuple] = {}
+    species: List[Any] = [None] * n  # tarea auxiliar (§4.24): especies de los bloques rivales de ``obs[i]``
     taken = 0
     issued = 0
     last_skip = [False] * n
@@ -112,7 +114,9 @@ def run_vec_rollout(
             on_step(i, {
                 'obs': o_i, 'm1': m1_i, 'a1': a1, 'a2': a2, 'logp': logp, 'value': v,
                 'm2': m2, 'result': r, 'skip': skip, 'boot_v': float(boot[k]),
+                'aux_species': species[i],
             })
+            species[i] = r.get('aux_species')
             if r.get('worker_restarted'):
                 restarts += 1
             if r['terminated'] or r['truncated']:

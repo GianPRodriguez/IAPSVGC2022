@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -27,9 +26,12 @@ from showdown.rl.qd_ppga.ppga import (
 from showdown.rl.qd_ppo.archive import Archive
 from showdown.rl.qd_ppo.batch_insert import evaluate_insert_batch
 from showdown.rl.qd_ppo.matchups import make_matchups, play_matchups
+from showdown.rl.qd_ppo.md_line import (
+    add_md_cli_args, check_regulation, deploy, general_sampler, md_options, prepare_base, setup_preview_kind,
+)
 from showdown.rl.qd_ppo.mosaic import make_sampler
 from showdown.rl.qd_ppo.train2 import (
-    DEFAULT_TEAM, _agent_from, _make_env, _reeval, _state, calibrate_bounds,
+    DEFAULT_TEAM, _agent_from, _make_env, _state, calibrate_bounds,
 )
 from showdown.rl.train_log import TrainHeartbeat
 
@@ -51,7 +53,8 @@ def run_training(
     init_checkpoint: Optional[str] = None, budget: int = BUDGET, n1: int = N1, n2: int = N2,
     rollout: int = ROLLOUT, lam: int = LAM, sigma_g: float = SIGMA_G, alpha: float = ALPHA,
     paired_games: int = PAIRED_GAMES, g_min: int = G_MIN, calibrate_games: int = CALIBRATE_GAMES,
-    reeval_top: int = 10, reeval_games: int = 300, mosaic: str = 'ppo_v2', smoke: bool = False,
+    reeval_top: int = 10, reeval_games: int = 300, mosaic: str = 'bcmd',
+    regulation: str = 'md', reeval_class_games: int = 0, smoke: bool = False,
     start_ps: bool = False, agent_team: str = DEFAULT_TEAM, num_envs: int = 2, envs_per_server: int = 4,
     base_port: Optional[int] = None,
 ) -> Dict[str, Any]:
@@ -65,22 +68,22 @@ def run_training(
         paired_games, g_min, calibrate_games, reeval_top, reeval_games = 2, 1, 4, 2, 2
     mock = bool(smoke or not start_ps)
     reeval_split = None if mock else 'val'
+    reeval_class_games = 0 if mock else reeval_class_games
 
     base = PPOAgent(PPOConfig(seed=seed, device=device, rollout_steps=rollout))
     base._ensure_torch()
     if init_checkpoint:
         base.load(init_checkpoint)
     base.cfg.seed, base.cfg.device, base.cfg.rollout_steps = int(seed), str(device), int(rollout)
-    os.environ['RL_OBS_ABILITIES'] = '1' if base.cfg.obs_abilities else '0'
+    base_meta = prepare_base(base, tag='qd_ppga2')
     cfg = base.cfg
     init_state = _state(base)
     print(f'[qd_ppga2] {describe_resources()} device={device} init={init_checkpoint or "(nuevo)"} '
           f'P5={cfg.obs_abilities} N1={n1} N2={n2} lam={lam} sigma_g={sigma_g} alpha={alpha}', flush=True)
 
     rng = np.random.default_rng(int(seed) + 6151)
-    sampler, heur = make_sampler(mosaic), make_sampler('heur')
-    if mock:  # el entorno vectorizado simulado no tiene rivales reales
-        sampler = heur = (lambda _rng: 'mock')
+    sampler = (lambda _rng: 'mock') if mock else make_sampler(mosaic)
+    general = general_sampler(regulation, mock)
     ckpt = Path(checkpoint_dir)
     ckpt.mkdir(parents=True, exist_ok=True)
     if mock:  # PPGA necesita el entorno vectorizado (proxies por paso); en mock, síncrono
@@ -121,7 +124,8 @@ def run_training(
                 copy_agent = _agent_from(cfg, mu_state)
                 steps['n'] += ppo_iterations(copy_agent, env, n_iters=n1, rollout=rollout, rng=rng,
                                              sampler=sampler, reward_fn=objective_reward(obj),
-                                             heartbeat=hb, hb_offset=steps['n'], phase=f'it={it}:{obj}')
+                                             heartbeat=hb, hb_offset=steps['n'], phase=f'it={it}:{obj}',
+                                             use_aux=obj == 'f')
                 g, n = normalized(param_delta(_state(copy_agent), mu_state))
                 grads.append(g)
                 norms.append(n)
@@ -165,20 +169,13 @@ def run_training(
             }, force=True)
             archive.save(ckpt / 'archive.pt')
 
-        ranked = sorted(archive.cells.items(), key=lambda kv: kv[1].fitness, reverse=True)[:int(reeval_top)]
-        rows = _reeval(cfg, env, rng, heur, [(f'{k[0]},{k[1]}', e.state_dict) for k, e in ranked],
-                       reeval_games, reeval_split)
-        for row, (k, e) in zip(rows, ranked):
-            row.update({'cell': list(k), 'bd': list(e.bd), 'archive_fitness': e.fitness,
-                        'n_eval': e.n_eval, 'op': e.meta.get('op')})
-        best_row = max(rows, key=lambda r: r['fitness']) if rows else None
-        if best_row is not None:
-            _agent_from(cfg, ranked[rows.index(best_row)][1].state_dict).save(ckpt / 'best_elite.pt')
+        dep = deploy(archive, env, rng, lambda sd: _agent_from(cfg, sd), ckpt, top=reeval_top, games=reeval_games,
+                     class_games=reeval_class_games, split=reeval_split, general=general, tag='qd_ppga2')
         archive.save(ckpt / 'archive.pt')
-        (ckpt / 'reeval.json').write_text(json.dumps(rows, indent=2), encoding='utf-8')
-        summary = {'seed': seed, 'init_checkpoint': init_checkpoint, 'global_steps': steps['n'],
+        summary = {'seed': seed, 'regulation': regulation, 'mosaic': mosaic, 'base': base_meta, **dep,
+                   'init_checkpoint': init_checkpoint, 'global_steps': steps['n'],
                    'bounds': [list(b) for b in archive.bounds], 'coverage': archive.coverage(),
-                   'qd_score': archive.qd_score(), 'cells': len(archive.cells), 'best_reeval': best_row,
+                   'qd_score': archive.qd_score(), 'cells': len(archive.cells),
                    'xnes_mu': xnes.mu.tolist(), 'xnes_sigma': xnes.sigma, **stats}
     finally:
         env.close()
@@ -209,7 +206,8 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--g-min', type=int, default=G_MIN)
     p.add_argument('--calibrate-games', type=int, default=CALIBRATE_GAMES)
     p.add_argument('--reeval-top', type=int, default=10)
-    p.add_argument('--reeval-games', type=int, default=300)
+    p.add_argument('--reeval-games', type=int, default=None, help='parte general (defecto: 400 en M-D, 300 en M-C)')
+    add_md_cli_args(p)
     p.add_argument('--smoke', action='store_true')
     p.add_argument('--start-ps', action='store_true')
     p.add_argument('--agent-team', default=DEFAULT_TEAM)
@@ -218,14 +216,20 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--base-port', type=int, default=None)
     add_preview_cli_args(p)
     a = p.parse_args(argv)
+    opts = md_options(a)
+    setup_preview_kind(opts['regulation'])
+    live = bool(a.start_ps and not a.smoke)
+    if live:
+        check_regulation(opts['regulation'], mosaic=opts['mosaic'], preview_checkpoint=a.preview_checkpoint)
     with trainer_defaults():
         print('[qd_ppga2] ' + configure_preview('qd_ppga', checkpoint=a.preview_checkpoint,
-                                               required=a.require_preview), flush=True)
+                                               required=a.require_preview or (live and opts['regulation'] == 'md')),
+              flush=True)
         run_training(seed=a.seed, device=a.device, checkpoint_dir=a.checkpoint_dir,
                      init_checkpoint=a.init_checkpoint, budget=a.budget, n1=a.n1, n2=a.n2,
                      rollout=a.rollout, lam=a.lam, sigma_g=a.sigma_g, alpha=a.alpha,
                      paired_games=a.paired_games, g_min=a.g_min, calibrate_games=a.calibrate_games,
-                     reeval_top=a.reeval_top, reeval_games=a.reeval_games, smoke=a.smoke,
+                     reeval_top=a.reeval_top, **opts, smoke=a.smoke,
                      start_ps=a.start_ps,
                      agent_team='' if str(a.agent_team).lower() in ('pool', 'none', '') else a.agent_team,
                      num_envs=a.num_envs, envs_per_server=a.envs_per_server, base_port=a.base_port)

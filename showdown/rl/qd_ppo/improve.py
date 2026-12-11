@@ -189,6 +189,7 @@ def _ppo_improve_vec(agent, venv, *, budget, rng, global_steps, use_mosaic, hear
             terminated=bool(r['terminated']), m1=rec['m1'], m2=rec['m2'],
             skip_buffer=rec['skip'], trunc_reason=r['info']['trunc_reason'],
             bootstrap_value=rec['boot_v'], env_index=i,
+            aux_species=rec.get('aux_species'), aux_labels=r.get('aux_labels'),
         )
 
     def flush(obs, last_skip):

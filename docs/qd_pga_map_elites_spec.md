@@ -281,6 +281,7 @@ acompañar cualquier comparación.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **2.1** | 2026-12-10 | **Reg M-D (protocolo §4.50, etapa 0; sin entrenar).** Replay y crítico con el tamaño de la observación del checkpoint (6401 con memoria de serie). Las cabezas de valor y auxiliar quedan fuera de Iso+LineDD y del gradiente del actor (antes Iso+LineDD mutaba también la de valor, que J no usa). `--series-matches` (1 en M-D): los enfrentamientos son series BO3 completas, 16 por hijo y 256 de calibración, para que el replay tenga memoria de serie. `--mosaic`, guardia M-D y despliegue comunes (qd_ppo_spec 2.2). |
 | **2.0.5** | 2026-11-27 | F3a (protocolo §5.12): J 2.0 desde s4 rinde 83,8 % frente a 85,8 % de control4 (−1,95 pts); **la ventaja contra expectimax de F1 no se replica** (−1,0 pts). |
 | **2.0.4** | 2026-11-26 | F1 (protocolo §5.10): **J 2.0 > control contra expectimax confirmada** (78,9 frente a 75,9 %, +3,0 pts, p Holm 2,2·10⁻⁴); en el promedio −0,64 pts (no inferioridad no confirmada por poco). |
 | **2.0.3** | 2026-11-26 | F3a (protocolo §4.13): réplica de J 2.0 desde PPO v2 s4. |

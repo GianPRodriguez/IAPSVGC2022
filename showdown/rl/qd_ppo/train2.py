@@ -1,8 +1,8 @@
 """QD-PPO 2.0 (agente I 2.0) — docs/qd_ppo_spec.md §I 2.0 (decisiones del usuario, 25-11-2026).
 
-MAP-Elites con PPO como operador de variación, **desde PPO v2**:
+MAP-Elites con PPO como operador de variación, **desde un PPO ya entrenado** (PPO v2 en M-C; la base M-D hoy):
 
-1. Arranque: actor-crítico de un checkpoint de PPO v2 (observación P5, equipo fijo y preview del
+1. Arranque: actor-crítico del checkpoint base (observación P5, equipo fijo y preview del
    checkpoint/CLI). Validación reservada: los rivales salen de ``fit``.
 2. Descriptores calibrados: el arranque juega ``calibrate_games`` enfrentamientos; los límites de la
    rejilla son los percentiles 5–95 de los descriptores por partida. Esas partidas también dan la
@@ -12,8 +12,13 @@ MAP-Elites con PPO como operador de variación, **desde PPO v2**:
 4. Comparación pareada: el hijo juega ``paired_games`` enfrentamientos nuevos; si su celda está ocupada,
    el ocupante juega los mismos y suma esas partidas a su estimación. El hijo reemplaza solo si gana
    más en esas partidas (diferencia pareada > 0). Celda vacía: entra directo.
-5. Despliegue: las ``reeval_top`` élites con mejor estimación se reevalúan en ``reeval_games``
-   enfrentamientos comunes con equipos ``val`` contra los tres heurísticos; π* = la mejor.
+5. Despliegue (``md_line.deploy``): las ``reeval_top`` élites con mejor estimación se reevalúan en los mismos
+   enfrentamientos: ``reeval_games`` generales con equipos ``val`` y, en M-D, ``reeval_class_games`` por arquetipo.
+   π* = la mejor; además, un especialista por arquetipo si supera a π* en partidas nuevas.
+
+Reg M-D (§4.50, por defecto en la CLI): base de la línea M-D (memoria de serie, series BO3, tarea auxiliar; salen del
+checkpoint), mosaico ``bcmd`` y entorno M-D obligatorio en vivo (``md_line.check_regulation``). Los enfrentamientos
+de comparación son partidas sueltas (partida 1 de una serie nueva), como en N2a y N2b.
 
 ``--control``: misma receta sin archivo (PPO v2 que sigue entrenando con el mismo mosaico, preview,
 equipo y pasos). Es el control de la hipótesis central "I > PPO v2 + el mismo presupuesto".
@@ -35,7 +40,10 @@ import numpy as np
 from showdown.rl.ppo.agent import PPOAgent, PPOConfig
 from showdown.rl.qd_ppo.archive import Archive, UNIT_BOUNDS
 from showdown.rl.qd_ppo.improve import ppo_improve
-from showdown.rl.qd_ppo.matchups import MatchResults, make_matchups, paired_diff, play_matchups
+from showdown.rl.qd_ppo.matchups import make_matchups, paired_diff, play_matchups
+from showdown.rl.qd_ppo.md_line import (
+    add_md_cli_args, check_regulation, deploy, general_sampler, md_options, prepare_base, reevaluate, setup_preview_kind,
+)
 from showdown.rl.qd_ppo.mosaic import make_sampler
 from showdown.rl.train_log import TrainHeartbeat
 
@@ -120,8 +128,10 @@ def run_training(
     bd_bounds: Optional[Tuple[Tuple[float, float], Tuple[float, float]]] = None,
     reeval_top: int = REEVAL_TOP,
     reeval_games: int = REEVAL_GAMES,
+    reeval_class_games: int = 0,
+    regulation: str = 'md',
     reeval_split: Optional[str] = 'val',
-    mosaic: str = 'ppo_v2',
+    mosaic: str = 'bcmd',
     control: bool = False,
     smoke: bool = False,
     start_ps: bool = False,
@@ -143,7 +153,7 @@ def run_training(
         log_every, log_every_sec = 256, 15.0
     mock = bool(smoke or not start_ps)
     if mock:
-        reeval_split = None
+        reeval_split, reeval_class_games = None, 0
 
     # ---------------------------------------------------------------- arranque
     agent = PPOAgent(PPOConfig(seed=seed, device=device, rollout_steps=rollout))
@@ -152,7 +162,7 @@ def run_training(
         agent.load(init_checkpoint)
     agent.cfg.seed, agent.cfg.device, agent.cfg.rollout_steps = int(seed), str(device), int(rollout)
     # La observación del checkpoint (P5) también en los workers, que heredan el entorno.
-    os.environ['RL_OBS_ABILITIES'] = '1' if agent.cfg.obs_abilities else '0'
+    base_meta = prepare_base(agent, tag='qd_ppo2')
     cfg = agent.cfg
     init_state = _state(agent)
     print(f'[qd_ppo2] recursos: {describe_resources()} device={device} num_envs={num_envs} '
@@ -160,8 +170,8 @@ def run_training(
           f'mosaico={mosaic} equipo={agent_team or "pool"}', flush=True)
 
     rng = np.random.default_rng(int(seed) + 2027)
-    sampler = make_sampler(mosaic)
-    heur = make_sampler('heur')
+    sampler = (lambda _rng: 'mock') if mock else make_sampler(mosaic)
+    general = general_sampler(regulation, mock)
     ckpt_dir = Path(checkpoint_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     env = _make_env(mock=mock, seed=seed, start_ps=start_ps, num_envs=num_envs,
@@ -169,14 +179,12 @@ def run_training(
     hb = TrainHeartbeat(tag='qd_ppo2', t_total=max(1, int(t_extra)), log_every=int(log_every),
                         log_every_sec=float(log_every_sec))
     summary: Dict[str, Any] = {'seed': seed, 'init_checkpoint': init_checkpoint, 'control': control,
-                               'mosaic': mosaic, 't_extra': t_extra, 'smoke': smoke}
+                               'mosaic': mosaic, 'regulation': regulation, 'base': base_meta, 't_extra': t_extra, 'smoke': smoke}
     try:
         if control:
             summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir))
-            final_state = _state(agent)
-            reeval = _reeval(cfg, env, rng, heur, [('control_final', final_state)],
-                             reeval_games, reeval_split)
-            summary['reeval'] = reeval
+            summary['reeval'], _raw = reevaluate(env, [agent], ['control_final'], rng, general, games=reeval_games,
+                                                 class_games=reeval_class_games, split=reeval_split, tag='qd_ppo2')
             agent.save(ckpt_dir / 'final.pt')
         else:
             summary.update(_run_qd(cfg, agent, init_state, env, rng, sampler, hb, ckpt_dir,
@@ -184,7 +192,8 @@ def run_training(
                                    rollout=rollout, paired_games=paired_games, g_min=g_min,
                                    calibrate_games=calibrate_games, bd_bounds=bd_bounds,
                                    reeval_top=reeval_top, reeval_games=reeval_games,
-                                   reeval_split=reeval_split, heur=heur))
+                                   reeval_split=reeval_split, general=general,
+                                   reeval_class_games=reeval_class_games))
     finally:
         env.close()
     (ckpt_dir / 'summary.json').write_text(json.dumps(summary, indent=2, default=str), encoding='utf-8')
@@ -201,25 +210,9 @@ def _run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir) -> Dict[str, A
     return {'global_steps': int(taken), 'last_metrics': metrics}
 
 
-def _reeval(cfg, env, rng, heur, candidates: List[Tuple[str, Dict[str, Any]]], games: int,
-            split: Optional[str]) -> List[Dict[str, Any]]:
-    """Mismos ``games`` enfrentamientos (equipos ``split``, tres heurísticos) para todos."""
-    matches = make_matchups(rng, games, heur, split=split)
-    rows = []
-    for name, state in candidates:
-        res = play_matchups(_agent_from(cfg, state), env, matches)
-        v = res.valid_returns()
-        wins = sum(1 for r in v if r > 0)
-        rows.append({'name': name, 'fitness': res.fitness, 'win_rate': wins / max(1, len(v)),
-                     'games': len(v)})
-        print(f'[qd_ppo2] reeval {name}: f={res.fitness:+.3f} wr={wins / max(1, len(v)):.3f} '
-              f'({len(v)} partidas, split={split})', flush=True)
-    return rows
-
-
 def _run_qd(cfg, agent, init_state, env, rng, sampler, hb, ckpt_dir, *, t_extra, n_emit,
             child_updates, rollout, paired_games, g_min, calibrate_games, bd_bounds, reeval_top,
-            reeval_games, reeval_split, heur) -> Dict[str, Any]:
+            reeval_games, reeval_split, general, reeval_class_games) -> Dict[str, Any]:
     # ------------------------------------------------ calibración + primera élite
     calib = play_matchups(agent, env, make_matchups(rng, calibrate_games, sampler))
     bounds = bd_bounds or calibrate_bounds(calib.eligible_bds())
@@ -281,22 +274,13 @@ def _run_qd(cfg, agent, init_state, env, rng, sampler, hb, ckpt_dir, *, t_extra,
         archive.save(ckpt_dir / 'archive.pt')
 
     # ------------------------------------------------ despliegue: reevaluación de las mejores
-    ranked = sorted(archive.cells.items(), key=lambda kv: kv[1].fitness, reverse=True)[:int(reeval_top)]
-    cands = [(f'{k[0]},{k[1]}', e.state_dict) for k, e in ranked]
-    rows = _reeval(cfg, env, rng, heur, cands, reeval_games, reeval_split)
-    for row, (k, e) in zip(rows, ranked):
-        row.update({'cell': list(k), 'bd': list(e.bd), 'archive_fitness': e.fitness, 'n_eval': e.n_eval})
-    best_row = max(rows, key=lambda r: r['fitness']) if rows else None
-    if best_row is not None:
-        best_state = dict(ranked[rows.index(best_row)][1].state_dict)
-        out = _agent_from(cfg, best_state)
-        out.save(ckpt_dir / 'best_elite.pt')
+    dep = deploy(archive, env, rng, lambda sd: _agent_from(cfg, sd), ckpt_dir, top=reeval_top, games=reeval_games,
+                 class_games=reeval_class_games, split=reeval_split, general=general, tag='qd_ppo2')
     archive.save(ckpt_dir / 'archive.pt')
-    (ckpt_dir / 'reeval.json').write_text(json.dumps(rows, indent=2), encoding='utf-8')
     return {
         'global_steps': steps, 'generations': it, 'bounds': [list(b) for b in archive.bounds],
         'coverage': archive.coverage(), 'qd_score': archive.qd_score(), 'cells': len(archive.cells),
-        'best_reeval': best_row, **stats,
+        **dep, **stats,
     }
 
 
@@ -307,7 +291,7 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--seed', type=int, required=True)
     p.add_argument('--device', default='cpu')
     p.add_argument('--checkpoint-dir', default='logs/qd_ppo2')
-    p.add_argument('--init-checkpoint', default=None, help='final.pt de PPO v2 (arranque)')
+    p.add_argument('--init-checkpoint', default=None, help='final.pt de la base (M-D: PPO de la línea M-D)')
     p.add_argument('--t-extra', type=int, default=T_EXTRA)
     p.add_argument('--n-emit', type=int, default=N_EMIT)
     p.add_argument('--child-updates', type=int, default=CHILD_UPDATES)
@@ -317,8 +301,8 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--calibrate-games', type=int, default=CALIBRATE_GAMES)
     p.add_argument('--bd-bounds', default='', help='lo1,hi1,lo2,hi2 (sin calibración)')
     p.add_argument('--reeval-top', type=int, default=REEVAL_TOP)
-    p.add_argument('--reeval-games', type=int, default=REEVAL_GAMES)
-    p.add_argument('--mosaic', default='ppo_v2', choices=('ppo_v2', 'v1', 'heur', 'pool'))
+    p.add_argument('--reeval-games', type=int, default=None, help='parte general (defecto: 400 en M-D, 300 en M-C)')
+    add_md_cli_args(p)
     p.add_argument('--control', action='store_true', help='PPO v2 sigue entrenando sin archivo')
     p.add_argument('--smoke', action='store_true')
     p.add_argument('--start-ps', action='store_true')
@@ -333,9 +317,14 @@ def main(argv: Optional[list] = None) -> int:
     if args.bd_bounds:
         v = [float(x) for x in args.bd_bounds.split(',')]
         bounds = ((v[0], v[1]), (v[2], v[3]))
+    opts = md_options(args)
+    setup_preview_kind(opts['regulation'])
+    live = bool(args.start_ps and not args.smoke)
+    if live:
+        check_regulation(opts['regulation'], mosaic=opts['mosaic'], preview_checkpoint=args.preview_checkpoint)
     with trainer_defaults():
         print('[qd_ppo2] ' + configure_preview('qd_ppo', checkpoint=args.preview_checkpoint,
-                                              required=args.require_preview), flush=True)
+                                              required=args.require_preview or (live and opts['regulation'] == 'md')), flush=True)
         if args.num_envs == 0:
             from showdown.rl.parallel import default_num_envs
             args.num_envs = default_num_envs()
@@ -344,7 +333,7 @@ def main(argv: Optional[list] = None) -> int:
             init_checkpoint=args.init_checkpoint, t_extra=args.t_extra, n_emit=args.n_emit,
             child_updates=args.child_updates, rollout=args.rollout, paired_games=args.paired_games,
             g_min=args.g_min, calibrate_games=args.calibrate_games, bd_bounds=bounds,
-            reeval_top=args.reeval_top, reeval_games=args.reeval_games, mosaic=args.mosaic,
+            reeval_top=args.reeval_top, **opts,
             control=args.control, smoke=args.smoke, start_ps=args.start_ps,
             agent_team='' if str(args.agent_team).lower() in ('pool', 'none', '') else args.agent_team,
             num_envs=args.num_envs, envs_per_server=args.envs_per_server, base_port=args.base_port,

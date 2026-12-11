@@ -15,11 +15,11 @@ from showdown.rl.qd_ppo.matchups import make_matchups, paired_diff, play_matchup
 def evaluate_insert_batch(archive, env, agent_of: Callable[[Dict[str, Any]], Any],
                           candidates: Sequence[Tuple[Dict[str, Any], Dict[str, Any]]], rng, sampler, *,
                           paired_games: int, g_min: int, stats: Dict[str, int], reward: str = 'sparse',
-                          on_transition=None) -> List[Dict[str, Any]]:
+                          on_transition=None, bo3: bool = False) -> List[Dict[str, Any]]:
     """``candidates`` = [(state, meta)]. Devuelve por candidato {res, key, inserted, eligible}."""
     if not candidates:
         return []
-    matches = [make_matchups(rng, paired_games, sampler) for _ in candidates]
+    matches = [make_matchups(rng, paired_games, sampler, bo3=bo3) for _ in candidates]
     res_c = play_matchups_multi([agent_of(sd) for sd, _m in candidates], env, matches, reward=reward,
                                 on_transition=on_transition)
     out: List[Dict[str, Any]] = []

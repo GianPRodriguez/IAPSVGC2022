@@ -2954,8 +2954,10 @@ Los equipos M-D solos son pocos por clase, así que las pruebas van sobre el tot
 ### 4.50 I, J y K en Reg M-D con los últimos descubrimientos (BORRADOR del 10-12-2026, no fijado)
 
 Pedido del usuario del 10-12-2026: analizar cómo llevar a I, J y K lo aprendido, para encolarlo después de G y H (§4.49).
-**Esto es un borrador:** no hay nada encolado ni implementado. Las reglas se fijan con los resultados de md3 y antes de
-medir.
+**Esto es un borrador:** no hay nada encolado. Las reglas se fijan con los resultados de md3 y antes de medir.
+
+**Decisiones del usuario (10-12-2026):** entran los tres (I, J y K) con su control, todo en Reg M-D, y se inicia la etapa 0.
+**Etapa 0 implementada el 10-12-2026** (código, pruebas y ensayos cortos; detalle al final de la sección).
 
 **Punto de partida (§5.10–§5.14, M-C):**
 - Ningún QD superó al control (PPO que sigue entrenando con el mismo presupuesto). J quedó más cerca (−0,6 en s1 y −2,0 en
@@ -2984,7 +2986,7 @@ medir.
 | La regla de tailwind no ayuda | §5.47 | No se incluye |
 | Una semilla no basta: por corrida el efecto va de −4,2 a +7,2 | §5.46, §5.47 | Réplica con varias semillas antes de concluir |
 
-**Lo que falta en el código** (revisado el 10-12-2026; `train2.py`, `train_j2.py`, `train_k2.py`):
+**Lo que faltaba en el código** (revisado el 10-12-2026; `train2.py`, `train_j2.py`, `train_k2.py`; resuelto en la etapa 0):
 
 | Pieza | Estado | Cambio |
 |---|---|---|
@@ -2993,7 +2995,7 @@ medir.
 | Tarea auxiliar en I | La mejora PPO de los QD no le pasa las etiquetas, así que esa cabeza no se entrenaría | Pasarlas como en `ppo.train` |
 | Cabeza auxiliar en J y K | Se muta junto con la política, aunque no decide jugadas | Excluirla de la variación, como la de valor |
 | Mosaico | Sin arquetipos ni BC | Mosaico nuevo con las proporciones de BCMD |
-| Elección del desplegado | 300 partidas contra las 3 heurísticas | Más partidas y con arquetipos, siempre con equipos `val` |
+| Elección del desplegado | 300 partidas contra las 3 heurísticas | Más partidas y con arquetipos (equipos: ver etapa 0) |
 | Evaluación | Bloque propio contra heurísticas | Las mismas pruebas de la línea M-D (N2a, N2b, N2md) |
 
 **Idea central: repertorio por arquetipo.** El equipo rival se ve completo en la hoja abierta, así que su arquetipo se
@@ -3026,7 +3028,46 @@ se llegó a probar.
 - Etapa 2: 2 semillas por QD que pase y por control, ~16–30 h más evaluación.
 - Suma horas a I, J y K, los agentes con menos cómputo en el registro (18,8 h cada uno al 27-11).
 
-**Por decidir (usuario):** si entran los tres o solo J con el control, y si la base es BCMD o la que salga de md3.
+#### Etapa 0: qué quedó implementado (10-12-2026)
+
+| Pieza | Cómo quedó |
+|---|---|
+| Base M-D | Los tres entrenadores y el control heredan del checkpoint la memoria de serie, las series BO3, los turnos del campo, la máscara de Protect y la tarea auxiliar |
+| Crítico y replay de J | Toman el tamaño de la observación del checkpoint (6 401) |
+| Tarea auxiliar | I, el control y K reciben las etiquetas. En K, solo las copias que siguen la recompensa de juego; las de los descriptores no, para que su dirección venga solo del descriptor |
+| Cabezas de valor y auxiliar | Fuera de la mutación de J, del gradiente del actor y de las ramas de K |
+| Mosaico `bcmd` | BC 25 %; random, solo, joint, nivel 3 y nivel 4 al 14 % cada uno; expectimax 5 % (la cuota de BC de BCMD y, para el resto, su última fase) |
+| Elección del desplegado | 10 mejores élites, 400 partidas generales (los 4 rivales de N2b, equipos `val`) y 200 por arquetipo. Puntaje = media de la parte general y de la media de los 3 arquetipos |
+| Repertorio por arquetipo | Las 3 mejores de cada arquetipo juegan 200 partidas nuevas contra el mejor agente único. Solo si lo superan ahí quedan como especialistas (`elite_<arquetipo>.pt`, `repertorio.json`) |
+| Guardia M-D | En vivo no arranca si el dex, el pool, el formato, la cuota de rivales M-D, el BC o la vista previa no son los de la línea M-D. `--regulation mc` queda para las recetas cerradas |
+
+**Problema encontrado: los enfrentamientos fijos no eran fijos con series BO3.** Los QD comparan a cada hijo con el
+ocupante de su celda en las mismas partidas. Con las series activas (la base M-D las usa), el entorno difería el cambio de
+rival y repetía los equipos de la partida anterior, así que la comparación pareada habría sido falsa. Ahora cada
+enfrentamiento empieza una serie nueva con su rival y sus equipos. No afecta a resultados anteriores: los QD de M-C se
+entrenaron sin series, y `policy_diag` no usa este camino.
+
+**Efecto menor en PPO y DDQN con series:** al cambiar de rival entre series, los equipos se sorteaban sin semilla. Ahora usan la
+semilla del reinicio. La distribución es la misma; cambia qué equipos concretos salen. Las corridas md1–md3 usan carpetas
+congeladas con el código anterior.
+
+**Decisiones de diseño de la etapa 0** (se pueden cambiar antes de fijar las reglas):
+- **J juega series completas en sus enfrentamientos** (16 series por hijo en vez de 32 partidas). Todo lo que J aprende sale
+  de ellos y, con partidas sueltas, la memoria de serie estaría siempre vacía. I y K la entrenan en sus rollouts.
+- **La parte por arquetipo usa el grupo `train`, no solo `val`.** En el pool v2, `val` tiene 2 equipos de clima y 4 de trick
+  room; elegir con eso sería elegir para esos equipos. `train` tiene 32 y 24. El costo es que la base ya entrenó contra la
+  mayoría, pero eso afecta a todas las élites por igual. El grupo `eval` no se toca.
+- **H 2.3 no participa en la elección:** queda como rival no visto para la evaluación final.
+- **Los descriptores siguen siendo los de M-C** (agresividad y foco de ataque). Cambiarlos por otros ligados al arquetipo
+  sigue abierto.
+
+**Verificación:** 23 pruebas nuevas (`tests/test_qd_md_line.py`) y las anteriores de la familia QD. Ensayos en vivo en el
+portátil con Showdown de Reg M-D, la base BCMD s0, `pvMD` y el BC M-D: I, J, K y el control
+completaron el ciclo entero (entrenar, archivo, elección por arquetipo) sin errores. El pareo se comprobó con 6
+enfrentamientos jugados dos veces, la segunda en orden inverso: mismo rival y mismo equipo en los 6. Son ensayos de funcionamiento, sin valor
+como resultado.
+
+**Por decidir:** la base y la vista previa salen de md3. Con eso se fijan las reglas y se pide el visto bueno para encolar.
 
 ## 5. Plantilla de reporte
 
@@ -5855,3 +5896,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-09 | Decisión del usuario: H-P1 / H-P2 en una sola corrida en Reg M-D tras md2 y md3. §4.22 queda reemplazada sin medirse; borrador en §4.49 (no fijado). Prior de SP con el pool v2 (`META_SP_PRIOR_POOL`, apagado por defecto) |
 | 2026-12-10 | §5.47 md2: R-MW1 ❌ (la regla de tailwind no mejora a BCMD: +0,7 y −0,6), R-MW2 ✅, **R-MW3 ✅ (C5MD → BCMDW, N2a +2,6 [+0,9, +4,3], p = 0,0011; N2b sin retroceso)**. BCMD sigue como base por la regla de §4.47 |
 | 2026-12-10 | Borrador de §4.50 (no fijado): I, J y K en Reg M-D con la base y los rivales actuales, repertorio por arquetipo, por etapas; detrás de G y H (§4.49) |
+| 2026-12-10 | §4.50: entran I, J y K (decisión del usuario). Etapa 0 implementada: base M-D, mosaico `bcmd`, elección por arquetipo, guardia M-D y corrección de los enfrentamientos fijos con series BO3. Nada encolado |

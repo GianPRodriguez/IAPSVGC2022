@@ -281,6 +281,7 @@ El metadata de cada elite conserva el modo de padre para auditoría.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **2.1** | 2026-12-10 | **Reg M-D (protocolo §4.50, etapa 0; sin entrenar).** La cabeza auxiliar queda fuera de las ramas (como la de valor). Las iteraciones PPO pasan las etiquetas auxiliares en la copia \(r_f\) y en el paseo, no en las de \(\delta_1\) y \(\delta_2\). `--mosaic`, guardia M-D y despliegue comunes (qd_ppo_spec 2.2). |
 | **2.0.5** | 2026-11-27 | F3 (protocolo §5.12): K4 −3,60 pts frente a control4; K con N1 = N2 = 10 rinde igual que con N = 3 (−2,47 frente a −2,48 respecto al control de s1) y cubre menos mapa (54 frente a 87 celdas). La reducción a N = 3 no explica el rendimiento. |
 | **2.0.4** | 2026-11-26 | F1 (protocolo §5.10): K 2.0 79,0 % frente a 82,2 % del control (−3,14 pts); no inferioridad no confirmada. |
 | **2.0.3** | 2026-11-26 | F3b (protocolo §4.13): corrida de K 2.0 con N1 = N2 = 10 (las del paper) desde PPO v2 s1, mismo presupuesto, para medir el efecto de la reducción a 3. |
