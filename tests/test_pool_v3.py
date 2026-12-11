@@ -36,15 +36,16 @@ def test_class_quota():
 
 def test_select_and_split():
     v2 = [_t('v2e', _sp('tw', 0)), _t('v2t', _sp('tw', 1)), _t('v2v', _sp('tw', 2)), _t('v2x', _sp('cl', 99))]
-    v2_split = {'train': ['v2t', 'v2v', 'v2x'], 'eval': ['v2e'], 'val': ['v2v']}
-    cands = [(_t('dup', _sp('tw', 1)), 'replay', 9)]  # misma hoja que v2: fuera
+    v2 += [_t(f'lleno{i}', _sp('te', 98), item=f'v{i}') for i in range(3)]  # grupo de v2 ya en el tope
+    v2_split = {'train': ['v2t', 'v2v', 'v2x', 'lleno0', 'lleno1', 'lleno2'], 'eval': ['v2e'], 'val': ['v2v']}
+    cands = [(_t('dup', _sp('tw', 1)), 'replay', 9), (_t('nuevo_lleno', _sp('te', 98), item='z'), 'replay', 9)]
     for g in (0, 1, 2):  # mismos grupos que v2: heredan su lado; como mucho 2 más por grupo
         cands += [(_t(f'h{g}_{i}', _sp('tw', g), item=f'i{i}'), 'replay', 5) for i in range(4)]
     for c, n in (('tw', 60), ('sp', 30), ('te', 25), ('tr', 20), ('cl', 20)):
         cands += [(_t(f'{c}{i}', _sp(c, 100 + i)), 'replay', 1 + i % 3) for i in range(n)]
     chosen, reserve, rep = P3.select(cands, v2, cls_of)
-    assert rep['repetidos'] == 1 and rep['sobre_tope_de_clones'] == 6 and rep['cumple_cuotas']
-    assert len(chosen) + len(reserve) == len(cands) - 7 and reserve and all(c == 'tailwind' for *_x, c in reserve)
+    assert rep['repetidos'] == 1 and rep['sobre_tope_de_clones'] == 7 and rep['cumple_cuotas']
+    assert len(chosen) + len(reserve) == len(cands) - 8 and reserve and all(c == 'tailwind' for *_x, c in reserve)
     assert P3.select(cands[::-1], v2, cls_of)[0] == chosen or {t.name for t, *_ in P3.select(cands[::-1], v2, cls_of)[0]} \
         == {t.name for t, *_ in chosen}  # no depende del orden de entrada
     s = P3.make_split_v3(chosen, v2, v2_split)

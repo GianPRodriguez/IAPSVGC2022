@@ -115,7 +115,7 @@ def select(cands: List[Tuple[object, str, int]], v2_teams: List, cls_of) -> Tupl
             continue
         known.add(sig)
         g = clone_key(t)
-        if in_v2[g] + len(groups[g]) >= CAP:
+        if in_v2[g] + len(groups.get(g, ())) >= CAP:
             rep['sobre_tope_de_clones'] += 1
             continue
         groups[g].append((t, src, n))
