@@ -2951,6 +2951,83 @@ Los equipos M-D solos son pocos por clase, así que las pruebas van sobre el tot
 - En sol con Charizard-Mega-Y el clima llega al megaevolucionar, no al entrar. La extensión P lo trata como si lo pusiera
   al entrar.
 
+### 4.50 I, J y K en Reg M-D con los últimos descubrimientos (BORRADOR del 10-12-2026, no fijado)
+
+Pedido del usuario del 10-12-2026: analizar cómo llevar a I, J y K lo aprendido, para encolarlo después de G y H (§4.49).
+**Esto es un borrador:** no hay nada encolado ni implementado. Las reglas se fijan con los resultados de md3 y antes de
+medir.
+
+**Punto de partida (§5.10–§5.14, M-C):**
+- Ningún QD superó al control (PPO que sigue entrenando con el mismo presupuesto). J quedó más cerca (−0,6 en s1 y −2,0 en
+  s4), I en −2,6 y K entre −3,1 y −3,6.
+- La ventaja de J contra expectimax no se replicó, el selector de élites no sirvió y usar el archivo como rivales tampoco.
+- Todo se midió contra las 3 heurísticas. **Nunca se midió por arquetipo ni contra el BC o H.**
+
+**Por qué rindieron menos** (lectura de los resultados y del código):
+
+| Causa probable | Evidencia | Qué cambiar |
+|---|---|---|
+| Parten de una base vieja | PPO v2, sin memoria de serie ni tarea auxiliar, y con rivales sin arquetipos | Partir de la base M-D |
+| La selección es muy ruidosa | 32 partidas por hijo: el error de una tasa es de ~9 pts y las élites difieren en ~1,5 | Más partidas para decidir el desplegado. La élite J 4,6, elegida con 6 000 partidas, igualó al control (§5.14) |
+| Los descriptores no dicen nada del plan rival | Agresividad y foco de ataque | Descriptores ligados a cómo se juega contra cada arquetipo |
+| El repertorio no tenía especialistas | El selector eligió entre élites casi iguales | Repertorio por arquetipo del rival |
+
+**Qué descubrimientos se trasladan:**
+
+| Descubrimiento | Fuente | Aplicación |
+|---|---|---|
+| Entrenar con el BC ayuda ante arquetipos, sobre todo en trick room | §5.46, §5.47 | BC M-D en el mosaico de rivales, con el currículo de TR |
+| Rivales de arquetipos (niveles 3 y 4) | §5.19, §5.22 | Entran al mosaico; hoy solo están las 3 heurísticas y random |
+| Memoria de serie y tarea auxiliar | §5.23 | Se heredan de la base; hay que conectarlas (ver abajo) |
+| Con el BC se gana en trick room y probablemente se pierde en clima | §5.46, §5.47 | Es el tipo de intercambio para el que sirve un repertorio |
+| Vista previa con efectos de campo | md3, pendiente | Se usa la que gane en md3, la misma para todos los brazos |
+| La regla de tailwind no ayuda | §5.47 | No se incluye |
+| Una semilla no basta: por corrida el efecto va de −4,2 a +7,2 | §5.46, §5.47 | Réplica con varias semillas antes de concluir |
+
+**Lo que falta en el código** (revisado el 10-12-2026; `train2.py`, `train_j2.py`, `train_k2.py`):
+
+| Pieza | Estado | Cambio |
+|---|---|---|
+| Observación actual | Solo fijan `RL_OBS_ABILITIES` | Aplicar `apply_series_options`, como PPO |
+| Crítico y replay de J | Usan el tamaño antiguo (6 332); la base actual tiene 6 401 | Usar el tamaño del checkpoint; sin esto J no arranca |
+| Tarea auxiliar en I | La mejora PPO de los QD no le pasa las etiquetas, así que esa cabeza no se entrenaría | Pasarlas como en `ppo.train` |
+| Cabeza auxiliar en J y K | Se muta junto con la política, aunque no decide jugadas | Excluirla de la variación, como la de valor |
+| Mosaico | Sin arquetipos ni BC | Mosaico nuevo con las proporciones de BCMD |
+| Elección del desplegado | 300 partidas contra las 3 heurísticas | Más partidas y con arquetipos, siempre con equipos `val` |
+| Evaluación | Bloque propio contra heurísticas | Las mismas pruebas de la línea M-D (N2a, N2b, N2md) |
+
+**Idea central: repertorio por arquetipo.** El equipo rival se ve completo en la hoja abierta, así que su arquetipo se
+conoce antes de jugar. En vez de buscar una élite que gane en todo, se guarda la mejor para cada arquetipo. Se distingue
+del selector que falló en que la regla es fija (arquetipo → élite) y no hay modelo que aprender.
+
+Estimación con datos que ya existen (descriptiva): eligiendo con md1 el mejor entre C5MD y BCMD para cada arquetipo
+(BCMD en trick room, C5MD en clima y tailwind) y midiendo en md2, el par gana +2,2 pts sobre C5MD y solo +0,4 sobre BCMD.
+**Combinar dos agentes que ya existen aporta poco.** El repertorio solo vale la pena si QD produce especialistas mejores
+que esos.
+
+**Plan por etapas:**
+
+| Etapa | Qué se hace | Se sigue si |
+|---|---|---|
+| 0. Preparación | Cambios de código, pruebas y ensayos cortos | Los tres entrenan sin errores con la base M-D |
+| 1. Exploración | I, J, K y control, una semilla, +1M pasos cada uno desde la misma base | Algún QD queda a ≤ 1,5 pts del control o lo supera en algún arquetipo |
+| 2. Réplica | Solo los que pasan, con su control, 2 semillas más | — |
+| 3. Confirmación | Partidas nuevas con reglas fijadas: QD frente al control en arquetipos, sin retroceso general | — |
+
+**Reglas candidatas:** la principal, QD > control en N2a de las 3 clases, con N2b sin retroceso (cota > −1,5), Holm sobre
+los agentes que lleguen. El repertorio por arquetipo frente al mejor agente único va como segunda pregunta.
+
+**Expectativa:** que un QD supere al control en el total, ~15 % (J el más probable). Que el repertorio por arquetipo supere
+al agente único, ~25 %. Aun sin ganar, el resultado responde si la diversidad aporta con la receta actual, que en M-C no
+se llegó a probar.
+
+**Costo estimado** (con la carga actual del servidor):
+- Etapa 1: 4 entrenamientos, ~16–20 h, más ~3 h de evaluación.
+- Etapa 2: 2 semillas por QD que pase y por control, ~16–30 h más evaluación.
+- Suma horas a I, J y K, los agentes con menos cómputo en el registro (18,8 h cada uno al 27-11).
+
+**Por decidir (usuario):** si entran los tres o solo J con el control, y si la base es BCMD o la que salga de md3.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -5777,3 +5854,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-09 | §5.46 md1: **R-MD1 ❌** (C5MD → BCMD, N2a +1,3 [−0,4, +3,0], p = 0,076; N2b sin retroceso ✅); trick room +7,0, clima −2,8; S-MD3 ✅ (reentrenar en M-D +3,8 frente a transferir M-C). Decide el usuario; md2 y md3 siguen |
 | 2026-12-09 | Decisión del usuario: H-P1 / H-P2 en una sola corrida en Reg M-D tras md2 y md3. §4.22 queda reemplazada sin medirse; borrador en §4.49 (no fijado). Prior de SP con el pool v2 (`META_SP_PRIOR_POOL`, apagado por defecto) |
 | 2026-12-10 | §5.47 md2: R-MW1 ❌ (la regla de tailwind no mejora a BCMD: +0,7 y −0,6), R-MW2 ✅, **R-MW3 ✅ (C5MD → BCMDW, N2a +2,6 [+0,9, +4,3], p = 0,0011; N2b sin retroceso)**. BCMD sigue como base por la regla de §4.47 |
+| 2026-12-10 | Borrador de §4.50 (no fijado): I, J y K en Reg M-D con la base y los rivales actuales, repertorio por arquetipo, por etapas; detrás de G y H (§4.49) |
