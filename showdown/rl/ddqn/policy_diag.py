@@ -107,6 +107,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
     from showdown.rl.ddqn.train import _joint_masks
     from showdown.rl.env import VGCEnv
+    from showdown.rl.episode_log import team_info
     from showdown.rl.frozen_preview import configure_preview
     from showdown.rl.observation import build_observation_ddqn
     from showdown.rl.pe_adapter import pe_autoregressive_masks
@@ -138,6 +139,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     mem_on = bool(getattr(agent.cfg, 'series_memory', False))
     turns_on = bool(getattr(agent.cfg, 'obs_field_turns', False))  # §4.37 (BC6)
     foe_plan_on = bool(getattr(agent.cfg, 'obs_foe_plan', False))
+    vocab = str(getattr(agent.cfg, 'combat_vocab', 'mc') or 'mc')  # §4.53
     # mask_protect: 'auto' = la del checkpoint; '1' / '0' la fuerza (P1 de §4.16: máscara sin reentrenar).
     mask_on = bool(getattr(agent.cfg, 'mask_protect_streak', False)) if mask_protect == 'auto' else mask_protect == '1'
     os.environ['RL_MASK_PROTECT_STREAK'] = '1' if mask_on else '0'
@@ -205,7 +207,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     battle = env.backend._battle
                     if agent_kind == 'ppo':
                         obs = build_observation_ppo(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                    memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on)
+                                                    memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab)
                         p1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
                         m2f = (lambda x, _b=battle: pe_autoregressive_masks(_b, slot1_action_id=int(x))[1])
                         a1, a2, _lp, _v = agent.act(obs, p1, m2f, greedy=not sample, temperature=temperature)
@@ -223,7 +225,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                                 game_div = True
                     else:
                         obs = build_observation_ddqn(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                     memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on)
+                                                     memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab)
                         a = agent.act(obs, _joint_masks(env), epsilon=0.0)
                         a1, a2 = decode_joint_action(int(a))
                     if probe is not None:
@@ -276,6 +278,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 fs = env.backend.foe_state_episode() if hasattr(env.backend, 'foe_state_episode') else None
                 rec = {'rival': foe, 'equipo': getattr(env.backend, 'last_foe_team', None), 'res': res, 'g': g,
                        **({'foe_state': fs} if fs else {}), **({'clase': foe_class} if foe_class else {})}
+                _ti = team_info(getattr(env.backend, 'last_foe_meta', None))  # §4.53: análisis por arquetipo
+                rec['clase_equipo'], rec['regulacion_equipo'] = _ti['clase_equipo'], _ti['regulacion_equipo']
+                rec['turnos'] = int(info.get('turn', 0) or 0)
                 if our_team is None:
                     rec['nuestro_equipo'] = getattr(env.backend, 'last_our_team', None)
                 pp = getattr(env.backend, '_preview_policy', None)
@@ -307,6 +312,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     _b = env.backend._battle
                     with open(save_replays, 'a', encoding='utf-8') as _fh:
                         _fh.write(json.dumps({'rival': foe, 'g': g, 'res': res, 'equipo': rec.get('equipo'),
+                                              'clase_equipo': rec['clase_equipo'],
+                                              'regulacion_equipo': rec['regulacion_equipo'],
                                               'formacion': rec.get('formacion'),
                                               'rol': getattr(_b, 'player_role', None) or 'p1',
                                               'msgs': [list(m) for m in (getattr(_b, '_replay_data', None) or [])]},

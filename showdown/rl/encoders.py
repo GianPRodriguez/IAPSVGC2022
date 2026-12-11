@@ -56,7 +56,9 @@ class FlatEncoder(nn.Module):
 
 class StructuredEncoder(nn.Module):
     def __init__(self, obs_dim: int, groups: Sequence[BlockGroup],
-                 raw: Sequence[Tuple[int, int]]):
+                 raw: Sequence[Tuple[int, int]], names: Optional[Tuple[str, int, int, Sequence[int]]] = None):
+        """``names`` = (grupo, offset, índices por bloque, tamaños de tabla [especie, objeto, habilidad]): enteros al final
+        de la obs que suman a la primera capa del sub-MLP de ese grupo (``showdown/rl/combat_names.py``)."""
         super().__init__()
         self.obs_dim = int(obs_dim)
         self.groups = tuple(groups)
@@ -65,6 +67,10 @@ class StructuredEncoder(nn.Module):
         for g in self.groups:
             covered.append((g.offset, g.offset + g.n * g.dim))
         covered.extend(self.raw)
+        self.names = names
+        if names is not None:
+            n_blocks = next(g.n for g in self.groups if g.name == names[0])
+            covered.append((names[1], names[1] + n_blocks * names[2]))
         covered.sort()
         pos = 0
         for a, b in covered:
@@ -82,6 +88,19 @@ class StructuredEncoder(nn.Module):
         })
         self.out_dim = int(sum(g.n * g.out for g in self.groups)
                            + sum(b - a for a, b in self.raw))
+        if names is not None:
+            width = next(g.hidden for g in self.groups if g.name == names[0])
+            self.name_emb = nn.ParameterDict({  # en 0: no cambian nada hasta que el entrenamiento las mueva
+                k: nn.Parameter(torch.zeros(int(n), width)) for k, n in zip(('especie', 'objeto', 'habilidad'), names[3])})
+
+    def _names_delta(self, x: torch.Tensor, n: int) -> torch.Tensor:
+        _g, off, per, _s = self.names
+        idx = x[:, off:off + n * per].reshape(x.shape[0], n, per).round().long()
+        e = self.name_emb
+        # padding_idx=0: el índice 0 (nada nuevo) vale siempre 0 y no recibe gradiente.
+        return (nn.functional.embedding(idx[..., 0], e['especie'], padding_idx=0)
+                + nn.functional.embedding(idx[..., 1], e['objeto'], padding_idx=0)
+                + nn.functional.embedding(idx[..., 2:], e['habilidad'], padding_idx=0).sum(dim=-2))
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
         lead = obs.shape[:-1]
@@ -90,7 +109,12 @@ class StructuredEncoder(nn.Module):
         parts = []
         for g in self.groups:
             seg = x[:, g.offset:g.offset + g.n * g.dim].reshape(bsz, g.n, g.dim)
-            parts.append(self.mlps[g.name](seg).reshape(bsz, g.n * g.out))
+            mlp = self.mlps[g.name]
+            if self.names is not None and g.name == self.names[0]:
+                z = mlp[1:](mlp[0](seg) + self._names_delta(x, g.n))
+            else:
+                z = mlp(seg)
+            parts.append(z.reshape(bsz, g.n * g.out))
         for a, b in self.raw:
             parts.append(x[:, a:b])
         return torch.cat(parts, dim=-1).reshape(*lead, self.out_dim)
@@ -103,21 +127,30 @@ def combat_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) ->
     segmento crudo: los sub-MLP compartidos no cambian y solo crece la entrada de la primera capa del torso.
     """
     from showdown.rl.constants import (
-        FOE_MOVE_DIM, MON_BLOCK_DIM, MOVE_SLOT_DIM, N_FOE_MONS, N_OUR_MONS, OBS_DIM, OBS_DIM_MEMORY, PLAN_DIM,
+        FOE_MOVE_DIM, MON_BLOCK_DIM, MOVE_SLOT_DIM, N_FOE_MONS, N_OUR_MONS, NAMES_DIM, NAMES_PER_MON, OBS_DIM,
+        OBS_DIM_MEMORY, PLAN_DIM, has_names,
     )
     d = int(OBS_DIM if obs_dim is None else obs_dim)
+    names = has_names(d)
+    if names and encoder_kind(kind) == 'flat':
+        raise ValueError(f'combat_vocab=md2 necesita el codificador estructurado ({ENCODER_ENV}=shared): son índices')
+    base = d - NAMES_DIM if names else d
     # El bloque de plan del BC (protocolo §4.32) también va al final, dentro del segmento crudo.
-    if encoder_kind(kind) == 'flat' or d not in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM):
+    if encoder_kind(kind) == 'flat' or base not in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM):
         return FlatEncoder(d)
     n_mon = N_OUR_MONS + N_FOE_MONS
     o_moves = n_mon * MON_BLOCK_DIM
     o_foe = o_moves + 8 * MOVE_SLOT_DIM
     o_raw = o_foe + 8 * FOE_MOVE_DIM
+    nm = None
+    if names:
+        from showdown.rl.combat_names import table_sizes
+        nm = ('mon', base, NAMES_PER_MON, table_sizes())
     return StructuredEncoder(d, [
         BlockGroup('mon', 0, n_mon, MON_BLOCK_DIM, 128, 64),
         BlockGroup('move', o_moves, 8, MOVE_SLOT_DIM, 64, 32),
         BlockGroup('foe_move', o_foe, 8, FOE_MOVE_DIM, 64, 32),
-    ], raw=[(o_raw, d)])
+    ], raw=[(o_raw, base)], names=nm)
 
 
 def preview_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) -> nn.Module:

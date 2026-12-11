@@ -66,7 +66,8 @@ class PPOPlayer(FamilyPreviewMixin, Player):
             obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
                                         memory=bool(getattr(self.agent.cfg, 'series_memory', False)),
                                         field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
-                                        foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)))
+                                        foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
+                                        vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'))
             m1, _m2u = pe_autoregressive_masks(battle, slot1_action_id=None)
 
             def m2_fn(a1: int):

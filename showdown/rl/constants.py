@@ -38,10 +38,21 @@ OBS_DIM_MEMORY = OBS_DIM + MEM_DIM
 # del BC con ``plan_obs``; PPO y DDQN no cambian.
 PLAN_DIM = 11
 
+# Nombres nuevos del combate (``combat_vocab='md2'``, §4.53; ``showdown/rl/combat_names.py``): por Pokémon, índices de
+# especie, objeto, habilidad y habilidad de la Mega que el vocabulario M-C no tiene. Siempre es el último bloque.
+NAMES_PER_MON = 4
+NAMES_DIM = (N_OUR_MONS + N_FOE_MONS) * NAMES_PER_MON
 
-def obs_dim_for(series_memory: bool = False, plan: bool = False) -> int:
-    """Dimensión de la obs de combate: ``OBS_DIM`` o ``OBS_DIM + MEM_DIM`` con memoria de serie (+ ``PLAN_DIM``)."""
-    return (OBS_DIM_MEMORY if series_memory else OBS_DIM) + (PLAN_DIM if plan else 0)
+
+def has_names(obs_dim: int) -> bool:
+    """¿La obs de este tamaño termina con el bloque de nombres? (los tamaños de las combinaciones no se repiten)."""
+    return int(obs_dim) - NAMES_DIM in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM)
+
+
+def obs_dim_for(series_memory: bool = False, plan: bool = False, names: bool = False) -> int:
+    """Dimensión de la obs de combate: ``OBS_DIM`` o ``OBS_DIM + MEM_DIM`` con memoria de serie (+ ``PLAN_DIM``) (+ ``NAMES_DIM``)."""
+    return ((OBS_DIM_MEMORY if series_memory else OBS_DIM) + (PLAN_DIM if plan else 0)
+            + (NAMES_DIM if names else 0))
 
 # Canonical party slots
 PARTY_ORDER = (

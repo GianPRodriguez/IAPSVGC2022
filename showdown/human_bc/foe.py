@@ -590,7 +590,8 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             obs = build_observation_ppo(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
                                         memory=bool(getattr(self.agent.cfg, 'series_memory', False)),
                                         field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
-                                        foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)))
+                                        foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
+                                        vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'))
             return with_plan(obs, battle, self.agent.cfg)
 
         def _act(self, obs, m1, m2_fn):

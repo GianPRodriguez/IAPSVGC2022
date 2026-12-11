@@ -298,6 +298,8 @@ class _EnvRunner:
                 out['aux_species'] = AX.slot_species(self.env)
             return out
         out['final_obs'] = obs
+        from showdown.rl import episode_log as EL
+        EL.log_combat(self.env, lite, self.spec.opponent)  # §4.53: solo con RL_EPISODE_LOG
         if self._series_continues(bool(terminated), lite):
             # Misma serie, mismo rival y equipos: sigue la partida 2 o 3 del enfrentamiento en curso.
             seed = self._match.get('seed')

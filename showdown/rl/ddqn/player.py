@@ -74,7 +74,8 @@ class DDQNPlayer(FamilyPreviewMixin, Player):
             obs = build_observation_ddqn(snap, abilities=bool(getattr(self.agent.cfg, 'obs_abilities', False)),
                                          memory=bool(getattr(self.agent.cfg, 'series_memory', False)),
                                          field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
-                                         foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)))
+                                         foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
+                                         vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'))
             mask = legal_joint_mask(battle)
             joint = self.agent.act(obs, mask, epsilon=self.epsilon)
             self.last_joint = int(joint)

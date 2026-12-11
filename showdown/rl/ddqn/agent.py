@@ -12,7 +12,7 @@ from showdown.rl.action_space import (
     decode_joint_action,
     encode_joint_action,
 )
-from showdown.rl.constants import JOINT_ACTION_N, OBS_DIM, OBS_DIM_MEMORY, PASS_ID, obs_dim_for
+from showdown.rl.constants import JOINT_ACTION_N, PASS_ID, obs_dim_for
 
 
 @dataclass
@@ -76,6 +76,8 @@ class DDQNConfig:
     # §4.37 (BC6): turnos del campo en vivo y bloque de plan del rival (PLAN_DIM al final). Anteriores: False.
     obs_field_turns: bool = False
     obs_foe_plan: bool = False
+    # §4.53: 'md2' = la obs lleva los nombres que el vocabulario M-C no tiene (combat_names.py). Anteriores: 'mc'.
+    combat_vocab: str = 'mc'
     mask_protect_streak: bool = False
     # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar).
     aux_coef: float = 0.0
@@ -135,7 +137,8 @@ class DDQNAgent:
     @property
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (DDQN v2)."""
-        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'obs_foe_plan', False)))
+        return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'obs_foe_plan', False)),
+                           str(getattr(self.cfg, 'combat_vocab', 'mc') or 'mc') != 'mc')
 
     def _replay_device(self, device) -> str:
         import os
@@ -285,9 +288,8 @@ class DDQNAgent:
             # la rama NumPy; el muestreo y las permutaciones se hacen en la GPU.
             s_t, a_t, r_t, s2_t, done, m2_t, opp = self.replay.sample_torch(
                 self.cfg.batch_size, self._rng)
-            if s_t.shape[1] in (OBS_DIM, OBS_DIM_MEMORY):
-                from showdown.rl import symmetry as SYM
-
+            from showdown.rl import symmetry as SYM
+            if SYM.trainable_dim(s_t.shape[1]):
                 if SYM.sym_aug_enabled(self.cfg.sym_aug):
                     g = SYM.sample_elements_t(s_t, self._rng)
                     s_t, a_t = SYM.augment_obs_t(s_t, g), SYM.augment_joint_t(a_t, g)
@@ -297,9 +299,8 @@ class DDQNAgent:
             a_t, r_t, done = a_t.long(), r_t.float(), done.float()
         else:
             s, a, r, s2, term, m2, opp = self.replay.sample(self.cfg.batch_size, self._rng)
-            if s.shape[1] in (OBS_DIM, OBS_DIM_MEMORY):
-                from showdown.rl import symmetry as SYM
-
+            from showdown.rl import symmetry as SYM
+            if SYM.trainable_dim(s.shape[1]):
                 if SYM.sym_aug_enabled(self.cfg.sym_aug):
                     g = SYM.sample_elements(s, self._rng)
                     s, a = SYM.augment_obs(s, g), SYM.augment_joint(a, g)
@@ -314,7 +315,7 @@ class DDQNAgent:
             m2_t = torch.as_tensor(m2, dtype=torch.float32, device=self.device)
 
         reg_stats: Dict[str, float] = {}
-        if float(self.cfg.foe_bench_dropout) > 0.0 and s_t.shape[1] in (OBS_DIM, OBS_DIM_MEMORY):
+        if float(self.cfg.foe_bench_dropout) > 0.0 and SYM.trainable_dim(s_t.shape[1]):
             from showdown.rl.ddqn.regularize import foe_bench_dropout_t
             s_t, frac = foe_bench_dropout_t(s_t, float(self.cfg.foe_bench_dropout), self._rng)
             reg_stats['foe_bench_dropped'] = frac
@@ -393,10 +394,11 @@ class DDQNAgent:
             payload = torch.load(path, map_location=self.device)
         src_cfg = dict(payload.get('config') or {})
         new_sd, info = expand_state_dict(payload['online'], self.online.state_dict(), first_layers=('net.0.weight',),
-                                         new_prefixes=('aux.',))
+                                         new_prefixes=('aux.', 'encoder.name_emb.'))
         self.online.load_state_dict(new_sd)
         self._copy_weights(self.online, self.target)
-        info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False))})
+        info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False)),
+                     'turnos_origen': bool(src_cfg.get('obs_field_turns', False))})
         return info
 
     def save(self, path: Path | str) -> Path:
@@ -434,6 +436,7 @@ class DDQNAgent:
             self.cfg.aux_coef = 0.0  # anteriores a la fase 3 (§4.24)
             self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
             self.cfg.obs_foe_plan = False
+            self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

@@ -128,9 +128,15 @@ def _base_perms() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
 def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
     """Extiende las permutaciones a la obs con memoria de serie (rl_env_spec v1.35): el bloque global no se
     mueve y σ_f intercambia los bloques de memoria de los activos rivales 0 ↔ 1 (van alineados con foe_*)."""
-    from showdown.rl.constants import PLAN_DIM
+    from showdown.rl.constants import NAMES_DIM, NAMES_PER_MON, PLAN_DIM, has_names
     if dim == OBS_DIM:
         return pm, pf, pb
+    if has_names(dim):  # §4.53: el bloque de nombres (último) va por Pokémon, como los bloques our_* / foe_*
+        b = dim - NAMES_DIM
+        out = [np.concatenate([p, np.arange(b, dim, dtype=np.int64)]) for p in _extend_perms(pm, pf, pb, b)]
+        for p, i, j in zip(out, (0, N_OUR_MONS, 2), (1, N_OUR_MONS + 1, 3)):
+            _swap(p, b + i * NAMES_PER_MON, b + j * NAMES_PER_MON, NAMES_PER_MON)
+        return tuple(out)
     # §4.37 (BC6): bloque de plan del RIVAL al final (PLAN_DIM); σ_f intercambia sus rasgos por hueco rival (6 ↔ 7).
     plan = dim in (OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM)
     base = dim - PLAN_DIM if plan else dim
@@ -147,7 +153,14 @@ def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
     return pm2, pf2, pb2
 
 
-@lru_cache(maxsize=4)
+def trainable_dim(dim: int) -> bool:
+    """Tamaños de obs con los que los entrenadores aplican la simetría: la obs con o sin memoria, con o sin nombres. El
+    bloque de plan del rival queda fuera, como en las corridas BC6 / BC6P (rl_env_spec v1.50 §3.h)."""
+    from showdown.rl.constants import NAMES_DIM
+    return int(dim) in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + NAMES_DIM, OBS_DIM_MEMORY + NAMES_DIM)
+
+
+@lru_cache(maxsize=8)
 def obs_perms(dim: int = OBS_DIM) -> np.ndarray:
     """int64[8, dim]: ``obs' = obs[P[g]]`` (``dim`` = OBS_DIM u OBS_DIM_MEMORY)."""
     pm, pf, pb = _extend_perms(*_base_perms(), int(dim))

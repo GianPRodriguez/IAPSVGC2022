@@ -17,14 +17,14 @@ from typing import Tuple
 
 import numpy as np
 
-from showdown.rl.constants import N_FOE_MONS, N_OUR_MONS
+from showdown.rl.constants import N_FOE_MONS, N_OUR_MONS, NAMES_DIM, NAMES_PER_MON, OBS_DIM, has_names
 
 BENCH_SLOTS = tuple(range(2, N_FOE_MONS))  # foe_0 y foe_1 son los activos
 
 
-@lru_cache(maxsize=1)
-def bench_columns() -> Tuple[np.ndarray, ...]:
-    """Columnas de la obs de cada Pokémon rival no activo (bloque + pares)."""
+@lru_cache(maxsize=4)
+def bench_columns(dim: int = OBS_DIM) -> Tuple[np.ndarray, ...]:
+    """Columnas de la obs de cada Pokémon rival no activo (bloque + pares + nombres, si la obs los lleva)."""
     from showdown.rl.observation import obs_layout
     lay = obs_layout()
     p0 = lay['pairs'][0]
@@ -35,6 +35,9 @@ def bench_columns() -> Tuple[np.ndarray, ...]:
         for k in range(3):  # daño us→foe, foe→us, velocidad: índice k*24 + i*6 + j
             for i in range(N_OUR_MONS):
                 cols.append(p0 + k * N_OUR_MONS * N_FOE_MONS + i * N_FOE_MONS + j)
+        if has_names(dim):
+            b = dim - NAMES_DIM + (N_OUR_MONS + j) * NAMES_PER_MON
+            cols.extend(range(b, b + NAMES_PER_MON))
         out.append(np.asarray(cols, dtype=np.int64))
     return tuple(out)
 
@@ -47,7 +50,7 @@ def sample_drop(n: int, p: float, rng) -> np.ndarray:
 def foe_bench_dropout(s: np.ndarray, p: float, rng) -> Tuple[np.ndarray, float]:
     drop = sample_drop(s.shape[0], p, rng)
     out = s.copy()
-    for k, cols in enumerate(bench_columns()):
+    for k, cols in enumerate(bench_columns(int(s.shape[1]))):
         rows = np.flatnonzero(drop[:, k])
         if rows.size:
             out[np.ix_(rows, cols)] = 0.0
@@ -59,7 +62,7 @@ def foe_bench_dropout_t(s, p: float, rng):
     import torch
     drop = sample_drop(int(s.shape[0]), p, rng)
     keep = torch.ones_like(s)
-    for k, cols in enumerate(bench_columns()):
+    for k, cols in enumerate(bench_columns(int(s.shape[1]))):
         rows = np.flatnonzero(drop[:, k])
         if rows.size:
             r = torch.as_tensor(rows, device=s.device)

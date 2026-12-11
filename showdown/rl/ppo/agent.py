@@ -7,7 +7,7 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 
-from showdown.rl.constants import OBS_DIM, OBS_DIM_MEMORY, PASS_ID, SLOT_ACTION_N, obs_dim_for
+from showdown.rl.constants import PASS_ID, SLOT_ACTION_N, obs_dim_for
 
 
 @dataclass
@@ -54,6 +54,8 @@ class PPOConfig:
     # §4.37 (BC6): turnos del campo en vivo y bloque de plan del rival (PLAN_DIM al final). Anteriores: False.
     obs_field_turns: bool = False
     obs_foe_plan: bool = False
+    # §4.53: 'md2' = la obs lleva los nombres que el vocabulario M-C no tiene (combat_names.py). Anteriores: 'mc'.
+    combat_vocab: str = 'mc'
 
 
 class PPOAgent:
@@ -102,8 +104,12 @@ class PPOAgent:
     @property
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (PPO v3)."""
+        names = str(getattr(self.cfg, 'combat_vocab', 'mc') or 'mc') != 'mc'
+        if names and getattr(self.cfg, 'plan_obs', False):
+            raise ValueError('combat_vocab y plan_obs (BC) no se combinan: los dos van al final de la obs')
         return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)),
-                           bool(getattr(self.cfg, 'plan_obs', False)) or bool(getattr(self.cfg, 'obs_foe_plan', False)))
+                           bool(getattr(self.cfg, 'plan_obs', False)) or bool(getattr(self.cfg, 'obs_foe_plan', False)),
+                           names)
 
     def set_lr(self, lr: float) -> None:
         self._ensure_torch()
@@ -234,7 +240,7 @@ class PPOAgent:
 
         obs_np = np.asarray(batch['obs'])
         if (self.cfg.sym_coef <= 0.0 and not self.cfg.sym_value) or \
-                obs_np.shape[-1] not in (OBS_DIM, OBS_DIM_MEMORY) or \
+                not SYM.trainable_dim(obs_np.shape[-1]) or \
                 not SYM.sym_aug_enabled(True, default=True):
             return None, None, {}
         torch = self._torch
@@ -508,6 +514,7 @@ class PPOAgent:
             self.cfg.rating_cond = False
             self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
             self.cfg.obs_foe_plan = False
+            self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)
@@ -550,9 +557,10 @@ class PPOAgent:
         src_cfg = dict(payload.get('config') or {})
         src = payload['net'] if 'net' in payload else payload['online']
         new_sd, info = expand_state_dict(src, self.net.state_dict(), first_layers=('fc1.weight',),
-                                         new_prefixes=('aux.',))
+                                         new_prefixes=('aux.', 'encoder.name_emb.'))
         self.net.load_state_dict(new_sd)
-        info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False))})
+        info.update({'origen': str(path), 'obs_abilities_origen': bool(src_cfg.get('obs_abilities', False)),
+                     'turnos_origen': bool(src_cfg.get('obs_field_turns', False))})
         return info
 
     def load_bc_weights(self, path: Path | str) -> None:

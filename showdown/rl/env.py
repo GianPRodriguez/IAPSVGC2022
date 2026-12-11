@@ -221,10 +221,11 @@ class VGCEnv(gym.Env):
         self.max_episode_turns = int(max_episode_turns)
 
         from showdown.rl.constants import obs_dim_for
-        from showdown.rl.observation import obs_memory_on
+        from showdown.rl.observation import combat_vocab, obs_memory_on
         # OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (RL_OBS_SERIES_MEMORY; PPO v3 / DDQN v2).
         self.observation_space = spaces.Box(
-            low=-1.0, high=1.0, shape=(obs_dim_for(obs_memory_on()),), dtype=np.float32,
+            low=-1.0, high=1.0 if combat_vocab() == 'mc' else np.inf,  # con md2, los últimos valores son índices
+            shape=(obs_dim_for(obs_memory_on(), names=combat_vocab() != 'mc'),), dtype=np.float32,
         )
         self.action_space = spaces.MultiDiscrete([SLOT_ACTION_N, SLOT_ACTION_N])
 

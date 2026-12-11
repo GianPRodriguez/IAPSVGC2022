@@ -3173,92 +3173,116 @@ Alcremie) comparten nombre con la base; las de Tatsugiri se separan porque cambi
 **Límite:** la red de combate sigue con la lista M-C (104 especies) y tampoco identifica a estos Pokémon. Ampliarla obliga a
 reentrenar la base PPO, y se decide con ella.
 
-### 4.53 E y F listos para Reg M-D: vista previa común, PPO y DDQN (BORRADOR del 11-12-2026, no fijado)
+### 4.53 E y F en Reg M-D: F (PPO) con el equipo B y E (DDQN) con el equipo A (FIJADO el 11-12-2026, antes de medir)
 
-Pedido del usuario (11-12-2026): diseñar la etapa que deja listos a E y F en Reg M-D, **reentrenando los dos aunque el BC
-nuevo de §4.51 no mejore**. Es solo el documento: no hay nada encolado. Las reglas se fijan con md3 y §4.51 terminados y
-antes de medir.
+Pedido del usuario (11-12-2026): dejar listos a E y F en Reg M-D, reentrenando los dos aunque el BC nuevo de §4.51 no
+mejore, con registros para analizar por arquetipo. Ese mismo día dio un equipo propio para cada uno. Aprobado para encolar:
+arranca sola cuando §4.51 termine bien.
 
-**Situación**
+**Equipos** (`showdown/rl/data/md_team_a.txt` y `md_team_b.txt`; los dos validados como legales en el motor M-D)
 
-| Agente | Combate vigente | En Reg M-D |
+| Agente | Equipo | Pokémon |
 |---|---|---|
-| F | PPO, brazo BCMD de md1 (6 semillas) | Entrenado con el pool v2 (31 equipos M-D) y 30 % de rivales M-D |
-| E | DDQN v3 (brazo L4 de §4.23, 3 semillas) | Nunca se entrenó en M-D; la línea M-D (md1–md3) fue solo PPO |
+| E (DDQN) | A | Raichu (Raichunite Y), Salamence (Salamencite), Rillaboom, Heatran, Sneasler, Basculegion |
+| F (PPO) | B | Whimsicott, Regidrago, Gholdengo, Sneasler, Charizard (Charizardite Y), Rillaboom |
 
-**Entradas que dejan las colas previas**
+El usuario dio especies, objetos, habilidades, naturalezas y movimientos, y pidió completar los stat points (SP) con lo
+registrado en M-D. Se usó el reparto más repetido, no un promedio: los repartos registrados son casi siempre uno solo por
+combinación, y promediar daría valores que nadie juega.
 
-| Viene de | Qué se usa | Si sale negativo |
+| Pokémon | SP (PS/At/Def/AtE/DefE/Vel) | Fuente |
 |---|---|---|
-| md3 | Vista previa de partida y si lleva efectos de campo (`obs_field`) | Se parte de `pvMD`, sin efectos de campo |
-| §4.51 | Pool v3, grupo `eval_md` y BC compañero | Se usa el BC de md1; el reentrenamiento sigue igual |
-| §4.52 | Vocabulario `md2` | Ya está implementado |
+| Raichu | 32/0/11/0/0/23 | 8 de 8 en M-D (mismo objeto y naturaleza) |
+| Salamence | 32/0/2/0/0/32 | 4 de 4 en M-D |
+| Rillaboom (A y B) | 32/15/0/0/19/0 | 14 de 14 en M-D |
+| Sneasler (A, Grassy Seed) | 0/32/0/0/2/32 | 1 de 1 en M-D |
+| Sneasler (B, White Herb) | 0/32/0/0/2/32 | 4 de 4 en M-D |
+| Basculegion | 0/32/0/0/2/32 | 2 de 2 en M-D |
+| Whimsicott | 2/0/0/32/0/32 | 6 de 6 en M-D |
+| Charizard | 15/0/18/1/0/32 | 8 de 8 en M-D |
+| Gholdengo | 17/0/0/17/0/32 | 5 de 5 Modest en M-D, pero con Life Orb: nadie registró Choice Specs |
+| Heatran | 2/0/0/32/0/32 | **Sin registros.** Reparto de los otros atacantes Modest con Life Orb en M-D |
+| Regidrago | 2/0/0/32/0/32 | **Sin registros.** Reparto más repetido de los atacantes Timid sin Mega en M-D |
 
-**Etapa 1. Vista previa común (`pv3`), pasos 4 y 5 de §4.52**
-- Arranca de la vista previa que gane en md3, con pesos ensanchados a `md2`. Receta de `pvMD`: 100 actualizaciones, rivales
-  de `fit` del pool v3, 50 % M-D. Piloto: BCMD s0.
-- 3 semillas, para no confundir la mejora con el ruido de reentrenar (§4.48).
-- Se compara con la vigente cambiando solo la vista previa, sobre los mismos 6 combates BCMD.
-- **R-V1:** mejora en `eval_md` (H 2.3 y `htr_md`, 3 clases). **R-V2:** sin retroceso en los 100 `eval` (cota > −1,5).
-- Si cumple las dos, E y F usan `pv3`, con la semilla que elija `val`. Si no, los dos siguen con la vigente.
+**Qué cambió respecto del borrador, y por qué**
+- Ya no hay vista previa común (se retiran R-V1 y R-V2): cada agente trae Pokémon distintos. Además, la vista previa y las
+  redes vigentes solo se entrenaron con el equipo anterior, y las redes rinden mucho menos con otro equipo (cola 19: DDQN
+  17–22 %, PPO 28–34 % con equipos al azar). Elegir los 4 Pokémon aportó +23 puntos en DDQN y +11 en PPO (cola 20).
+- Los brazos dejan de compartir vista previa: ahora se comparan **agentes completos** (equipo, vista previa y combate).
+- El presupuesto de combate no cambia (1,05 M y 1 M de pasos por semilla): con el equipo anterior, 2 M no mejoraron a 1 M
+  (cola 17).
+- Con 3 semillas en vez de 6, cada una juega el doble de partidas, para tener los mismos pares que en md1–md3.
 
-**Etapa 2. Combate de F (PPO)**
-- Receta BCMD sin cambios: memoria de serie, tarea auxiliar, contadores de turnos, BC compañero y currículo de trick room.
-- Cambia: arranca de BCMD s*k*, pool v3, 50 % de rivales M-D y la vista previa de la etapa 1.
-- 3 semillas (0, 1, 2), 1,05 M de pasos cada una (decisión del usuario, 11-12-2026). Se comparan con BCMD s0, s1 y s2.
+**Procedimiento, igual para cada agente (primero F, después E)**
 
-**Etapa 3. Combate de E (DDQN)**
-- Receta de DDQN v3: mezcla de heurísticas con nivel 4, **sin** BC compañero y **sin** memoria de serie. En M-C las dos
-  cosas no le sirvieron (§5.35: N2a −0,8 con el BC; §5.23: la memoria lo empeoró).
-- Cambia: arranca de DDQN v3 s*k*, pool v3, 50 % de rivales M-D, la vista previa de la etapa 1 y los contadores de turnos
-  del campo, que antes llegaban siempre en 0.
-- 3 semillas (0, 1, 2), 1 M de pasos cada una.
+| Paso | Qué hace |
+|---|---|
+| 1. `pv1` | Vista previa de su equipo desde cero, piloto `greedy_joint`, 200 actualizaciones (receta del kick-off oficial). Rivales de `fit` del pool v3, 50 % M-D, pilotados por `greedy_joint`, niveles 3 y 4, y expectimax. `obs_field` = resultado de md3 |
+| 2. Combate | 3 semillas con `pv1`, `--combat-vocab md2`, contadores de turnos, series BO3 y 50 % de rivales M-D |
+| 2a. F | Desde BCMD s*k*, receta BCMD: memoria de serie, tarea auxiliar, BC compañero de §4.51, currículo de trick room 0,6 |
+| 2b. E | Desde DDQN v3 s*k*, receta DDQN v3: heurísticas con nivel 4, sin BC ni memoria (§5.35 y §5.23: no le sirvieron) |
+| 3. `pv2` | `pv1` + 100 actualizaciones con el combate nuevo de piloto (la mejor semilla en `val` con `pv1`) |
+| 4. Elección | Por `val` del pool v3: 200 partidas por rival, media de las 3 heurísticas, desempate por el nivel 3. Primero `pv1` o `pv2` (media de las 3 semillas) y luego la semilla. Nunca con `eval` ni `eval_md` |
+| 5. Evaluación | Agente anterior completo frente al nuevo completo, en las mismas partidas |
 
-**Medición.** Los dos brazos de cada comparación usan la misma vista previa y las mismas partidas, para medir el combate.
+Agente anterior = equipo de siempre (`ddqn_team.txt`), vista previa vigente de md3 (`pvMDF` si md3 mejora; si no, `pvMD`)
+de la semilla *k*, y combate BCMD s*k* o DDQN v3 s*k*.
+
+**Reglas**
 
 | Regla | Comparación | Dónde | Criterio |
 |---|---|---|---|
-| **R-FM1** | BCMD → F nuevo | `eval_md`, N2a (H 2.3 y `htr_md`, 3 clases) | Mejora, McNemar de un lado con Holm (m = 2, junto con R-EM1) |
-| **R-FM2** | BCMD → F nuevo | 100 `eval`: N2a y N2b | Sin retroceso, cota > −1,5 |
-| **R-EM1** | DDQN v3 → E nuevo | `eval_md`, N2a | Mejora, misma familia de Holm |
-| **R-EM2** | DDQN v3 → E nuevo | 100 `eval`: N2a y N2b | Sin retroceso, cota > −1,5 |
+| **R-FM1** | F anterior → F nuevo | `eval_md`, N2a (H 2.3 y `htr_md`; clima, trick room y tailwind), 240 partidas por clase, rival y semilla | Mejora, McNemar de un lado con Holm (m = 2, junto con R-EM1) |
+| **R-FM2** | F anterior → F nuevo | 100 `eval`: N2a (240) y N2b (400 por heurística) | Sin retroceso, cota > −1,5 en las dos |
+| **R-EM1** | E anterior → E nuevo | Igual que R-FM1 | Mejora, misma familia de Holm |
+| **R-EM2** | E anterior → E nuevo | Igual que R-FM2 | Sin retroceso |
 
-- Cada agente se adopta si cumple sus dos reglas. Si no, F sigue con BCMD y E con DDQN v3, declarado como entrenado en M-C.
-- La semilla final se elige con `val` del pool v3, nunca con `eval` ni `eval_md`.
-- Descriptivo: series BO3 (N2c), por arquetipo, por equipo rival, hábitos (cambios y Protect) y el agente completo antes y
-  después (vista previa y combate juntos).
+- **Los equipos los decidió el usuario**, así que no cumplir las reglas no los descarta. Dice que el agente con su equipo
+  nuevo no supera al anterior, y el usuario decide qué hacer.
+- El informe parcial de F exige p < 0,025 hasta que termine E, para no aprobar algo que Holm rechazaría después.
+- Semillas de partidas nuevas: 53000–55000 (F), 56000–58000 (E), 60000 y 61000 (`val`).
 
-**Costo estimado.** Los entrenamientos PPO en M-D tardaron entre 169 y 235 min en md1 y md2, frente a unos 55 min en M-C.
-Para DDQN no hay medida en M-D; se aplica la misma proporción a sus 80 min.
+**Descriptivo, sin regla**
+- **Aporte del entrenamiento:** el combate anterior con el equipo y la vista previa nuevos, sin reentrenar (`eval_md`, 120
+  partidas por clase).
+- Series BO3 (20 por clase y rival) y clases `sin plan` y `terreno` de `eval_md` (120 partidas).
 
-| Etapa | Entrenamiento | Evaluación | Total |
-|---|---|---|---|
-| 1. Vista previa, 3 semillas | ~8,5 h | ~5 h | ~14 h |
-| 2. F, 3 semillas | ~10 h | ~3 h | ~13 h |
-| 3. E, 3 semillas | ~15 h | ~3 h | ~18 h |
-| **Total** | ~34 h | ~11 h | **~45 h (casi 2 días)** |
+**Registros por arquetipo**
 
-**Orden frente a lo demás.** I, J y K (§4.50) parten del combate de F, así que van después de esta etapa. G y H (§4.49) no
-dependen de ella y pueden ir antes o después, pero no a la vez.
+| Registro | Contenido |
+|---|---|
+| `episodios/*.jsonl` | Cada partida de entrenamiento (combate y vista previa): rival, equipo, clase, regulación, resultado y formación; en el combate, también turnos y partida de la serie |
+| `diag/*.json` | Cada partida de evaluación, con clase y regulación del equipo rival, formación, turnos, hábitos y uso por contexto |
+| `replays/*.jsonl` | Log de Showdown completo de N2a (`eval_md` y `eval`) y de las clases descriptivas |
+| `ef.md` / `ef.json` | Reglas; victoria por clase, rival y semilla; N2b por clase; si el plan rival se activa y qué pasa; hábitos; formaciones; equipos más difíciles; curvas de aprendizaje por clase |
 
-**Decisiones abiertas**
+**Costo estimado.** ~55 h en total: F ~24 h (vista previa ~6, combate ~10, evaluación ~8) y E ~31 h (vista previa ~6, combate
+~15, evaluación ~10). Son unas 10 h más que el borrador, por las vistas previas y las partidas por semilla. La duración de
+DDQN en M-D y la de `pv1` no están medidas.
 
-| Decisión | Recomendación | Motivo |
-|---|---|---|
-| ¿Ampliar también la lista de nombres del combate? | Sí, en esta etapa | Hoy usa la de M-C (104 especies) y tampoco identifica a Heatran. Hacerlo después obliga a repetir los entrenamientos. Falta el código, parecido al de §4.52 |
-| ¿Qué va primero? | Esta etapa, luego I, J y K | I, J y K heredan la mejora de F |
+**Orden frente a lo demás.** I, J y K (§4.50) parten del combate de F, así que van después. G y H (§4.49) no dependen de esta
+etapa, pero no corren a la vez.
+
+**Nombres nuevos en el combate (aprobado por el usuario e implementado el 11-12-2026, rl_env_spec v1.50 §3.h)**
+- La red de combate usaba la lista de M-C (104 especies). En la prueba del pool v3 hecha en la laptop, 35 de los 46 equipos
+  M-D de `eval_md` llevan alguna especie que no identificaba.
+- Con `--combat-vocab md2` recibe el índice de cada especie, objeto y habilidad nuevos (200, 103 y 139 nombres). Las tablas
+  arrancan en 0: al empezar, la red decide igual que la de origen.
+- El BC compañero y el rival `htr_md` siguen con la lista de M-C; no se reentrenan por esto.
+- Se corrigió el arranque en caliente: borraba los contadores de turnos aunque el origen ya los hubiera aprendido. Habría
+  afectado a F, que parte de BCMD. Ninguna corrida terminada se vio afectada.
+- Comprobado en vivo en la laptop: los contadores de turnos llegan a DDQN (tailwind y clima, 100 % de las decisiones con el
+  efecto activo). El de terreno llega en el 87–88 %, igual en PPO que en DDQN; se informa y no se cambia.
 
 **Límites declarados**
-- Con 3 semillas por agente, una mejora chica (1 a 2 puntos) puede quedar sin demostrar. Si el resultado sale dudoso, sumar
-  semillas exige un pre-registro nuevo: no se agregan sobre la marcha hasta que salga significativo.
-- F y E nuevos acumulan más pasos que sus versiones anteriores. La comparación dice qué versión es mejor, no cuánto aporta
-  cada cambio (equipos, porcentaje M-D, vocabulario o pasos).
-- E y F siguen con un equipo propio fijo, que es de M-C y legal en M-D. No se mide cómo juegan con otro equipo.
-- `eval_md` tendrá pocos equipos de clima, porque es el arquetipo con menos candidatos; su resultado por clase será
-  impreciso.
-
-**Antes de encolar:** (1) código del vocabulario de combate, si se aprueba; (2) comprobar los contadores de turnos en el
-entrenamiento de DDQN; (3) humos de PPO y DDQN con el pool v3; (4) cola, vigía de caché y pruebas; (5) OK del usuario.
+- Se compara el agente completo: si mejora o empeora, no se separa cuánto viene del equipo, de la vista previa o de los pasos.
+  El brazo sin reentrenar solo da una idea.
+- E y F ya no llevan el mismo equipo. Una comparación entre los dos mezcla algoritmo y equipo; no sirve para decir que PPO
+  es mejor que DDQN o al revés.
+- Las dos vistas previas tienen una sola semilla cada una.
+- Con 3 semillas, un efecto chico (1 a 2 puntos) puede quedar sin demostrar. Sumar semillas exige un pre-registro nuevo.
+- `eval_md` tendrá pocos equipos de clima; su resultado por clase será impreciso.
+- Los SP de Heatran y Regidrago son un supuesto, porque no hay equipos registrados con ellos.
 
 ## 5. Plantilla de reporte
 
@@ -5161,6 +5185,11 @@ La pérdida de `pv6` en clima (−11,4) se convierte en ganancia. Trick room no 
   del margen.
 - **BC6P no mejora, y es el que retrocede en N2b** (−2,7 pts contra las heurísticas y el nivel 3). Lo que restó en BC6
   fue el bloque del plan rival, no los turnos.
+- **Anexo del 11-12-2026: BC6P entrenó sin simetría.** PPO aplica el término de consistencia por simetría solo a ciertos
+  tamaños de observación, y el del bloque del plan no estaba entre ellos. Los registros lo confirman: BC6T y BC5 lo usan;
+  BC6P y BC6 (§5.37), no. Por eso la caída de BC6P mezcla dos causas, el bloque del plan y la falta de simetría, y **no se
+  puede atribuir solo al bloque**. Los demás brazos no usan ese bloque y no se ven afectados. Ninguna decisión vigente
+  cambia: BC6T se comparó con BC5 y los dos tenían simetría.
 - **Los dos brazos producen la espera con Protect** (B3 sube unos 7 pts en trick room + tailwind), pero BC6T gana
   más y hace más daño a los demás. **La espera con Protect no explica la caída.** El hallazgo post hoc de §5.38 queda
   como conducta asociada a los turnos visibles, no como causa de la pérdida.
@@ -6088,3 +6117,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-10 | §5.47 md2: R-MW1 ❌ (la regla de tailwind no mejora a BCMD: +0,7 y −0,6), R-MW2 ✅, **R-MW3 ✅ (C5MD → BCMDW, N2a +2,6 [+0,9, +4,3], p = 0,0011; N2b sin retroceso)**. BCMD sigue como base por la regla de §4.47 |
 | 2026-12-10 | Borrador de §4.50 (no fijado): I, J y K en Reg M-D con la base y los rivales actuales, repertorio por arquetipo, por etapas; detrás de G y H (§4.49) |
 | 2026-12-10 | §4.50: entran I, J y K (decisión del usuario). Etapa 0 implementada: base M-D, mosaico `bcmd`, elección por arquetipo, guardia M-D y corrección de los enfrentamientos fijos con series BO3. Nada encolado |
+| 2026-12-11 | **§4.53 fijado:** E (DDQN, equipo A) y F (PPO, equipo B) en Reg M-D, con los equipos que dio el usuario. Cada agente tiene su vista previa; se retiran la vista previa común y R-V1 / R-V2. Reglas R-FM1, R-FM2, R-EM1 y R-EM2 sobre agentes completos. Registros por arquetipo (`showdown/rl/episode_log.py`, `policy_diag`, `showdown/human_bc/ef_report.py`) y cola `scripts/server/ef_md_queue.sh`, que espera a MDBASE_DONE |

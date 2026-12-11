@@ -748,6 +748,16 @@ _OBS_FIELD_TURNS: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_fiel
 _OBS_FOE_PLAN: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_foe_plan', default=None)
 
 
+# §4.53: nombres que el vocabulario M-C no tiene (NAMES_DIM al final). 'mc' = apagado; lo fija ``cfg.combat_vocab``.
+COMBAT_VOCAB_ENV = 'RL_COMBAT_VOCAB'
+_COMBAT_VOCAB: '_cv.ContextVar[Optional[str]]' = _cv.ContextVar('rl_combat_vocab', default=None)
+
+
+def combat_vocab() -> str:
+    from showdown.rl.combat_names import check_vocab
+    return check_vocab(_COMBAT_VOCAB.get() or _os.environ.get(COMBAT_VOCAB_ENV))
+
+
 def _flag(var, env: str) -> bool:
     v = var.get()
     if v is not None:
@@ -772,12 +782,19 @@ def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> n
 
 def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                       memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                      foe_plan: Optional[bool] = None) -> np.ndarray:
+                      foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
     """float32[OBS_DIM] (o OBS_DIM + MEM_DIM con memoria de serie). Memo del último snapshot.
 
     ``abilities``: corrección de habilidades en el daño (P5); None = RL_OBS_ABILITIES / contexto.
     ``memory``: bloque de memoria de serie BO3; None = RL_OBS_SERIES_MEMORY / contexto.
     """
+    if vocab is not None and vocab != combat_vocab():
+        tok_v = _COMBAT_VOCAB.set(str(vocab))
+        try:
+            return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns,
+                                     foe_plan=foe_plan)
+        finally:
+            _COMBAT_VOCAB.reset(tok_v)
     if field_turns is not None and bool(field_turns) != obs_field_turns_on():
         tok_t = _OBS_FIELD_TURNS.set(bool(field_turns))
         try:
@@ -803,7 +820,7 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
         finally:
             _OBS_ABILITIES.reset(tok)
     global _LAST
-    flag = (obs_abilities_on(), obs_memory_on(), obs_field_turns_on(), obs_foe_plan_on())
+    flag = (obs_abilities_on(), obs_memory_on(), obs_field_turns_on(), obs_foe_plan_on(), combat_vocab())
     if _LAST[0] is battle and _LAST[1] is not None and _LAST[2] == flag:
         return _LAST[1].copy()
     ours = _our_slots(battle.our)
@@ -824,6 +841,9 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
     if flag[3]:
         from showdown.rl.foe_plan_obs import foe_plan_block
         obs = np.concatenate([obs, foe_plan_block(battle)]).astype(np.float32)
+    if flag[4] != 'mc':
+        from showdown.rl.combat_names import names_block
+        obs = np.concatenate([obs, names_block(ours, foes)]).astype(np.float32)
     _LAST = (battle, obs, flag)
     return obs.copy()
 
@@ -867,15 +887,17 @@ def _assemble(battle: BattleSnapshot, ours, foes) -> np.ndarray:
 
 def build_observation_ddqn(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                            memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                           foe_plan: Optional[bool] = None) -> np.ndarray:
+                           foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
     """v2: igual para todos los agentes (ya no hay segmento belief que anular)."""
-    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan)
+    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan,
+                             vocab=vocab)
 
 
 def build_observation_ppo(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                           memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                          foe_plan: Optional[bool] = None) -> np.ndarray:
-    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan)
+                          foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
+    return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan,
+                             vocab=vocab)
 
 
 def obs_layout(memory: bool = False) -> Dict[str, Tuple[int, int]]:

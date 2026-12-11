@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.49** |
+| **Version** | **v1.50** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -194,6 +194,32 @@ expanded network computes exactly what the source did (tested).
 - **Warm start.** New plan columns enter the first layer at 0; the 5 turn columns are zeroed on load
   (`warm_start.zero_field_turn_columns`), so the network starts computing what the source checkpoint computed.
 - Both flags live in the checkpoint config; players and `policy_diag` read them per checkpoint.
+
+### 3.h Combat names block (v1.50; protocol §4.53; off by default)
+
+The battle observation encodes each Pokémon with the Reg M-C vocabulary (104 species, 75 items, 89 abilities). Any other
+name falls in the "unknown" column, so Heatran, Latias or Choice Specs are told apart only by their stats, types and moves.
+
+- **Option.** `combat_vocab='md2'` in `PPOConfig` / `DDQNConfig` (`--combat-vocab md2`, `RL_COMBAT_VOCAB`). Default `'mc'`:
+  observation, networks and checkpoints unchanged. Independent of `PREVIEW_VOCAB`.
+- **Block.** `NAMES_DIM` = 40 integers, always last: 10 Pokémon (same order as the blocks) × 4 (species, item, ability,
+  Mega ability). Each value is the index of a name that `md2` has and M-C lacks: 200 species, 103 items, 139 abilities;
+  0 = nothing new. Cosmetic forms take the index of their base form.
+- **Encoder.** The indices look up tables (`encoder.name_emb`) whose rows are added to the output of the first layer of the
+  shared Pokémon sub-MLP. This is the same as giving each name its own input column (tested), without growing the
+  observation, the rollout buffer or the replay by thousands of columns. Row 0 is always zero.
+- **Warm start.** Tables start at zero, so the expanded network computes exactly what the source checkpoint computed.
+- **Symmetry and foe-bench dropout** move or clear the names together with their Pokémon.
+- **Not supported:** flat encoder (`RL_OBS_ENCODER=flat`) and the BC's `plan_obs`; both raise an error.
+- Players, `policy_diag` and the BC rival read the option from each checkpoint, so M-C and `md2` models can share a process.
+
+Two related points about warm starts and symmetry:
+
+- `--obs-field-turns 1 --init-from X` zeroes the five turn columns only if X was trained without live turns. Before v1.50 it
+  always did, which would have erased what BCMD learned. No finished run was affected: all started from checkpoints without
+  turns.
+- PPO applies the symmetry term only for the sizes in `symmetry.trainable_dim`. Observations with the foe plan block (§3.g)
+  are not in that list, so BC6 and BC6P trained without it (see protocol §5.39, annex).
 
 ### 3.f Series mode BO3 (v1.35; off by default)
 
@@ -739,6 +765,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.50** | 2026-12-11 | Optional, default unchanged (protocol §4.53, §3.h). `combat_vocab='md2'`: the battle observation ends with 40 indices of names that the M-C vocabulary lacks, read by zero-initialised tables in the Pokémon encoder (PPO and DDQN). Warm starts keep the field-turn weights when the source checkpoint already used them. |
 | **v1.49** | 2026-12-11 | Optional, default unchanged (protocol §4.52). `PREVIEW_VOCAB=md2`: identity vocabulary of Team Preview with every name legal in Reg M-D according to the Showdown validator (`scripts/export_legal_names.js`, PS `7aa073fb2`): 304 species, 178 items, 228 abilities; OBS_DIM 10 980 (`md`: 156 / 104 / 122 and 7 044). It extends `md` without moving indices. Checkpoints of any earlier vocabulary (`mc`, `md`) load under a later one, with an adapter to play or with widened weights to keep training. Cosmetic forms (Vivillon, Alcremie) share the index of the base form. The battle observation still uses the M-C vocabulary. |
 | **v1.48** | 2026-12-10 | Optional, default unchanged (protocol §4.51). `PS_TEAM_POOL=v3`: pool v2 intact plus new Reg M-D teams, read from `PS_POOL_V3_DIR` (outside the repository), with a new held-out split `PS_TEAM_SPLIT=eval_md`. The `eval` split stays the same 100 teams. The Reg M-D guard accepts v2 or v3. |
 | **v1.47** | 2026-12-10 | Series mode BO3 (§3.f) with fixed matchups (QD family, protocol §4.50). `start_match` always starts a new series (`PokeEnvBattleBackend.break_series`): before, the foe change was deferred and the previous teams were reused, so paired matchups were not paired. New match keys: `foe_team` (team key of the active pool) and `bo3` (play the whole series; the worker returns `match_continues` until it is decided). Returning to sampled episodes restores the env's own team split. Seeds: when the foe changes between series, the teams now come from the reset seed; before, they came from an unseeded draw (same distribution). `SubprocVecVGCEnv` / `SyncVecVGCEnv` report the real foe after `set_opponents`. |

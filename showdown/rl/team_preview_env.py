@@ -185,6 +185,7 @@ class TeamPreviewEnv:
             'foe_export': to_showdown_export(foes),
             'our_team': ours.name,
             'foe_team': foes.name,
+            'foe_meta': foes,
             'our_mons': list(ours.mons)[:6],
             'foe_mons': list(foes.mons)[:6],
         }
@@ -355,7 +356,10 @@ class TeamPreviewEnv:
             )
             for ctx, a, b in items
         ]
-        return np.asarray(self.live_pool.run(matches), dtype=np.float32)
+        rewards = np.asarray(self.live_pool.run(matches), dtype=np.float32)
+        from showdown.rl import episode_log as EL
+        EL.log_preview(items, rewards)  # §4.53: solo con PREVIEW_EPISODE_LOG
+        return rewards
 
     def reseed(self, seed: int) -> None:
         """Fija el muestreo de contextos (evaluación sobre contextos idénticos)."""

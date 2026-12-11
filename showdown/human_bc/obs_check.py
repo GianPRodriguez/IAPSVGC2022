@@ -83,11 +83,12 @@ class ObsCheck:
         if r['terrain']:
             c['terreno_activo'] += 1
             c['terreno_turnos_llenos'] += int(f[F_TERRAIN_TURNS] > 0)
-        from showdown.rl.constants import PLAN_DIM
+        from showdown.rl.constants import NAMES_DIM, PLAN_DIM, has_names
         if self.foe_plan and self.foe_class:
             # §4.37: bloque de plan del rival (últimos PLAN_DIM) frente a la clase del equipo rival de la partida.
             from showdown.rl.foe_plan_obs import CLASSES
-            blk = o[-PLAN_DIM:]
+            o1 = o.shape[-1] - (NAMES_DIM if has_names(o.shape[-1]) else 0)  # los nombres van después del plan
+            blk = o[o1 - PLAN_DIM:o1]
             if self.foe_class in CLASSES and float(blk[:len(CLASSES)].sum()) > 0.5:
                 c['plan_rival_total'] += 1
                 c['plan_rival_coincide'] += int(int(np.argmax(blk[:len(CLASSES)])) == CLASSES.index(self.foe_class))

@@ -41,6 +41,8 @@ def add_series_cli_args(p) -> None:
                    help='§4.37: turnos restantes del campo en la obs (calculados en vivo)')
     g.add_argument('--obs-foe-plan', type=int, choices=(0, 1), default=None,
                    help='§4.37: bloque de plan del rival al final de la obs (PLAN_DIM)')
+    g.add_argument('--combat-vocab', choices=('mc', 'md2'), default=None,
+                   help='§4.53: md2 = la red de combate identifica los nombres nuevos de Reg M-D')
     g.add_argument('--init-from', default='',
                    help='arranque en caliente desde un checkpoint sin memoria (PPO v2 / DDQN v1)')
 
@@ -56,6 +58,7 @@ def series_opts_from_args(args) -> Dict[str, Any]:
         'reward_hp_self': getattr(args, 'reward_hp_self', None),
         'obs_field_turns': getattr(args, 'obs_field_turns', None),
         'obs_foe_plan': getattr(args, 'obs_foe_plan', None),
+        'combat_vocab': getattr(args, 'combat_vocab', None),
     }
 
 
@@ -82,6 +85,9 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
         for k in ('obs_field_turns', 'obs_foe_plan'):
             if o.get(k) is not None and hasattr(cfg, k):
                 setattr(cfg, k, bool(o[k]))
+        if o.get('combat_vocab') is not None:
+            from showdown.rl.combat_names import check_vocab
+            cfg.combat_vocab = check_vocab(o['combat_vocab'])
     net = getattr(agent, 'net', None) or getattr(agent, 'online', None)
     want_aux = float(getattr(cfg, 'aux_coef', 0.0) or 0.0) > 0
     if net is not None and (int(net.encoder.obs_dim) != int(agent.obs_dim)
@@ -94,9 +100,9 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             # DDQN: el ε del programa empieza en 1,0 (política aleatoria) porque env_steps vuelve a 0; con una
             # política ya entrenada eso la destruiría. Se continúa con el ε final (0,05) desde el principio.
             init_info['eps_start'] = cfg.eps_start = float(cfg.eps_end)
-        if bool(getattr(cfg, 'obs_field_turns', False)):
+        if bool(getattr(cfg, 'obs_field_turns', False)) and not init_info.get('turnos_origen'):
             # §4.37: las entradas de turnos siempre valieron 0 en el origen (nunca recibieron gradiente): se ponen
-            # en 0 para que el arranque calcule lo mismo que el checkpoint de origen.
+            # en 0 para que el arranque calcule lo mismo que el checkpoint de origen. Si el origen ya se entrenó con ellas (BCMD…), se conservan.
             from showdown.rl.warm_start import zero_field_turn_columns
             init_info['turnos_en_cero'] = zero_field_turn_columns(agent)
         print(f'[{tag}] arranque en caliente desde {o["init_from"]}: {init_info}', flush=True)
@@ -109,6 +115,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_AUX_TARGETS'] = '1' if want_aux else '0'
     os.environ['RL_OBS_FIELD_TURNS'] = '1' if bool(getattr(cfg, 'obs_field_turns', False)) else '0'
     os.environ['RL_OBS_FOE_PLAN'] = '1' if bool(getattr(cfg, 'obs_foe_plan', False)) else '0'
+    os.environ['RL_COMBAT_VOCAB'] = str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')
     if o.get('reward_hp_self') is not None:
         os.environ['RL_REWARD_HP_SELF'] = str(max(0.0, float(o['reward_hp_self'])))
     from showdown.rl.reward import _hp_self_weight
@@ -118,7 +125,8 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             'obs_dim': int(agent.obs_dim), 'init_from': o.get('init_from') or None, 'init_info': init_info,
             'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0), 'reward_hp_self': hp_self,
             'obs_field_turns': bool(getattr(cfg, 'obs_field_turns', False)),
-            'obs_foe_plan': bool(getattr(cfg, 'obs_foe_plan', False))}
+            'obs_foe_plan': bool(getattr(cfg, 'obs_foe_plan', False)),
+            'combat_vocab': str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '
           f'obs={meta["obs_dim"]}, tarea auxiliar={meta["aux_coef"]}, vida propia en la recompensa={hp_self}',
