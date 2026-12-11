@@ -3173,6 +3173,92 @@ Alcremie) comparten nombre con la base; las de Tatsugiri se separan porque cambi
 **Límite:** la red de combate sigue con la lista M-C (104 especies) y tampoco identifica a estos Pokémon. Ampliarla obliga a
 reentrenar la base PPO, y se decide con ella.
 
+### 4.53 E y F listos para Reg M-D: vista previa común, PPO y DDQN (BORRADOR del 11-12-2026, no fijado)
+
+Pedido del usuario (11-12-2026): diseñar la etapa que deja listos a E y F en Reg M-D, **reentrenando los dos aunque el BC
+nuevo de §4.51 no mejore**. Es solo el documento: no hay nada encolado. Las reglas se fijan con md3 y §4.51 terminados y
+antes de medir.
+
+**Situación**
+
+| Agente | Combate vigente | En Reg M-D |
+|---|---|---|
+| F | PPO, brazo BCMD de md1 (6 semillas) | Entrenado con el pool v2 (31 equipos M-D) y 30 % de rivales M-D |
+| E | DDQN v3 (brazo L4 de §4.23, 3 semillas) | Nunca se entrenó en M-D; la línea M-D (md1–md3) fue solo PPO |
+
+**Entradas que dejan las colas previas**
+
+| Viene de | Qué se usa | Si sale negativo |
+|---|---|---|
+| md3 | Vista previa de partida y si lleva efectos de campo (`obs_field`) | Se parte de `pvMD`, sin efectos de campo |
+| §4.51 | Pool v3, grupo `eval_md` y BC compañero | Se usa el BC de md1; el reentrenamiento sigue igual |
+| §4.52 | Vocabulario `md2` | Ya está implementado |
+
+**Etapa 1. Vista previa común (`pv3`), pasos 4 y 5 de §4.52**
+- Arranca de la vista previa que gane en md3, con pesos ensanchados a `md2`. Receta de `pvMD`: 100 actualizaciones, rivales
+  de `fit` del pool v3, 50 % M-D. Piloto: BCMD s0.
+- 3 semillas, para no confundir la mejora con el ruido de reentrenar (§4.48).
+- Se compara con la vigente cambiando solo la vista previa, sobre los mismos 6 combates BCMD.
+- **R-V1:** mejora en `eval_md` (H 2.3 y `htr_md`, 3 clases). **R-V2:** sin retroceso en los 100 `eval` (cota > −1,5).
+- Si cumple las dos, E y F usan `pv3`, con la semilla que elija `val`. Si no, los dos siguen con la vigente.
+
+**Etapa 2. Combate de F (PPO)**
+- Receta BCMD sin cambios: memoria de serie, tarea auxiliar, contadores de turnos, BC compañero y currículo de trick room.
+- Cambia: arranca de BCMD s*k*, pool v3, 50 % de rivales M-D y la vista previa de la etapa 1.
+- 6 semillas (0, 1, 2, 10, 11, 12), 1,05 M de pasos cada una.
+
+**Etapa 3. Combate de E (DDQN)**
+- Receta de DDQN v3: mezcla de heurísticas con nivel 4, **sin** BC compañero y **sin** memoria de serie. En M-C las dos
+  cosas no le sirvieron (§5.35: N2a −0,8 con el BC; §5.23: la memoria lo empeoró).
+- Cambia: arranca de DDQN v3 s*k*, pool v3, 50 % de rivales M-D, la vista previa de la etapa 1 y los contadores de turnos
+  del campo, que antes llegaban siempre en 0.
+- 3 semillas (0, 1, 2), 1 M de pasos cada una.
+
+**Medición.** Los dos brazos de cada comparación usan la misma vista previa y las mismas partidas, para medir el combate.
+
+| Regla | Comparación | Dónde | Criterio |
+|---|---|---|---|
+| **R-FM1** | BCMD → F nuevo | `eval_md`, N2a (H 2.3 y `htr_md`, 3 clases) | Mejora, McNemar de un lado con Holm (m = 2, junto con R-EM1) |
+| **R-FM2** | BCMD → F nuevo | 100 `eval`: N2a y N2b | Sin retroceso, cota > −1,5 |
+| **R-EM1** | DDQN v3 → E nuevo | `eval_md`, N2a | Mejora, misma familia de Holm |
+| **R-EM2** | DDQN v3 → E nuevo | 100 `eval`: N2a y N2b | Sin retroceso, cota > −1,5 |
+
+- Cada agente se adopta si cumple sus dos reglas. Si no, F sigue con BCMD y E con DDQN v3, declarado como entrenado en M-C.
+- La semilla final se elige con `val` del pool v3, nunca con `eval` ni `eval_md`.
+- Descriptivo: series BO3 (N2c), por arquetipo, por equipo rival, hábitos (cambios y Protect) y el agente completo antes y
+  después (vista previa y combate juntos).
+
+**Costo estimado.** Los entrenamientos PPO en M-D tardaron entre 169 y 235 min en md1 y md2, frente a unos 55 min en M-C.
+Para DDQN no hay medida en M-D; se aplica la misma proporción a sus 80 min.
+
+| Etapa | Entrenamiento | Evaluación | Total |
+|---|---|---|---|
+| 1. Vista previa, 3 semillas | ~8,5 h | ~5 h | ~14 h |
+| 2. F, 6 semillas | ~20 h | ~6 h | ~26 h |
+| 3. E, 3 semillas | ~15 h | ~3 h | ~18 h |
+| **Total** | ~43 h | ~14 h | **~58 h (2,5 días)** |
+
+**Orden frente a lo demás.** I, J y K (§4.50) parten del combate de F, así que van después de esta etapa. G y H (§4.49) no
+dependen de ella y pueden ir antes o después, pero no a la vez.
+
+**Decisiones abiertas**
+
+| Decisión | Recomendación | Motivo |
+|---|---|---|
+| ¿Ampliar también la lista de nombres del combate? | Sí, en esta etapa | Hoy usa la de M-C (104 especies) y tampoco identifica a Heatran. Hacerlo después obliga a repetir los entrenamientos. Falta el código, parecido al de §4.52 |
+| ¿6 semillas para F? | Sí | Con 3 se ahorran ~10 h, pero la diferencia esperada es chica y costaría verla |
+| ¿Qué va primero? | Esta etapa, luego I, J y K | I, J y K heredan la mejora de F |
+
+**Límites declarados**
+- F y E nuevos acumulan más pasos que sus versiones anteriores. La comparación dice qué versión es mejor, no cuánto aporta
+  cada cambio (equipos, porcentaje M-D, vocabulario o pasos).
+- E y F siguen con un equipo propio fijo, que es de M-C y legal en M-D. No se mide cómo juegan con otro equipo.
+- `eval_md` tendrá pocos equipos de clima, porque es el arquetipo con menos candidatos; su resultado por clase será
+  impreciso.
+
+**Antes de encolar:** (1) código del vocabulario de combate, si se aprueba; (2) comprobar los contadores de turnos en el
+entrenamiento de DDQN; (3) humos de PPO y DDQN con el pool v3; (4) cola, vigía de caché y pruebas; (5) OK del usuario.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
