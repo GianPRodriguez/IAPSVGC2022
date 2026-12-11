@@ -601,7 +601,7 @@ Pre-registro completo en el protocolo §4.51. Piezas:
 |---|---|
 | `scripts/server/collect_md.sh` | Descarga incremental de BO3 ≥ 1200 y BO1 ≥ 1400 y de equipos M-D de MetaVGC; solo red |
 | `human_bc/md_snapshot.py` | Foto congelada de robot + Showdown, sin repetidas, con bots unidos y hojas únicas sin datos de jugadores |
-| `inference_sim/pool_v3.py` | Pool v3 con cuota por arquetipo (12–35 %) y grupo `eval_md`; vive fuera del repositorio |
+| `inference_sim/pool_v3.py` | Pool v3 con cuota por arquetipo (10–35 %) y grupo `eval_md`; vive fuera del repositorio |
 | `train_bc` con `HUMAN_BC_CLASS_BALANCE=por_reg` | Balance por arquetipo dentro de cada regulación, piso de 15 % |
 | `human_bc/bc_compare.py` | BC de md1 frente al nuevo en jugadores no vistos y regla R-B |
 | `scripts/server/md_base_v3_queue.sh` | La cola completa |

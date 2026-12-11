@@ -7,7 +7,7 @@ Decisiones del usuario (10-12-2026), protocolo §4.51 y ``docs/human_bc_spec.md`
 - **Fuentes**: MetaVGC M-D (públicos) y hojas abiertas de repeticiones M-D (robot espectador y Showdown).
 - **Publicación**: el repositorio es público, así que los equipos de repeticiones quedan solo en el servidor y en la
   laptop. Todo el pool v3 vive fuera del repositorio (``PS_POOL_V3_DIR``; por defecto ``~/iapsvgc_data/pool_v3/build``).
-- **Representativo por arquetipo**: entre los equipos nuevos, cada una de las 5 clases ocupa entre ``MIN_CLASS`` (12 %)
+- **Representativo por arquetipo**: entre los equipos nuevos, cada una de las 5 clases ocupa entre ``MIN_CLASS`` (10 %)
   y ``MAX_CLASS`` (35 %); lo que sobra de las clases dominantes queda en ``reserva.json``. La separación es
   estratificada por clase.
 
@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 CAP = 3
-MIN_CLASS, MAX_CLASS = 0.12, 0.35
+MIN_CLASS, MAX_CLASS = 0.10, 0.35
 EVAL_FRAC, VAL_FRAC = 0.30, 0.15
 CLASSES = ('sin plan', 'clima', 'trick_room', 'tailwind', 'terreno')
 DEFAULT_DIR = '~/iapsvgc_data/pool_v3/build'

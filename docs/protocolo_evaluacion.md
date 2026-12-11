@@ -2909,6 +2909,13 @@ Decisión del usuario del 09-12-2026: una sola corrida, con H-P1 y H-P2 mejorada
 descubrimientos de lo encolado (md2 y md3). Reemplaza a §4.22. **Esto es un borrador:** las reglas, los brazos y las
 semillas se fijan cuando terminen md2 y md3, antes de medir. No hay nada encolado.
 
+**Equipos (pedido del usuario, 10-12-2026): G y H juegan con equipos Reg M-D en vez de los actuales.** G y H buscan en cada
+turno y no se entrenan con un equipo fijo, así que pueden pilotar cualquiera. Propuesta para la versión final:
+- **Principal:** los dos jugadores con equipos del grupo nuevo `eval_md` del pool v3 (§4.51), con ida y vuelta (cada
+  enfrentamiento se juega también con los equipos cambiados). Son equipos M-D que ningún agente vio, repartidos por arquetipo.
+- **Secundaria:** los 100 equipos `eval` de siempre, solo para comprobar que no se pierde fuera de M-D.
+- La corrida va después de la base M-D v3. Los equipos salen de hojas abiertas, con stat points estándar.
+
 **Lo que ya se puede decidir:**
 
 | Tema | Propuesta |
@@ -3092,7 +3099,7 @@ Se unen sin repetir id y se marca a los bots de las tres fuentes (`md_snapshot`)
 **Pool v3** (`pool_v3`, `PS_TEAM_POOL=v3`, fuera del repositorio)
 1. v2 entra intacto, con sus grupos.
 2. Equipos nuevos: hoja distinta de todo v2, legales con el validador M-D y como mucho 3 por grupo de clones contando v2.
-3. **Cuota por arquetipo:** entre los nuevos, cada una de las 5 clases queda entre 12 % y 35 %. Lo que sobra de las clases
+3. **Cuota por arquetipo:** entre los nuevos, cada una de las 5 clases queda entre 10 % y 35 %. Lo que sobra de las clases
    dominantes va a una reserva, no se borra. Si los datos no permiten cumplirla, el informe lo dice.
 4. Separación por grupos de clones completos: los grupos que ya están en v2 heredan su lado; de los nuevos, 30 % de cada
    clase va a `eval_md` y 15 % del resto a `val`.
@@ -3118,6 +3125,15 @@ vista previa; m1, m2 y el detalle por arquetipo son descriptivos.
 - R-B mide imitación (NLL), no fuerza de juego. Que el BC nuevo entrene mejores agentes se mide recién al reentrenar la base.
 - `eval_md` sale de las mismas partidas que entrenan al BC: es nuevo para los agentes RL, no para el BC.
 - Los grupos de clones usan 6 especies iguales; el informe cuenta los `eval_md` que comparten 5 de 6 con entrenamiento.
+
+- **Vocabulario de la vista previa.** Se armó con el pool v2 y no tiene a Heatran, Regieleki, Regidrago, Latios, Latias,
+  Dondozo ni Tatsugiri. En el ensayo, 122 de 158 equipos nuevos tenían algún nombre fuera. La red ve sus tipos,
+  estadísticas y movimientos, pero no su identidad. Se mantiene el vocabulario en esta etapa porque el BC debe convivir con
+  pvMD en el mismo proceso; ampliarlo obliga a reentrenar las vistas previas y se decide junto con la base PPO.
+
+**Ensayo en seco (10-12-2026, con lo bajado hasta las 23:48, 734 partidas; carpeta aparte, sin valor como resultado).** El
+conjunto se recortó a 70 series y el BC a 2 épocas. Con el piso inicial de 12 % quedaban 158 equipos nuevos y 104 en
+reserva, porque clima solo tenía 19 candidatos; el piso se bajó a 10 % antes de armar el pool definitivo.
 
 **Cola:** `scripts/server/md_base_v3_queue.sh` → `~/iapsvgc_runs/mdbase`; espera MD3_DONE. Al final escribe `base_v3.env`,
 que G/H (§4.49) e I/J/K (§4.50) leerán. No lanza ninguna de esas colas.
