@@ -3069,6 +3069,59 @@ como resultado.
 
 **Por decidir:** la base y la vista previa salen de md3. Con eso se fijan las reglas y se pide el visto bueno para encolar.
 
+### 4.51 Base Reg M-D v3: más partidas, pool v3 y BC reentrenado (fijado el 10-12-2026, antes de medir)
+
+Pedido del usuario (10-12-2026): al terminar la cola actual (md3), dejar lista la base para lo que siga con lo que el robot
+haya recolectado hasta ese momento, las partidas guardadas en Showdown y más equipos M-D. El robot sigue recolectando; se
+trabaja sobre una foto.
+
+**Decisiones del usuario**
+
+| Tema | Decisión |
+|---|---|
+| Alcance | Datos, equipos y BC con su vista previa. La base PPO se reentrena después, solo si el BC nuevo mejora |
+| Evaluación | Los 100 equipos `eval` no cambian (md1–md3 siguen comparables); grupo nuevo `eval_md` |
+| Publicación | Los equipos sacados de repeticiones quedan solo en el servidor; al repositorio van código, conteos y equipos de MetaVGC |
+| Pool | Se suman los M-D válidos y distintos y se conserva M-C; rival M-D al 50 % en entrenamiento (`PS_TEAM_MD_PROB=0.5`) |
+| Arquetipos | El repositorio M-D y el entrenamiento del BC deben ser representativos por arquetipo |
+| Descarga | Se adelanta la noche del 10-12 y al terminar md3 solo se baja lo que falte |
+
+**Datos.** BO3 con rating ≥ 1200 y BO1 ≥ 1400, con las dos hojas abiertas (umbrales del 06-12), más el robot (`md_live`).
+Se unen sin repetir id y se marca a los bots de las tres fuentes (`md_snapshot`).
+
+**Pool v3** (`pool_v3`, `PS_TEAM_POOL=v3`, fuera del repositorio)
+1. v2 entra intacto, con sus grupos.
+2. Equipos nuevos: hoja distinta de todo v2, legales con el validador M-D y como mucho 3 por grupo de clones contando v2.
+3. **Cuota por arquetipo:** entre los nuevos, cada una de las 5 clases queda entre 12 % y 35 %. Lo que sobra de las clases
+   dominantes va a una reserva, no se borra. Si los datos no permiten cumplirla, el informe lo dice.
+4. Separación por grupos de clones completos: los grupos que ya están en v2 heredan su lado; de los nuevos, 30 % de cada
+   clase va a `eval_md` y 15 % del resto a `val`.
+
+**BC.** Misma receta que md1 (m1, m2, m3 y vista previa) con dos cambios:
+- Balance por arquetipo dentro de cada regulación, con piso de 15 % del peso por clase (`HUMAN_BC_CLASS_BALANCE=por_reg`).
+  El tope del 3 % por jugador se mantiene y manda si choca con el piso.
+- Dos cuotas de peso M-D, 0,25 (la de md1) y 0,5. Se elige la de menor NLL M-D en **validación**.
+
+**R-B (adopción), una sola mirada en prueba.** Se comparan el BC de md1 y el nuevo en las mismas decisiones de jugadores que
+ninguno vio. Intervalo remuestreando jugadores, de un lado al 95 %. El nuevo reemplaza al de md1 si cumple las dos:
+- M-D: la diferencia de NLL es negativa y su límite superior también.
+- M-C: el límite superior de la diferencia no pasa del 1 % de la NLL de md1.
+
+Con menos de 10 jugadores M-D de prueba no se adopta. Se decide por separado para m3 (compañero de entrenamiento) y para la
+vista previa; m1, m2 y el detalle por arquetipo son descriptivos.
+
+**El rival de evaluación `htr_md` no cambia:** sigue con el m1 y la vista previa de md1, para que la vara sea la misma.
+
+**Límites declarados**
+- La hoja abierta no trae los stat points. Los equipos de repeticiones usan el reparto más común por especie y naturaleza,
+  congelado al armar el pool, y no alimentan el prior de SP. Un rival así es algo más fácil de inferir que uno real.
+- R-B mide imitación (NLL), no fuerza de juego. Que el BC nuevo entrene mejores agentes se mide recién al reentrenar la base.
+- `eval_md` sale de las mismas partidas que entrenan al BC: es nuevo para los agentes RL, no para el BC.
+- Los grupos de clones usan 6 especies iguales; el informe cuenta los `eval_md` que comparten 5 de 6 con entrenamiento.
+
+**Cola:** `scripts/server/md_base_v3_queue.sh` → `~/iapsvgc_runs/mdbase`; espera MD3_DONE. Al final escribe `base_v3.env`,
+que G/H (§4.49) e I/J/K (§4.50) leerán. No lanza ninguna de esas colas.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |

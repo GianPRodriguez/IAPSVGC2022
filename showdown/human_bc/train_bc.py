@@ -112,6 +112,57 @@ def _apply_share(w: np.ndarray, reg: np.ndarray, share: float) -> None:
         w[~md] *= (1.0 - share) * tot / s_mc
 
 
+CLASS_FLOOR = 0.15
+
+
+def class_balance() -> str:
+    """``HUMAN_BC_CLASS_BALANCE``: ``global`` (por defecto, como siempre: inverso de la raíz de la frecuencia sobre todo
+    el conjunto) o ``por_reg`` (§4.51: cada regulación queda balanceada por arquetipo por separado, con un piso de
+    ``CLASS_FLOOR`` = 15 % del peso de la regulación para cada clase presente)."""
+    v = os.environ.get('HUMAN_BC_CLASS_BALANCE', 'global').strip().lower() or 'global'
+    if v not in ('global', 'por_reg'):
+        raise ValueError(f'HUMAN_BC_CLASS_BALANCE debe ser global o por_reg: {v}')
+    return v
+
+
+def class_targets(cls: np.ndarray, floor: float = CLASS_FLOOR) -> Dict[str, float]:
+    """Parte del peso de cada clase: proporcional a la raíz de su frecuencia, con piso."""
+    names, n = np.unique(cls, return_counts=True)
+    floor = min(floor, 1.0 / len(names))
+    q = np.sqrt(n.astype(np.float64))
+    q /= q.sum()
+    low = np.zeros(len(names), dtype=bool)
+    while True:
+        new = (q < floor - 1e-12) & ~low
+        if not new.any():
+            break
+        low |= new
+        q[low] = floor
+        if (~low).any():
+            q[~low] *= (1.0 - floor * low.sum()) / q[~low].sum()
+    return {str(c): float(x) for c, x in zip(names, q)}
+
+
+def _apply_classes(w: np.ndarray, reg: np.ndarray, cls: np.ndarray, targets: Dict[int, Dict[str, float]]) -> None:
+    for g, tg in targets.items():
+        sel = reg == g
+        tot = float(w[sel].sum())
+        for c, q in tg.items():
+            m = sel & (cls == c)
+            w[m] *= q * tot / float(w[m].sum())
+
+
+def weight_shares(w: np.ndarray, reg: np.ndarray, cls: np.ndarray) -> Dict[str, Dict[str, float]]:
+    """Parte del peso por regulación y, dentro de cada una, por arquetipo (para el informe)."""
+    out = {}
+    for g in np.unique(reg):
+        sel = reg == g
+        tot = float(w[sel].sum())
+        out['md' if g == 1 else 'mc'] = {'total': tot / float(w.sum()),
+                                         **{str(c): float(w[sel & (cls == c)].sum()) / tot for c in np.unique(cls[sel])}}
+    return out
+
+
 def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYER_CAP) -> np.ndarray:
     """Peso por rating × balance de arquetipos, con tope de peso por jugador (solo sobre ``idx``).
 
@@ -128,10 +179,14 @@ def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYE
     cls = d['clase'][idx]
     freq = {c: max(1, int((cls == c).sum())) for c in np.unique(cls)}
     cw = np.array([1.0 / math.sqrt(freq[c]) for c in cls])
-    w *= cw / cw.mean()
+    by_reg = class_balance() == 'por_reg'
+    targets = {int(g): class_targets(cls[reg == g]) for g in np.unique(reg)} if by_reg else {}
+    if not by_reg:
+        w *= cw / cw.mean()
     players = d['jugador'][idx]
     mds = md_share()
-    for _ in range(8 if mds > 0 else 5):  # el reescalado de uno cambia el total: unas pocas pasadas bastan
+    for _ in range(20 if by_reg else 8 if mds > 0 else 5):  # el reescalado de uno cambia el total: unas pocas pasadas bastan
+        _apply_classes(w, reg, cls, targets)
         _apply_share(w, reg, mds)
         tot = w.sum()
         share = defaultdict(float)
@@ -342,6 +397,8 @@ def train(args) -> dict:
     if only:  # §4.32: el desempate del paso 3 compara la NLL de validación de todas las clases
         res['val_todo'] = evaluate(agent.net, d, va_all, device, torch)
     res['plan_obs'] = plan
+    res['pesos'] = weight_shares(w, d['reg'][tr], d['clase'][tr])
+    res['balance_clases'] = class_balance()
     res['rating_cond'] = rc
     if rc:
         res['rating'] = {'min': agent.cfg.rating_min, 'max': agent.cfg.rating_max, 'juego': agent.cfg.rating_play}

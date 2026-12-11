@@ -408,11 +408,26 @@ def active_teams(split: Optional[str] = None) -> List[TeamMeta]:
 
 
 def team_regulation(team) -> str:
-    """``mc`` o ``md`` según el pool v2 (en v1 todo es ``mc``)."""
+    """``mc`` o ``md`` según el pool v2 / v3 (en v1 todo es ``mc``)."""
     from showdown.inference_sim.team_split import team_key, team_pool
-    if team_pool() != 'v2':
+    if team_pool() == 'v1':
         return 'mc'
-    return _pool_v2_regs().get(team_key(team), 'mc')
+    return _pool_regs().get(team_key(team), 'mc')
+
+
+@lru_cache(maxsize=1)
+def _pool_v3_regs(path: str) -> Dict[str, str]:
+    if not Path(path).is_file():
+        raise RuntimeError(f'PS_TEAM_POOL=v3 pero falta {path} (python -m showdown.inference_sim.pool_v3 --make)')
+    return json.loads(Path(path).read_text(encoding='utf-8'))['regulacion']
+
+
+def _pool_regs() -> Dict[str, str]:
+    from showdown.inference_sim.team_split import team_pool
+    if team_pool() == 'v3':
+        from showdown.inference_sim.pool_v3 import pool_path
+        return _pool_v3_regs(str(pool_path()))
+    return _pool_v2_regs()
 
 
 @lru_cache(maxsize=1)
@@ -425,12 +440,16 @@ def _pool_v2_regs() -> Dict[str, str]:
 
 def _pool_teams() -> List[TeamMeta]:
     from showdown.inference_sim.team_split import team_key, team_pool
-    if team_pool() != 'v2':
+    if team_pool() == 'v1':
         return load_scraped_teams()
     from showdown.inference_sim.pool_v2 import MC_EXTRA_JSON, MD_JSON
-    regs = _pool_v2_regs()
+    regs = _pool_regs()
+    rows = load_scraped_teams() + load_scraped_teams(MD_JSON) + load_scraped_teams(MC_EXTRA_JSON)
+    if team_pool() == 'v3':
+        from showdown.inference_sim.pool_v3 import teams_json
+        rows += load_scraped_teams(teams_json())
     out, seen = [], set()
-    for t in load_scraped_teams() + load_scraped_teams(MD_JSON) + load_scraped_teams(MC_EXTRA_JSON):
+    for t in rows:
         k = team_key(t)
         if k in regs and k not in seen:
             seen.add(k)

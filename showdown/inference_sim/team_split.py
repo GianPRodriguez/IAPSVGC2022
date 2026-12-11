@@ -35,7 +35,7 @@ from typing import Dict, Iterable, List, Optional, Set
 SPLIT_PATH = Path(__file__).resolve().parent / 'team_split.json'
 SPLIT_SEED = 20261115
 N_TRAIN = 200
-SPLITS = ('all', 'train', 'eval', 'fit', 'val')
+SPLITS = ('all', 'train', 'eval', 'fit', 'val', 'eval_md')  # eval_md: solo en el pool v3
 N_VAL = 30
 
 
@@ -59,10 +59,11 @@ def prior_split(default: str = 'all') -> str:
 
 
 def team_pool() -> str:
-    """Versión del pool (env ``PS_TEAM_POOL``): ``v1`` (default, 300 M-C) o ``v2`` (M-C + M-D, ``pool_v2``)."""
+    """Versión del pool (env ``PS_TEAM_POOL``): ``v1`` (default, 300 M-C), ``v2`` (M-C + M-D, ``pool_v2``)
+    o ``v3`` (v2 + equipos M-D nuevos y grupo ``eval_md``, ``pool_v3``)."""
     v = os.environ.get('PS_TEAM_POOL', 'v1').strip().lower() or 'v1'
-    if v not in ('v1', 'v2'):
-        raise ValueError(f'PS_TEAM_POOL inválido: {v!r} (v1 o v2)')
+    if v not in ('v1', 'v2', 'v3'):
+        raise ValueError(f'PS_TEAM_POOL inválido: {v!r} (v1, v2 o v3)')
     return v
 
 
@@ -70,6 +71,9 @@ def split_path() -> Path:
     if team_pool() == 'v2':
         from showdown.inference_sim.pool_v2 import SPLIT_V2_PATH
         return SPLIT_V2_PATH
+    if team_pool() == 'v3':
+        from showdown.inference_sim.pool_v3 import split_v3_path
+        return split_v3_path()
     return SPLIT_PATH
 
 
@@ -100,6 +104,8 @@ def split_keys(which: str) -> Optional[Set[str]]:
             raise RuntimeError(f'{SPLIT_PATH.name} no tiene el subgrupo val: genéralo con --make-val')
         val = set(data['val'])
         return val if which == 'val' else set(data['train']) - val
+    if which not in data:
+        raise RuntimeError(f'{split_path().name} no tiene el grupo {which} (eval_md necesita PS_TEAM_POOL=v3)')
     return set(data[which])
 
 

@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.48** (sonda del robot espectador M-D, §25) |
+| **Versión** | **0.52** (más datos M-D, pool v3 y BC reentrenado, §27) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -593,10 +593,31 @@ Pruebas:
   `md_bo3`. Esto no cambia md1–md3 ni sus pre-registros.
 - **Lanzado el 09-12-2026 a las 03:27** con el OK del usuario, desde la copia fija `~/iapsvgc_scratch/live/IAPSVGC2022` en 1f9026b, junto con una línea `@reboot` en el crontab del servidor para que vuelva solo tras un reinicio. El robot no publica nada, solo lee como espectador.
 
+## 27. Más datos M-D, pool v3 y BC reentrenado (10-12-2026)
+
+Pre-registro completo en el protocolo §4.51. Piezas:
+
+| Pieza | Qué hace |
+|---|---|
+| `scripts/server/collect_md.sh` | Descarga incremental de BO3 ≥ 1200 y BO1 ≥ 1400 y de equipos M-D de MetaVGC; solo red |
+| `human_bc/md_snapshot.py` | Foto congelada de robot + Showdown, sin repetidas, con bots unidos y hojas únicas sin datos de jugadores |
+| `inference_sim/pool_v3.py` | Pool v3 con cuota por arquetipo (12–35 %) y grupo `eval_md`; vive fuera del repositorio |
+| `train_bc` con `HUMAN_BC_CLASS_BALANCE=por_reg` | Balance por arquetipo dentro de cada regulación, piso de 15 % |
+| `human_bc/bc_compare.py` | BC de md1 frente al nuevo en jugadores no vistos y regla R-B |
+| `scripts/server/md_base_v3_queue.sh` | La cola completa |
+
+Situación al 10-12-2026, antes de la descarga grande: 569 partidas M-D distintas (450 del robot) y 207 combinaciones de
+especies: tailwind 89, sin plan 44, terreno 31, trick room 24, clima 19. Sin cuota, tailwind sería el 43 %.
+
+**Cambios de movimientos en M-D (verificado el 10-12-2026).** El dex M-D coincide con el motor (PS `7aa073fb2`) en los 851
+movimientos (potencia, precisión, tipo, categoría, prioridad, objetivo y efectos secundarios) y en tipos, estadísticas y
+habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cambios a las heurísticas y a poke-env.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.52** | 2026-12-10 | Más datos M-D, pool v3 representativo por arquetipo y BC reentrenado con balance por regulación (§27, protocolo §4.51): pre-registro y cola |
 | **0.51** | 2026-12-10 | Resultado de md2 (§23, protocolo §5.47): la regla de tailwind no mejora a BCMD (R-MW1 ❌); BCMDW supera a C5MD (R-MW3 ✅, +2,6, p = 0,0011). BCMD sigue como base |
 | **0.50** | 2026-12-09 | Resultado de md1 (§22, protocolo §5.46): R-MD1 ❌ (N2a +1,3, p = 0,076); trick room +7,0, clima −2,8; reentrenar en M-D suma +3,8 frente a transferir (S-MD3 ✅) |
 | **0.49** | 2026-12-09 | Robot espectador M-D implementado (§26): solo BO3, ≥ 1200 por el mínimo, OTS desde el inicio, tope de 10 GB; listo para lanzar |

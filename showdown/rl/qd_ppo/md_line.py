@@ -71,10 +71,10 @@ def check_regulation(regulation: str, *, mosaic: str, preview_checkpoint: Option
     from showdown.inference_sim.paths import BATTLE_FORMAT
     from showdown.rl.foe_pool import md_prob
     bad: List[str] = []
-    for k, want in (('CHAMPIONS_DEX', 'md'), ('PREVIEW_VOCAB', 'md'), ('PS_TEAM_POOL', 'v2')):
+    for k, want in (('CHAMPIONS_DEX', ('md',)), ('PREVIEW_VOCAB', ('md',)), ('PS_TEAM_POOL', ('v2', 'v3'))):
         got = os.environ.get(k, '').strip().lower()
-        if got != want:
-            bad.append(f'{k}={got or "(vacío)"}, debe ser {want}')
+        if got not in want:
+            bad.append(f'{k}={got or "(vacío)"}, debe ser {" o ".join(want)}')
     if 'regmd' not in BATTLE_FORMAT:
         bad.append(f'INFERENCE_SIM_FORMAT={BATTLE_FORMAT}, debe ser de Reg M-D')
     mode = os.environ.get('POKEMON_MODE', '')

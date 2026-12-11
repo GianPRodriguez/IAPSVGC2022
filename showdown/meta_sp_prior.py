@@ -58,7 +58,7 @@ def pool_sources_on() -> bool:
     if os.environ.get('META_SP_PRIOR_POOL', '').strip().lower() not in ('1', 'true', 'yes', 'on'):
         return False
     from showdown.inference_sim.team_split import team_pool
-    return team_pool() == 'v2'
+    return team_pool() in ('v2', 'v3')
 
 
 def _pool_rows() -> List[dict]:
@@ -73,6 +73,10 @@ def _pool_rows() -> List[dict]:
             if k in keys and k not in seen:
                 seen.add(k)
                 out.append(t)
+    from showdown.inference_sim.team_split import team_pool
+    if team_pool() == 'v3':  # solo MetaVGC: los SP de los equipos de repeticiones salen de este mismo prior
+        from showdown.inference_sim.pool_v3 import teams_json
+        out += [t for t in json.loads(teams_json().read_text(encoding='utf-8')) if t.get('origen') == 'metavgc']
     return out
 
 
@@ -82,7 +86,11 @@ def load_meta_sp_prior(path: Optional[Path] = None, *, force: bool = False) -> i
     pooled = path is None and pool_sources_on()
     if pooled:
         from showdown.inference_sim.pool_v2 import POOL_PATH
+        from showdown.inference_sim.team_split import team_pool
         p = POOL_PATH
+        if team_pool() == 'v3':
+            from showdown.inference_sim.pool_v3 import pool_path
+            p = pool_path()
     else:
         p = Path(path) if path is not None else _JSON_PATH
     from showdown.inference_sim.team_split import prior_split, split_keys
