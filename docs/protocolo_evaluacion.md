@@ -2936,7 +2936,7 @@ Los equipos M-D solos son pocos por clase, así que las pruebas van sobre el tot
 | Resultado | Qué cambiaría en el diseño |
 |---|---|
 | md1 (§5.46, ya medido): la receta BC gana en Trick Room | Candidata: extender el plan propio, hoy solo para clima y campo, a Trick Room |
-| md2: ¿la regla de tailwind mejora? | Si mejora, el plan propio también cubriría tailwind; si no, queda fuera |
+| md2 (§5.47, ya medido): la regla de tailwind no mejora | Tailwind queda fuera del plan propio |
 | md3: ¿los efectos de campo en la vista previa mejoran en clima? | Si mejoran, revisar que la vista previa por búsqueda valore bien el clima propio y el rival |
 
 **Comprobado el 09-12-2026:**
@@ -4009,6 +4009,63 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.47 Línea M-D v2 (md2): la regla de tailwind no mejora a BCMD (R-MW1 ❌), pero BCMDW supera a C5MD (R-MW3 ✅) (10-12-2026, código `e08ec4e`)
+
+Pre-registro §4.47. Son 6 entrenamientos y 162 evaluaciones, todos con rc = 0. Partidas nuevas, las mismas para los tres
+brazos.
+
+**BCMD → BCMDW (¿suma la regla de tailwind?)**
+
+| Regla | Pares | BCMD | BCMDW | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-MW1a: N2a tailwind** | 1 440 | 67,2 % | 67,8 % | +0,7 [−2,3, +3,5] | p = 0,337 | ❌ |
+| **R-MW1b: tailwind contra `htw_md`** | 720 | 67,5 % | 66,9 % | −0,6 [−4,9, +3,8] | p = 0,625 | ❌ |
+| **R-MW2: N2a 3 clases sin retroceso** | 4 320 | 70,6 % | 71,4 % | +0,7 | cota −0,6 > −1,5 | ✅ |
+| **R-MW2: N2b sin retroceso** | 4 800 | 84,4 % | 84,6 % | +0,2 | cota −0,9 > −1,5 | ✅ |
+| S-MW1: N2a 3 clases mejora | 4 320 | 70,6 % | 71,4 % | +0,7 [−0,9, +2,4] | p = 0,196 | ❌ |
+| S-MW2: N2c | 720 | 71,8 % | 73,3 % | +1,5 | cota −1,6 > −1,5 | ❌ |
+| S-MW3: trick room sin retroceso | 1 440 | — | — | −1,4 | cota −3,7 > −1,5 | ❌ |
+| S-MW4: N2md mejora | 1 440 | — | — | +3,0 [+0,1, +5,8] | p = 0,024 | ✅ |
+
+La regla estuvo activa: tailwind rival en el 84,7–85,0 % de las partidas contra `htw_md` (se pedía ≥ 60 %).
+
+**C5MD → BCMDW (¿entrenar con el BC mejora a PPO ante arquetipos?)**
+
+| Regla | Pares | C5MD | BCMDW | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-MW3: N2a 3 clases** | 4 320 | 68,8 % | 71,4 % | **+2,6 [+0,9, +4,3]** | p = 0,0011 | ✅ |
+| **R-MW3: N2b sin retroceso** | 4 800 | 84,0 % | 84,6 % | +0,6 | cota −0,4 > −1,5 | ✅ |
+| N2c (descriptivo) | 720 | 70,6 % | 73,3 % | +2,8 | cota −0,6 | — |
+
+Por clase: trick room +5,3 [+2,4, +8,1]; tailwind +1,7 [−1,0, +4,4]; clima +0,8 [−2,5, +3,6].
+
+**Por corrida, N2a de las 3 clases** (descriptivo, `md2_runs.py`; la t usa las 6 corridas como unidad):
+
+| Comparación | s0 | s1 | s2 | s10 | s11 | s12 | Media | t(5) |
+|---|---|---|---|---|---|---|---|---|
+| C5MD → BCMDW | −0,3 | +5,0 | +4,0 | +2,2 | +0,1 | +4,6 | **+2,6** | 2,80 |
+| C5MD → BCMD | +0,1 | +7,2 | +1,0 | +1,2 | −2,6 | +4,3 | +1,9 | 1,34 |
+| BCMD → BCMDW | −0,4 | −2,2 | +3,1 | +1,0 | +2,8 | +0,3 | +0,7 | 0,91 |
+
+**C5MD → BCMD con las partidas de md1 y md2 juntas** (descriptivo y posterior a los datos: son los mismos checkpoints):
+total +1,6 [+0,4, +2,7]; trick room +6,9 [+5,0, +8,8]; clima −2,5 [−4,6, −0,4]; tailwind +0,3 [−1,8, +2,4].
+
+- **La regla de tailwind no mejora tailwind.** Ni contra H 2.3 y `htr_md` ni contra el rival que sí juega ese plan. El
+  mecanismo tampoco aparece: el Fake Out del turno 1 al que pone el tailwind no sube (18,2 % → 13,6 %; en M-C subió).
+- **Con la receta combinada sí se cumple la pregunta del baseline 5 en M-D** (R-MW3): PPO entrenado con el BC supera al
+  que se entrena sin él, sin retroceso general. Ninguna de las 6 corridas retrocede más de 0,3 pts, y la diferencia se
+  mantiene con la corrida como unidad (t = 2,80, p bilateral ≈ 0,04).
+- **R-MW3 ✅ no prueba que BCMDW sea mejor que BCMD.** La diferencia directa es +0,7 y no es significativa. La ganancia
+  frente a C5MD viene sobre todo de lo que ya tenía BCMD (trick room).
+- S-MW4 (+3,0 contra equipos M-D) es secundaria y no tiene corrección por las demás secundarias.
+- Trick room: con −1,4 y cota −3,7 no se puede descartar que la regla nueva le quite algo.
+
+**Hipótesis:** H-MW1 ❌, H-MW2 ✅, H-MW3 ✅, H-MW4 ❌, H-MW5 ❌.
+
+**Siguiente paso** (regla de §4.47): R-MW1 no se cumple, así que **BCMD sigue como base** y `trtw` queda solo como
+herramienta de evaluación (`htw_md`). md3 ya usa los checkpoints de BCMD, así que no cambia. En el borrador de G y H
+(§4.49), tailwind queda fuera del plan propio.
 
 ### 5.46 Línea M-D (md1): la receta BC no supera a C5 en el total (R-MD1 ❌); mejora trick room (09-12-2026, código `e08ec4e`)
 
@@ -5719,3 +5776,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-07 | Enmienda A a §4.48 (decisión del usuario tras §5.45, antes de medir): brazo de referencia BCMDv21 (v2.1b sin reentrenar), N2sol con 240 partidas y dentro de R-F2, R-F3 (Primarina contra sol, BCMDF ≥ BCMDc − 10 pts) y S-F5 frente a la v2.1b. **Desvío declarado (md1):** la segunda parada (13:59) vino de `pick_gpu`. Con NVML roto, `nvidia-smi` escribe el error en stdout y la cola lo usó como `CUDA_VISIBLE_DEVICES`. m1–m3 se entrenaron en CPU (resultados válidos: solo cambia el dispositivo) y la vista previa del BC falló. Se arregla aceptando solo índices numéricos y relanzando md1, md2 y md3; m1–m3 se reutilizan. |
 | 2026-12-09 | §5.46 md1: **R-MD1 ❌** (C5MD → BCMD, N2a +1,3 [−0,4, +3,0], p = 0,076; N2b sin retroceso ✅); trick room +7,0, clima −2,8; S-MD3 ✅ (reentrenar en M-D +3,8 frente a transferir M-C). Decide el usuario; md2 y md3 siguen |
 | 2026-12-09 | Decisión del usuario: H-P1 / H-P2 en una sola corrida en Reg M-D tras md2 y md3. §4.22 queda reemplazada sin medirse; borrador en §4.49 (no fijado). Prior de SP con el pool v2 (`META_SP_PRIOR_POOL`, apagado por defecto) |
+| 2026-12-10 | §5.47 md2: R-MW1 ❌ (la regla de tailwind no mejora a BCMD: +0,7 y −0,6), R-MW2 ✅, **R-MW3 ✅ (C5MD → BCMDW, N2a +2,6 [+0,9, +4,3], p = 0,0011; N2b sin retroceso)**. BCMD sigue como base por la regla de §4.47 |
