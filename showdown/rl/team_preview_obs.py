@@ -73,13 +73,16 @@ def dex_regulation() -> str:
 
 
 DEX_PATH = _REPO_ROOT / 'API' / 'JSONs' / DEX_FILES[dex_regulation()]
-VOCAB_FILES = {'mc': 'preview_vocab.json', 'md': 'preview_vocab_md.json'}
+VOCAB_FILES = {'mc': 'preview_vocab.json', 'md': 'preview_vocab_md.json', 'md2': 'preview_vocab_md2.json'}
+VOCAB_ORDER = ('mc', 'md', 'md2')  # cada uno extiende al anterior sin mover índices
 
 
 def vocab_version() -> str:
-    """Vocabulario de identidad (env ``PREVIEW_VOCAB``): ``mc`` (default, pool v1) o ``md`` (pool v2 + dex M-D).
+    """Vocabulario de identidad (env ``PREVIEW_VOCAB``): ``mc`` (default, pool v1), ``md`` (pool v2 + dex M-D) o ``md2``
+    (todo lo legal en Reg M-D según el validador, protocolo §4.52).
 
-    Cambia el tamaño de los embeddings: los modelos de vista previa entrenados con un vocabulario no cargan con el otro.
+    Cambia el tamaño de la entrada. Un modelo de un vocabulario anterior carga con uno posterior: con adaptador para
+    jugar o con los pesos ensanchados para seguir entrenando (``adapt_obs``, ``widen_state_dict``). Al revés, no.
     """
     v = os.environ.get('PREVIEW_VOCAB', 'mc').strip().lower() or 'mc'
     if v not in VOCAB_FILES:
@@ -189,6 +192,17 @@ except FileNotFoundError:  # solo durante `--build-vocab` la primera vez
     load_vocab.cache_clear()
 _VIDX = {k: {name: i + 1 for i, name in enumerate(_VOCAB[k])}
          for k in ('species', 'items', 'abilities')}
+# Formas solo estéticas (Vivillon, Alcremie…) bajo md2: si la forma no está en el vocabulario, vale el índice de la base.
+_BASE_FORM_FALLBACK = vocab_version() == 'md2'
+
+
+def species_index(sid: str) -> int:
+    i = _VIDX['species'].get(sid, 0)
+    if i or not _BASE_FORM_FALLBACK:
+        return i
+    return _VIDX['species'].get(to_id((_dex()['species'].get(sid) or {}).get('baseSpecies')), 0)
+
+
 V_SPECIES = len(_VOCAB['species']) + 1
 V_ITEMS = len(_VOCAB['items']) + 1
 V_ABILITIES = len(_VOCAB['abilities']) + 1
@@ -706,7 +720,7 @@ OBS_DIM = 2 * N_POOL * MON_DIM + PAIR_DIM
 
 
 # --------------------------------------------------------------------------- #
-# Compatibilidad de vocabulario: modelos entrenados con el vocabulario M-C bajo PREVIEW_VOCAB=md
+# Compatibilidad de vocabulario: modelos entrenados con un vocabulario anterior (mc, md) bajo uno posterior (md, md2)
 # --------------------------------------------------------------------------- #
 
 def _vocab_file(v: str) -> Dict[str, List[str]]:
@@ -718,6 +732,29 @@ _VOCAB_MC = _vocab_file('mc') if vocab_version() != 'mc' else _VOCAB
 V_MC = tuple(len(_VOCAB_MC[k]) + 1 for k in ('species', 'items', 'abilities'))
 MON_DIM_MC = SEM_DIM + sum(V_MC)
 OBS_DIM_MC = 2 * N_POOL * MON_DIM_MC + PAIR_DIM
+
+
+def _older_vocabs() -> Dict[int, Tuple[str, Tuple[int, int, int]]]:
+    """{OBS_DIM: (versión, tamaños)} de los vocabularios anteriores al actual. El tamaño identifica la versión."""
+    out: Dict[int, Tuple[str, Tuple[int, int, int]]] = {}
+    for v in VOCAB_ORDER[:VOCAB_ORDER.index(vocab_version())]:
+        voc = _vocab_file(v)
+        sizes = tuple(len(voc[k]) + 1 for k in ('species', 'items', 'abilities'))
+        dim = 2 * N_POOL * (SEM_DIM + sum(sizes)) + PAIR_DIM
+        if dim in out or dim == OBS_DIM:
+            raise ValueError(f'vocabularios de igual tamaño: {v}')
+        out[dim] = (v, sizes)
+    return out
+
+
+OLDER_OBS_DIMS = _older_vocabs()
+
+
+def source_obs_dim(sd) -> Optional[int]:
+    """Tamaño de observación de un ``state_dict`` de vista previa de un vocabulario anterior (None si no es ninguno)."""
+    widths = {int(v.shape[-1]) for v in sd.values() if hasattr(v, 'dim') and v.dim() == 2}
+    hits = [d for d in OLDER_OBS_DIMS if d in widths or mon_dim_of(d) in widths]
+    return hits[0] if len(hits) == 1 else None
 
 
 def mon_dim_of(obs_dim: int) -> Optional[int]:
@@ -757,35 +794,37 @@ def encode_mon_mc(mon: Optional['PreviewMonFeat']) -> np.ndarray:
     return out
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _adapt_plan(target_dim: int):
     """(índice destino por columna actual, máscara de columnas de identidad en destino) para pasar del vocabulario
-    actual al M-C. El vocabulario M-D extiende al M-C sin mover índices; lo nuevo va al índice 0 (desconocido), igual
-    que lo que el modelo M-C nunca vio."""
-    if int(target_dim) != OBS_DIM_MC:
+    actual a uno anterior (``mc`` o ``md``). Cada vocabulario extiende al anterior sin mover índices; lo nuevo va al
+    índice 0 (desconocido), igual que lo que el modelo anterior nunca vio."""
+    if int(target_dim) not in OLDER_OBS_DIMS:
         raise ValueError(f'sin adaptación de {OBS_DIM} a {target_dim}')
+    ver, v_old = OLDER_OBS_DIMS[int(target_dim)]
+    old, mon_old = _vocab_file(ver), mon_dim_of(int(target_dim))
     for k in ('species', 'items', 'abilities'):
-        if list(_VOCAB[k][:len(_VOCAB_MC[k])]) != list(_VOCAB_MC[k]):
-            raise ValueError(f'el vocabulario actual no extiende al M-C en {k}')
+        if list(_VOCAB[k][:len(old[k])]) != list(old[k]):
+            raise ValueError(f'el vocabulario actual no extiende a {ver} en {k}')
     idx = np.zeros(OBS_DIM, dtype=np.int64)
-    idmask = np.zeros(OBS_DIM_MC, dtype=bool)
+    idmask = np.zeros(int(target_dim), dtype=bool)
     cur = (V_SPECIES, V_ITEMS, V_ABILITIES)
     for b in range(2 * N_POOL):
-        s0, t0 = b * MON_DIM, b * MON_DIM_MC
+        s0, t0 = b * MON_DIM, b * mon_old
         idx[s0:s0 + SEM_DIM] = np.arange(t0, t0 + SEM_DIM)
         so, to = s0 + SEM_DIM, t0 + SEM_DIM
-        for vc, vm in zip(cur, V_MC):
+        for vc, vm in zip(cur, v_old):
             k = np.arange(vc)
             idx[so:so + vc] = to + np.where(k < vm, k, 0)
             idmask[to:to + vm] = True
             so, to = so + vc, to + vm
-    p0, q0 = 2 * N_POOL * MON_DIM, 2 * N_POOL * MON_DIM_MC
+    p0, q0 = 2 * N_POOL * MON_DIM, 2 * N_POOL * mon_old
     idx[p0:] = np.arange(q0, q0 + PAIR_DIM)
     return idx, idmask
 
 
 def adapt_obs(x, target_dim: int):
-    """Observación con el vocabulario actual → formato del vocabulario M-C (numpy o torch, última dimensión)."""
+    """Observación con el vocabulario actual → formato de un vocabulario anterior (numpy o torch, última dimensión)."""
     if x.shape[-1] == target_dim:
         return x
     idx, idmask = _adapt_plan(int(target_dim))
@@ -806,28 +845,29 @@ def adapt_obs(x, target_dim: int):
 
 
 def widen_state_dict(sd):
-    """Pesos de un modelo con el vocabulario M-C → red con el vocabulario actual (M-D), para **seguir entrenando**.
+    """Pesos de un modelo con un vocabulario anterior → red con el vocabulario actual, para **seguir entrenando**.
 
-    Cada capa cuya entrada es la obs completa (``OBS_DIM_MC``) o un Pokémon (``MON_DIM_MC``) recibe una columna por
-    cada columna actual: la misma columna M-C si existe y la del índice desconocido si la entrada es nueva. Al arrancar
+    Cada capa cuya entrada es la obs completa o un bloque de Pokémon recibe una columna por
+    cada columna actual: la misma columna anterior si existe y la del índice desconocido si la entrada es nueva. Al arrancar
     el modelo decide igual que con el adaptador (cada Pokémon tiene una sola especie, objeto y habilidad), pero las
     entradas nuevas (Heatran, Latias, Choice Specs…) tienen columnas propias que el entrenamiento puede aprender.
     Sin cambio de vocabulario devuelve ``sd`` tal cual."""
-    if OBS_DIM_MC == OBS_DIM:
-        return sd
-    idx, _ = _adapt_plan(OBS_DIM_MC)
+    src = source_obs_dim(sd)
+    if src is None:
+        if not OLDER_OBS_DIMS:
+            return sd
+        raise ValueError('widen_state_dict: ninguna capa con la entrada de un vocabulario anterior')
+    idx, _ = _adapt_plan(src)
+    src_mon = mon_dim_of(src)
     import torch
     full = torch.as_tensor(idx)
     mon = torch.as_tensor(idx[:MON_DIM])  # bloque 0: destino con desplazamiento 0
-    out, n = {}, 0
+    out = {}
     for k, v in sd.items():
-        if hasattr(v, 'dim') and v.dim() == 2 and v.shape[-1] in (OBS_DIM_MC, MON_DIM_MC):
-            out[k] = v.index_select(1, full if v.shape[-1] == OBS_DIM_MC else mon).clone()
-            n += 1
+        if hasattr(v, 'dim') and v.dim() == 2 and v.shape[-1] in (src, src_mon):
+            out[k] = v.index_select(1, full if v.shape[-1] == src else mon).clone()
         else:
             out[k] = v
-    if not n:
-        raise ValueError('widen_state_dict: ninguna capa con la entrada del vocabulario M-C')
     return out
 
 
@@ -1034,7 +1074,7 @@ def _profile_cached(key: Tuple) -> _Profile:
     abil_idx = tuple(sorted({_VIDX['abilities'].get(a, 0) for a in (ability, eff_ability) if a}))
     return _Profile(
         present=True, sem=sem,
-        species_idx=_VIDX['species'].get(sid, 0),
+        species_idx=species_index(sid),
         item_idx=_VIDX['items'].get(item, 0) if item else 0,
         ability_idx=abil_idx,
         types=types1, smin=smin, smax=smax, item=item, ability=eff_ability,
@@ -1364,12 +1404,21 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description='Utilidades de la observación de Team Preview')
     ap.add_argument('--build-vocab', action='store_true',
                     help='Regenera showdown/rl/data/preview_vocab.json desde el pool MetaVGC')
+    ap.add_argument('--legal', default=None, help='nombres legales (md2): salida de scripts/export_legal_names.js')
     args = ap.parse_args(argv)
     if args.build_vocab:
-        from showdown.inference_sim.team_factory import active_teams
-        vocab = build_preview_vocab(list(active_teams()))
-        if vocab_version() != 'mc':  # extiende al M-C sin mover índices (los modelos M-C siguen cargando)
-            vocab = {k: list(_VOCAB_MC[k]) + sorted(set(vocab[k]) - set(_VOCAB_MC[k])) for k in vocab}
+        v = vocab_version()
+        if v == 'md2':  # todo lo legal según el validador: no depende de qué equipos haya en el pool
+            if not args.legal:
+                ap.error('PREVIEW_VOCAB=md2 necesita --legal (salida de scripts/export_legal_names.js)')
+            legal = json.loads(Path(args.legal).read_text(encoding='utf-8'))
+            vocab = {k: legal[k] for k in ('species', 'items', 'abilities')}
+        else:
+            from showdown.inference_sim.team_factory import active_teams
+            vocab = build_preview_vocab(list(active_teams()))
+        if v != 'mc':  # extiende al anterior sin mover índices (los modelos anteriores siguen cargando)
+            prev = _vocab_file(VOCAB_ORDER[VOCAB_ORDER.index(v) - 1])
+            vocab = {k: list(prev[k]) + sorted(set(vocab[k]) - set(prev[k])) for k in vocab}
         VOCAB_PATH.parent.mkdir(parents=True, exist_ok=True)
         VOCAB_PATH.write_text(json.dumps(vocab, indent=1) + '\n', encoding='utf-8')
         print(f'OK {VOCAB_PATH} ' + ' '.join(f'{k}={len(v)}' for k, v in vocab.items()))

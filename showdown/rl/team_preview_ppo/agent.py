@@ -224,16 +224,17 @@ class PreviewPPOAgent:
         try:
             self.net.load_state_dict(sd)
         except RuntimeError:
-            # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md. Para jugar: red con la obs M-C y
-            # adaptador. Para seguir entrenando (widen=True): pesos ensanchados al vocabulario M-D.
-            from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC, widen_state_dict
+            # Checkpoint con un vocabulario anterior (mc, md) al de PREVIEW_VOCAB. Para jugar: red con la obs de ese
+            # vocabulario y adaptador. Para seguir entrenando (widen=True): pesos ensanchados al vocabulario actual.
+            from showdown.rl.team_preview_obs import source_obs_dim, widen_state_dict
             from showdown.rl.team_preview_ppo.network import PreviewActorCritic
-            if OBS_DIM_MC == _CUR:
+            src = source_obs_dim(sd)
+            if src is None:
                 raise
             if widen:
                 self.net.load_state_dict(widen_state_dict(sd))
             else:
-                self.net = PreviewActorCritic(OBS_DIM_MC, N_ACTIONS).to(self.device)
+                self.net = PreviewActorCritic(src, N_ACTIONS).to(self.device)
                 self.net.load_state_dict(sd)
                 self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.net.to(self.device)

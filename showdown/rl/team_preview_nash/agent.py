@@ -189,12 +189,13 @@ class PreviewNashAgent:
         try:
             self.net.load_state_dict(sd)
         except RuntimeError:
-            # Checkpoint con el vocabulario M-C cargado bajo PREVIEW_VOCAB=md: red con la obs M-C y adaptador.
-            from showdown.rl.team_preview_obs import OBS_DIM as _CUR, OBS_DIM_MC
+            # Checkpoint con un vocabulario anterior al de PREVIEW_VOCAB: red con la obs de ese vocabulario y adaptador.
+            from showdown.rl.team_preview_obs import source_obs_dim
             from showdown.rl.team_preview_nash.network import LowRankPayoffNet
-            if OBS_DIM_MC == _CUR:
+            src = source_obs_dim(sd)
+            if src is None:
                 raise
-            self.net = LowRankPayoffNet(OBS_DIM_MC, N_ACTIONS).to(self.device)
+            self.net = LowRankPayoffNet(src, N_ACTIONS).to(self.device)
             self.net.load_state_dict(sd)
             self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.net.to(self.device)

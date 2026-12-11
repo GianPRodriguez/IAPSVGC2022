@@ -71,7 +71,7 @@ def check_regulation(regulation: str, *, mosaic: str, preview_checkpoint: Option
     from showdown.inference_sim.paths import BATTLE_FORMAT
     from showdown.rl.foe_pool import md_prob
     bad: List[str] = []
-    for k, want in (('CHAMPIONS_DEX', ('md',)), ('PREVIEW_VOCAB', ('md',)), ('PS_TEAM_POOL', ('v2', 'v3'))):
+    for k, want in (('CHAMPIONS_DEX', ('md',)), ('PREVIEW_VOCAB', ('md', 'md2')), ('PS_TEAM_POOL', ('v2', 'v3'))):
         got = os.environ.get(k, '').strip().lower()
         if got not in want:
             bad.append(f'{k}={got or "(vacío)"}, debe ser {" o ".join(want)}')

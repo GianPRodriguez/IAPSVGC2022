@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|--------|
-| **Version** | **v1.48** |
+| **Version** | **v1.49** |
 | **Status** | **FROZEN / IMMUTABLE** |
 | **Target stack** | PyTorch + Gymnasium |
 | **Format** | Gen 9 VGC (Regulation M-C, Open Team Sheets) — **Mega Evolution yes; Terastallization no** |
@@ -739,6 +739,7 @@ con Tera on no es compatible con este benchmark aunque sus dimensiones encajen.
 
 | Version | Date | Notes |
 |---------|------|-------|
+| **v1.49** | 2026-12-11 | Optional, default unchanged (protocol §4.52). `PREVIEW_VOCAB=md2`: identity vocabulary of Team Preview with every name legal in Reg M-D according to the Showdown validator (`scripts/export_legal_names.js`, PS `7aa073fb2`): 304 species, 178 items, 228 abilities; OBS_DIM 10 980 (`md`: 156 / 104 / 122 and 7 044). It extends `md` without moving indices. Checkpoints of any earlier vocabulary (`mc`, `md`) load under a later one, with an adapter to play or with widened weights to keep training. Cosmetic forms (Vivillon, Alcremie) share the index of the base form. The battle observation still uses the M-C vocabulary. |
 | **v1.48** | 2026-12-10 | Optional, default unchanged (protocol §4.51). `PS_TEAM_POOL=v3`: pool v2 intact plus new Reg M-D teams, read from `PS_POOL_V3_DIR` (outside the repository), with a new held-out split `PS_TEAM_SPLIT=eval_md`. The `eval` split stays the same 100 teams. The Reg M-D guard accepts v2 or v3. |
 | **v1.47** | 2026-12-10 | Series mode BO3 (§3.f) with fixed matchups (QD family, protocol §4.50). `start_match` always starts a new series (`PokeEnvBattleBackend.break_series`): before, the foe change was deferred and the previous teams were reused, so paired matchups were not paired. New match keys: `foe_team` (team key of the active pool) and `bo3` (play the whole series; the worker returns `match_continues` until it is decided). Returning to sampled episodes restores the env's own team split. Seeds: when the foe changes between series, the teams now come from the reset seed; before, they came from an unseeded draw (same distribution). `SubprocVecVGCEnv` / `SyncVecVGCEnv` report the real foe after `set_opponents`. |
 | **v1.46** | 2026-12-07 | Optional, default unchanged (Reg M-D line v3, protocol §4.48, "option 2"). `PREVIEW_OBS_FIELD=1` / preview `--obs-field 1` (`obs_field` in `PreviewPPOConfig`; old checkpoints load with False): the preview pair matrices `D_us→foe`, `D_foe→us` and `S` average over field scenarios for each pair. Weather and terrain come from the effective ability (Mega included) of the 12 mons: weight 1 if set by one of the pair, 0.5 split among setters if set only by others (rest = empty field). Fairy / Dark Aura of another mon counts with probability 1 / 0.5. Effects: sun / rain on Fire / Water (Utility Umbrella, Cloud Nine, Air Lock); sand SpD and snow Def boosts; Weather Ball; Solar Power, Protosynthesis, Sand Force, Quark Drive, Hadron Engine; electric / grassy / psychic terrain ×1.3 for grounded attackers, misty halves Dragon, grassy halves Earthquake / Bulldoze, psychic blocks priority on grounded targets; Swift Swim / Chlorophyll / Sand Rush / Slush Rush / Surge Surfer double speed. Same observation size; off = bit-identical to v1.45. The frozen preview applies the checkpoint's `obs_field` through `preview_obs_scope`, not the environment's. |

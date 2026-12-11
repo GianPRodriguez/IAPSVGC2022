@@ -3145,6 +3145,34 @@ reserva, porque clima solo tenía 19 candidatos; el piso se bajó a 10 % antes d
 **Cola:** `scripts/server/md_base_v3_queue.sh` → `~/iapsvgc_runs/mdbase`; espera MD3_DONE. Al final escribe `base_v3.env`,
 que G/H (§4.49) e I/J/K (§4.50) leerán. No lanza ninguna de esas colas.
 
+### 4.52 Vocabulario completo de Reg M-D en la vista previa (BORRADOR del 11-12-2026, no fijado)
+
+**Problema (§4.51):** la vista previa reconoce a los Pokémon por una lista de nombres armada con el pool v2. Heatran,
+Regieleki, Regidrago, Latios, Latias, Dondozo, Tatsugiri y otros entran como "desconocido".
+
+**Pedido del usuario (11-12-2026):** hacer los pasos 1 a 3, solo código y pruebas, sin encolar nada.
+
+| Paso | Estado |
+|---|---|
+| 1. Lista con todo lo legal en M-D según el validador (`PREVIEW_VOCAB=md2`), no con los equipos del pool | Hecho |
+| 2. Conservar lo aprendido: los nombres nuevos empiezan con los pesos de "desconocido" | Hecho |
+| 3. Cargar vistas previas anteriores (M-C y M-D) con la lista nueva, para jugar o para seguir entrenando | Hecho |
+| 4. Reentrenar la vista previa PPO y la del BC con el pool v3 | Pendiente: después de §4.51 y con OK del usuario |
+| 5. Medir la vista previa nueva contra la vigente | Pendiente: reglas por fijar antes de medir |
+
+Tamaños: 304 especies, 178 objetos y 228 habilidades (antes 156, 104 y 122). Las formas solo estéticas (Vivillon,
+Alcremie) comparten nombre con la base; las de Tatsugiri se separan porque cambian su efecto con Dondozo.
+
+**Comprobado el 11-12-2026** con los 158 equipos nuevos del ensayo de §4.51:
+- Con la lista nueva, ninguno tiene una especie desconocida.
+- pvMD y la vista previa del BC de md1 reciben la misma entrada que antes en 77 de 79 enfrentamientos. Los otros 2 cambian
+  porque tenían una variante estética de Maushold o Sinistcha, antes desconocida y ahora reconocida como el Pokémon base.
+- Los pesos ensanchados deciden igual que el modelo original y la columna de Heatran recibe gradiente, o sea, se puede
+  aprender.
+
+**Límite:** la red de combate sigue con la lista M-C (104 especies) y tampoco identifica a estos Pokémon. Ampliarla obliga a
+reentrenar la base PPO, y se decide con ella.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
