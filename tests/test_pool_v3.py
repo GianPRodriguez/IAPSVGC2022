@@ -150,3 +150,16 @@ def test_adoption_rule():
     assert not decide(paired(old, old, one, pl), mc)[0]  # sin mejora
     few = pl < 5
     assert not decide(paired(old[few], old[few] - 0.1, one[few], pl[few]), mc)[0]  # sin potencia
+
+
+def test_val_groups(monkeypatch):
+    from showdown.human_bc.train_bc import val_groups
+    d = {'reg': np.r_[np.zeros(900), np.ones(100)].astype(np.int8)}
+    va = np.arange(1000)
+    monkeypatch.setenv('HUMAN_BC_MD_SHARE', '0.25')
+    monkeypatch.delenv('HUMAN_BC_VAL', raising=False)
+    assert val_groups(d, va, 50) is None
+    monkeypatch.setenv('HUMAN_BC_VAL', 'cuota')
+    g = val_groups(d, va, 50)
+    assert g['md'][0] == 0.25 and len(g['md'][1]) == 100 and g['mc'][0] == 0.75 and len(g['mc'][1]) == 900
+    assert val_groups(d, va, 200) is None  # muy pocas filas M-D: validación conjunta

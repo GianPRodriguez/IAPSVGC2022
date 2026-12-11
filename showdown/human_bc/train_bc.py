@@ -103,6 +103,21 @@ def md_share() -> float:
     return v
 
 
+def val_groups(d: Dict[str, np.ndarray], va: np.ndarray, min_md: int) -> Optional[Dict[str, Tuple[float, np.ndarray]]]:
+    """``HUMAN_BC_VAL=cuota`` (§4.51): la parada temprana usa la NLL de validación de cada regulación ponderada por su
+    cuota de entrenamiento. Con la validación conjunta M-C tapa a M-D y no se ve si el BC memoriza las partidas M-D
+    (md1: NLL M-D 0,15 en entrenamiento y 3,0 en validación). ``None`` = validación conjunta, como siempre; también si
+    no hay cuota o hay menos de ``min_md`` filas M-D de validación."""
+    v = os.environ.get('HUMAN_BC_VAL', 'conjunta').strip().lower() or 'conjunta'
+    if v not in ('conjunta', 'cuota'):
+        raise ValueError(f'HUMAN_BC_VAL debe ser conjunta o cuota: {v}')
+    s = md_share()
+    md, mc = va[d['reg'][va] == 1], va[d['reg'][va] == 0]
+    if v == 'conjunta' or s <= 0.0 or len(md) < min_md or not len(mc):
+        return None
+    return {'md': (s, md), 'mc': (1.0 - s, mc)}
+
+
 def _apply_share(w: np.ndarray, reg: np.ndarray, share: float) -> None:
     md = reg == 1
     s_md, s_mc = float(w[md].sum()), float(w[~md].sum())
@@ -347,6 +362,7 @@ def train(args) -> dict:
     opt = torch.optim.Adam(net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     out = Path(os.path.expanduser(args.out))
     out.mkdir(parents=True, exist_ok=True)
+    groups = val_groups(d, va, 200)
     hist, best, bad = [], (float('inf'), -1), 0
     obs_all = torch.as_tensor(d['obs'], device=device)  # float16 en la GPU (~1 GB)
     t0 = time.time()
@@ -375,6 +391,10 @@ def train(args) -> dict:
         ev = evaluate(net, d, va, device, torch)
         rec = {'epoca': ep, 'loss_train': tl / max(1, nb), 'nll_val': ev['nll'], 'top1_val': ev['top1'],
                'top3_val': ev['top3'], 'seg': round(time.time() - t0, 1)}
+        if groups:
+            by = {g: evaluate(net, d, ix, device, torch)['nll'] for g, (_q, ix) in groups.items()}
+            ev['nll'] = sum(q * by[g] for g, (q, _ix) in groups.items())
+            rec.update({'nll_val_cuota': ev['nll'], **{f'nll_val_{g}': x for g, x in by.items()}})
         hist.append(rec)
         print(f'[bc] {rec}', flush=True)
         with (out / 'progress.jsonl').open('a', encoding='utf-8') as fh:
@@ -399,6 +419,7 @@ def train(args) -> dict:
     res['plan_obs'] = plan
     res['pesos'] = weight_shares(w, d['reg'][tr], d['clase'][tr])
     res['balance_clases'] = class_balance()
+    res['validacion'] = 'cuota' if groups else 'conjunta'
     res['rating_cond'] = rc
     if rc:
         res['rating'] = {'min': agent.cfg.rating_min, 'max': agent.cfg.rating_max, 'juego': agent.cfg.rating_play}

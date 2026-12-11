@@ -4,14 +4,14 @@ Los dos modelos se miden sobre las **mismas decisiones** de jugadores que ningun
 estable, así que los jugadores de prueba del conjunto nuevo tampoco estaban en el entrenamiento de md1), por separado en
 M-D y M-C. El intervalo es por jugador (remuestreo de jugadores), de un solo lado al 95 %.
 
-- **Elección de la cuota M-D** (0,25 o 0,5): menor NLL M-D en **validación**; la prueba no interviene.
+- **Elección de la cuota M-D** (0,10, 0,25 o 0,50): menor NLL M-D en **validación**; la prueba no interviene.
 - **R-B (adopción)**: el nuevo reemplaza al vigente si en prueba M-D la diferencia de NLL es < 0 con su límite superior
   < 0, y en M-C el límite superior no pasa del ``NI`` = 1 % de la NLL vigente. Con menos de ``MIN_PLAYERS`` = 10
   jugadores M-D de prueba no se adopta (sin potencia).
 - Combate (m3, el compañero de entrenamiento) y vista previa se deciden por separado.
 
     python -m showdown.human_bc.bc_compare --data DIR --old ~/iapsvgc_runs/md1/bc \
-        --new s25=DIR s50=DIR --out DIR
+        --new s10=DIR s25=DIR s50=DIR --out DIR
 """
 from __future__ import annotations
 

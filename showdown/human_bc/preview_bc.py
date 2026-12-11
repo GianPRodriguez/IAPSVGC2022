@@ -203,7 +203,7 @@ def evaluate(agent, d: Dict[str, np.ndarray], idx: np.ndarray, batch: int = 1024
 
 def train(args) -> dict:
     import torch
-    from showdown.human_bc.train_bc import sample_weights
+    from showdown.human_bc.train_bc import sample_weights, val_groups
     rng = np.random.default_rng(args.seed)
     torch.manual_seed(args.seed)
     data = Path(os.path.expanduser(args.data))
@@ -217,6 +217,7 @@ def train(args) -> dict:
     p = w / w.sum()
     steps = max(1, len(idx['train']) // args.batch)
     best, best_ep, bad = float('inf'), 0, 0
+    groups = val_groups(d, idx['val'], 50)
     log = open(out / 'progress.jsonl', 'w', encoding='utf-8')
     t0 = time.time()
     for ep in range(1, args.epochs + 1):
@@ -234,6 +235,8 @@ def train(args) -> dict:
             opt.step()
             tot += float(loss.item())
         val = evaluate(agent, d, idx['val'])
+        if groups:
+            val['nll'] = sum(q * evaluate(agent, d, ix)['nll'] for q, ix in groups.values())
         rec = {'epoca': ep, 'loss': tot / steps, 'val_nll': val.get('nll'), 'val_top1': val.get('top1'),
                'min': (time.time() - t0) / 60}
         log.write(json.dumps(rec) + '\n')

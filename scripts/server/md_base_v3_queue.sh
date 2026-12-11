@@ -5,7 +5,8 @@
 #   2. última pasada de descarga (collect_md.sh: incremental) y foto congelada de robot + Showdown (el robot sigue)
 #   3. auditoría y pool v3 (v2 intacto; equipos M-D nuevos con cuota por arquetipo; grupo eval_md)
 #   4. conjunto M-D nuevo y unión con M-C
-#   5. BC m1, m2, m3 y vista previa, con balance por arquetipo dentro de cada regulación; dos cuotas M-D: 0,25 y 0,5
+#   5. BC m1, m2, m3 y vista previa, con balance por arquetipo dentro de cada regulación; cuotas M-D 0,10, 0,25 y 0,50;
+#      la parada temprana pondera la validación M-D con su cuota
 #   6. comparación con el BC de md1 en jugadores no vistos y regla R-B → bc_compare.md
 #   7. humo en vivo con pool v3 (entrenamiento corto con rival M-D al 50 % y 4 partidas en eval_md)
 #   8. $OUT/base_v3.env: configuración para las colas siguientes
@@ -40,7 +41,7 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
 export PYTHONUNBUFFERED=1
 for v in $(env | grep -oE '^(RL|HUMAN_BC|PREVIEW|MCTS|PPO|PS|L4|L2)_[A-Z0-9_]+'); do unset "$v"; done
-export PS_TEAM_POOL=v2 CHAMPIONS_DEX=md PREVIEW_VOCAB=md HUMAN_BC_MD_RATING=percentil HUMAN_BC_CLASS_BALANCE=por_reg \
+export PS_TEAM_POOL=v2 CHAMPIONS_DEX=md PREVIEW_VOCAB=md HUMAN_BC_MD_RATING=percentil HUMAN_BC_CLASS_BALANCE=por_reg HUMAN_BC_VAL=cuota \
   INFERENCE_SIM_FORMAT=gen9championsvgc2026regmd POKEMON_MODE=gen9championsvgc2026regmdbo3 DAMAGE_CALC_PORT="${CALC_PORT:-8799}" \
   DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite" PS_POOL_V3_DIR="$POOL/build"
 [ -n "${BUILD_DIR:-}" ] && export PS_POOL_V3_DIR="$BUILD_DIR"
@@ -129,7 +130,7 @@ if [ ! -f "$DATA/DONE" ]; then
   touch "$DATA/DONE"; log "unión M-C + M-D lista"
 fi
 
-# 5. BC con dos cuotas M-D.
+# 5. BC con tres cuotas M-D.
 export CUDA_VISIBLE_DEVICES="$(pick_gpu)"
 train_bc() {  # cuota nombre flags...
   local share=$1 name=$2 dir; shift 2; dir="$OUT/bc_$share/$name"
@@ -142,7 +143,7 @@ train_bc() {  # cuota nombre flags...
   log "BC $share $name rc=$rc $(( (SECONDS - t0) / 60 )) min $(python -c "import json; r=json.load(open('$dir/bc_result.json')); print('NLL prueba %.3f; pesos M-D %s' % (r['test']['nll'], {k: round(v, 2) for k, v in r['pesos'].get('md', {}).items()}))" 2>/dev/null)"
   return $rc
 }
-for s in s25 s50; do
+for s in s10 s25 s50; do
   train_bc $s m1 --plan-obs || finish 1 "ERROR: BC $s m1"
   train_bc $s m2 --plan-obs --rating-cond || finish 1 "ERROR: BC $s m2"
   train_bc $s m3 --init "$OUT/bc_$s/m2/bc.pt" --only-class clima,trick_room --lr 1e-4 --patience 3 || finish 1 "ERROR: BC $s m3"
@@ -155,12 +156,12 @@ done
 
 # 6. Comparación y regla R-B.
 if [ ! -s "$OUT/bc_compare.json" ]; then
-  python -m showdown.human_bc.bc_compare --data "$DATA" --old "$MD1/bc" --new s25="$OUT/bc_s25" s50="$OUT/bc_s50" --out "$OUT" \
+  python -m showdown.human_bc.bc_compare --data "$DATA" --old "$MD1/bc" --new s10="$OUT/bc_s10" s25="$OUT/bc_s25" s50="$OUT/bc_s50" --out "$OUT" \
     > "$OUT/bc_compare.log" 2>&1
   rc=$?; [ $rc = 0 ] || finish 1 "ERROR: comparación (ver bc_compare.log)"
 fi
 grep '^\[bc_compare\]' "$OUT/bc_compare.log" >> "$LOG"
-unset CUDA_VISIBLE_DEVICES RL_OBS_SERIES_MEMORY RL_OBS_ABILITIES HUMAN_BC_CLASS_BALANCE
+unset CUDA_VISIBLE_DEVICES RL_OBS_SERIES_MEMORY RL_OBS_ABILITIES HUMAN_BC_CLASS_BALANCE HUMAN_BC_VAL
 
 # 8. Configuración para lo que sigue (antes del humo: el humo la usa).
 python - "$OUT" "$MD1" "$PS_POOL_V3_DIR" <<'PY' || finish 1 "ERROR: base_v3.env"

@@ -3104,10 +3104,14 @@ Se unen sin repetir id y se marca a los bots de las tres fuentes (`md_snapshot`)
 4. Separación por grupos de clones completos: los grupos que ya están en v2 heredan su lado; de los nuevos, 30 % de cada
    clase va a `eval_md` y 15 % del resto a `val`.
 
-**BC.** Misma receta que md1 (m1, m2, m3 y vista previa) con dos cambios:
+**BC.** Misma receta que md1 (m1, m2, m3 y vista previa) con tres cambios:
 - Balance por arquetipo dentro de cada regulación, con piso de 15 % del peso por clase (`HUMAN_BC_CLASS_BALANCE=por_reg`).
   El tope del 3 % por jugador se mantiene y manda si choca con el piso.
-- Dos cuotas de peso M-D, 0,25 (la de md1) y 0,5. Se elige la de menor NLL M-D en **validación**.
+- Tres cuotas de peso M-D: 0,10, 0,25 (la de md1) y 0,50. Se elige la de menor NLL M-D en **validación**.
+- **Parada temprana por cuota** (`HUMAN_BC_VAL=cuota`): la NLL de validación de cada regulación se pondera con su cuota.
+  Motivo, visto en el ensayo: el BC de md1 memorizó sus 1 832 decisiones M-D de entrenamiento (NLL 0,15) y en jugadores
+  nuevos da 3,03 en validación (44 filas) y 2,74 en prueba (89 filas, 3 jugadores), frente a 1,36 en M-C. La validación
+  conjunta era casi toda M-C y no lo mostró.
 
 **R-B (adopción), una sola mirada en prueba.** Se comparan el BC de md1 y el nuevo en las mismas decisiones de jugadores que
 ninguno vio. Intervalo remuestreando jugadores, de un lado al 95 %. El nuevo reemplaza al de md1 si cumple las dos:
@@ -3130,6 +3134,9 @@ vista previa; m1, m2 y el detalle por arquetipo son descriptivos.
   Dondozo ni Tatsugiri. En el ensayo, 122 de 158 equipos nuevos tenían algún nombre fuera. La red ve sus tipos,
   estadísticas y movimientos, pero no su identidad. Se mantiene el vocabulario en esta etapa porque el BC debe convivir con
   pvMD en el mismo proceso; ampliarlo obliga a reentrenar las vistas previas y se decide junto con la base PPO.
+
+- Las 89 filas M-D de prueba del conjunto de md1 ya se miraron en el ensayo; la prueba definitiva las incluye junto con
+  muchas más.
 
 **Ensayo en seco (10-12-2026, con lo bajado hasta las 23:48, 734 partidas; carpeta aparte, sin valor como resultado).** El
 conjunto se recortó a 70 series y el BC a 2 épocas. Con el piso inicial de 12 % quedaban 158 equipos nuevos y 104 en

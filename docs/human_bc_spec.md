@@ -603,6 +603,7 @@ Pre-registro completo en el protocolo §4.51. Piezas:
 | `human_bc/md_snapshot.py` | Foto congelada de robot + Showdown, sin repetidas, con bots unidos y hojas únicas sin datos de jugadores |
 | `inference_sim/pool_v3.py` | Pool v3 con cuota por arquetipo (10–35 %) y grupo `eval_md`; vive fuera del repositorio |
 | `train_bc` con `HUMAN_BC_CLASS_BALANCE=por_reg` | Balance por arquetipo dentro de cada regulación, piso de 15 % |
+| `HUMAN_BC_VAL=cuota` | Parada temprana con la validación M-D ponderada por su cuota (el BC de md1 memorizó sus datos M-D) |
 | `human_bc/bc_compare.py` | BC de md1 frente al nuevo en jugadores no vistos y regla R-B |
 | `scripts/server/md_base_v3_queue.sh` | La cola completa |
 
