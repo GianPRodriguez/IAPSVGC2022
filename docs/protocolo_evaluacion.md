@@ -3205,7 +3205,7 @@ antes de medir.
 **Etapa 2. Combate de F (PPO)**
 - Receta BCMD sin cambios: memoria de serie, tarea auxiliar, contadores de turnos, BC compañero y currículo de trick room.
 - Cambia: arranca de BCMD s*k*, pool v3, 50 % de rivales M-D y la vista previa de la etapa 1.
-- 6 semillas (0, 1, 2, 10, 11, 12), 1,05 M de pasos cada una.
+- 3 semillas (0, 1, 2), 1,05 M de pasos cada una (decisión del usuario, 11-12-2026). Se comparan con BCMD s0, s1 y s2.
 
 **Etapa 3. Combate de E (DDQN)**
 - Receta de DDQN v3: mezcla de heurísticas con nivel 4, **sin** BC compañero y **sin** memoria de serie. En M-C las dos
@@ -3234,9 +3234,9 @@ Para DDQN no hay medida en M-D; se aplica la misma proporción a sus 80 min.
 | Etapa | Entrenamiento | Evaluación | Total |
 |---|---|---|---|
 | 1. Vista previa, 3 semillas | ~8,5 h | ~5 h | ~14 h |
-| 2. F, 6 semillas | ~20 h | ~6 h | ~26 h |
+| 2. F, 3 semillas | ~10 h | ~3 h | ~13 h |
 | 3. E, 3 semillas | ~15 h | ~3 h | ~18 h |
-| **Total** | ~43 h | ~14 h | **~58 h (2,5 días)** |
+| **Total** | ~34 h | ~11 h | **~45 h (casi 2 días)** |
 
 **Orden frente a lo demás.** I, J y K (§4.50) parten del combate de F, así que van después de esta etapa. G y H (§4.49) no
 dependen de ella y pueden ir antes o después, pero no a la vez.
@@ -3246,10 +3246,11 @@ dependen de ella y pueden ir antes o después, pero no a la vez.
 | Decisión | Recomendación | Motivo |
 |---|---|---|
 | ¿Ampliar también la lista de nombres del combate? | Sí, en esta etapa | Hoy usa la de M-C (104 especies) y tampoco identifica a Heatran. Hacerlo después obliga a repetir los entrenamientos. Falta el código, parecido al de §4.52 |
-| ¿6 semillas para F? | Sí | Con 3 se ahorran ~10 h, pero la diferencia esperada es chica y costaría verla |
 | ¿Qué va primero? | Esta etapa, luego I, J y K | I, J y K heredan la mejora de F |
 
 **Límites declarados**
+- Con 3 semillas por agente, una mejora chica (1 a 2 puntos) puede quedar sin demostrar. Si el resultado sale dudoso, sumar
+  semillas exige un pre-registro nuevo: no se agregan sobre la marcha hasta que salga significativo.
 - F y E nuevos acumulan más pasos que sus versiones anteriores. La comparación dice qué versión es mejor, no cuánto aporta
   cada cambio (equipos, porcentaje M-D, vocabulario o pasos).
 - E y F siguen con un equipo propio fijo, que es de M-C y legal en M-D. No se mide cómo juegan con otro equipo.
