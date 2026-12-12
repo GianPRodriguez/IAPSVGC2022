@@ -93,7 +93,7 @@ def _calibration_set_truth(opp_team) -> None:
             pass
 
 
-SP_INFO_MODES = ('inference', 'oracle', 'oracle_spe', 'none', 'spe_min', 'spe_max', 'meta')
+SP_INFO_MODES = ('inference', 'oracle', 'oracle_spe', 'none', 'spe_min', 'spe_max', 'meta', 'standard')
 
 
 def apply_sp_info_mode(iap_battle, mode: str, opp_team_fn) -> None:
@@ -110,6 +110,9 @@ def apply_sp_info_mode(iap_battle, mode: str, opp_team_fn) -> None:
     - ``meta`` ("opción C"): como ``none`` pero los 6 stats de cada rival fijos al reparto
       más frecuente del prior meta (leave-one-out si está activo), que respeta el
       presupuesto de 66 SP, en vez de SP 32 en HP/Atk/Def/SpA/SpD + prior en Spe.
+    - ``standard`` (protocolo §4.49, enmienda A): como ``meta`` pero con la misma fuente con la que se armaron los
+      equipos de repeticiones (``meta_sp_prior.standard_sp``: compendio M-C completo y regla por naturaleza para las
+      especies que no están). Una sola fuente de SP: contra equipos de repeticiones, los SP asumidos son los del equipo.
 
     ``opp_team_fn`` devuelve el TeamMeta rival vigente (cambia entre series).
     """
@@ -135,6 +138,18 @@ def apply_sp_info_mode(iap_battle, mode: str, opp_team_fn) -> None:
             )
         _meta_lookup.wants_belief = True
         beliefs.oracle_lookup = _meta_lookup
+        for belief in list(beliefs.beliefs.values()):
+            _apply_oracle(belief, beliefs.oracle_lookup)
+    elif mode == 'standard':
+        from showdown.meta_sp_prior import standard_sp
+        from showdown.stat_inference import _apply_oracle
+
+        beliefs.inference_off = True
+
+        def _standard_lookup(belief):
+            return standard_sp(belief.species, belief.nature)
+        _standard_lookup.wants_belief = True
+        beliefs.oracle_lookup = _standard_lookup
         for belief in list(beliefs.beliefs.values()):
             _apply_oracle(belief, beliefs.oracle_lookup)
     elif mode in ('spe_min', 'spe_max'):

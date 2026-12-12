@@ -48,7 +48,7 @@ def test_inference_mode_is_production_noop():
 def test_unknown_mode_is_rejected():
     with pytest.raises(ValueError):
         apply_sp_info_mode(_iap(si.TeamStatBeliefs()), 'perfect', lambda: None)
-    assert set(SP_INFO_MODES) == {'inference', 'oracle', 'oracle_spe', 'none', 'spe_min', 'spe_max', 'meta'}
+    assert set(SP_INFO_MODES) == {'inference', 'oracle', 'oracle_spe', 'none', 'spe_min', 'spe_max', 'meta', 'standard'}  # standard: §4.49, enmienda A
 
 
 def test_none_mode_never_narrows_speed():

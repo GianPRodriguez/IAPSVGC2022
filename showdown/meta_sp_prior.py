@@ -52,6 +52,76 @@ def _sp_tuple(sp: dict) -> Tuple[int, int, int, int, int, int]:
     return tuple(int(sp.get(k, 0) or 0) for k in STAT_KEYS)  # type: ignore[return-value]
 
 
+# --------------------------------------------------------------------------- reparto estándar (una sola fuente)
+# Protocolo §4.49, enmienda A (12-12-2026). Los equipos de repeticiones (pool v3) se armaron con el reparto más común
+# del compendio M-C **completo** y, si la especie no está, con una regla por naturaleza (``human_bc.convert``).
+# ``standard_sp`` reproduce exactamente esa elección (2 046 / 2 046 Pokémon de repeticiones en el servidor) sin tocar
+# el prior global de este módulo, y la usa el modo de información de SP ``standard`` de G y H.
+
+DEFENSIVE_NATURES = {'bold': 'def', 'impish': 'def', 'lax': 'def', 'relaxed': 'def',
+                     'calm': 'spd', 'careful': 'spd', 'gentle': 'spd', 'sassy': 'spd'}
+SPECIAL_NATURES = {'modest', 'mild', 'quiet', 'rash', 'timid', 'calm', 'bold', 'gentle'}
+
+
+def heuristic_sp(nature: Optional[str]) -> Dict[str, int]:
+    """Regla por naturaleza para especies sin datos: defensiva → HP y su defensa a 32; si no, ataque principal y Spe a
+    32 con HP a 2."""
+    n = ''.join(ch for ch in str(nature or '').lower() if ch.isalnum())
+    if n in DEFENSIVE_NATURES:
+        return {'hp': 32, 'atk': 0, 'def': 0, 'spa': 0, 'spd': 0, 'spe': 0, DEFENSIVE_NATURES[n]: 32,
+                **({'spe': 2} if DEFENSIVE_NATURES[n] != 'spe' else {})}
+    main = 'spa' if n in SPECIAL_NATURES else 'atk'
+    return {'hp': 2, 'atk': 0, 'def': 0, 'spa': 0, 'spd': 0, 'spe': 32, main: 32}
+
+
+_STANDARD: Optional[_SpreadIndex] = None
+
+
+def _standard_index() -> _SpreadIndex:
+    global _STANDARD
+    if _STANDARD is None:
+        idx: _SpreadIndex = defaultdict(lambda: defaultdict(Counter))
+        try:
+            rows = json.loads(_JSON_PATH.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            rows = []
+        for team in rows if isinstance(rows, list) else []:
+            for mon in team.get('mons') or []:
+                s = _norm(mon.get('species'))
+                if s:
+                    idx[s][_norm(mon.get('nature')) or 'serious'][_sp_tuple(mon.get('sp') or {})] += 1
+        _STANDARD = idx
+    return _STANDARD
+
+
+def _standard_key(species: Optional[str], idx: _SpreadIndex) -> str:
+    """Clave del compendio: la especie; si no está, su base sin la Mega (``Charizard-Mega-Y`` o ``charizardmegay``)."""
+    s = _norm(species)
+    if s in idx:
+        return s
+    b = mega_base(species)
+    if b in idx:
+        return b
+    b = re.sub(r'mega[xyz]?$', '', s)
+    return b if b != s and b in idx else s
+
+
+def standard_sp(species: Optional[str], nature: Optional[str]) -> Dict[str, int]:
+    """Reparto estándar: el más común del compendio para (especie, naturaleza); si no hay, el de la especie con
+    cualquier naturaleza; si tampoco, ``heuristic_sp``. Desempate por el tuple mayor, como ``convert.default_sp``."""
+    idx = _standard_index()
+    by_nat = idx.get(_standard_key(species, idx)) or {}
+    cnt = by_nat.get(_norm(nature))
+    if not cnt and by_nat:
+        cnt = Counter()
+        for c in by_nat.values():
+            cnt.update(c)
+    if cnt:
+        tup = max(cnt.items(), key=lambda kv: (kv[1], kv[0]))[0]
+        return {k: int(v) for k, v in zip(STAT_KEYS, tup)}
+    return heuristic_sp(nature)
+
+
 def _reset_indexes() -> None:
     global _spread_index, _marginal_index, _species_marginal, _global_marginal
     global _sample_count, _loaded_path

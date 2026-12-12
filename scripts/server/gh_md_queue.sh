@@ -2,7 +2,8 @@
 # G Y H EN REG M-D: H-P1 (plan propio, extensión P) Y H-P2 (serie con Trick Room) EN UNA SOLA CORRIDA (protocolo §4.49,
 # fijado el 12-12-2026; reemplaza a §4.22, que nunca se midió). Fase 2 de la cadena del corte del 20-12 (§4.54).
 #   0. Espera a que el corte E/F termine bien (EF_DONE ok en corte_ef): un método a la vez. Toma el entorno de la base
-#      M-D v3 (base_v3.env: pool v3, dex y formato M-D) y prende el prior de SP del pool (META_SP_PRIOR_POOL=1) en todos.
+#      M-D v3 (base_v3.env: pool v3, dex y formato M-D). Enmienda A: una sola fuente de SP para los dos jugadores
+#      (--sp-info-a/-b standard = la misma con la que se armaron los equipos de repeticiones); prior del pool apagado.
 #   1. Tests y humo bajo carga (G 8 + P contra el nivel 3, 56 equipos de eval_md; registro por serie completo).
 #   2. Bloque C21 = 11401–11451, los dos jugadores con equipos de eval_md (todos por semilla, con ida y vuelta).
 #      Orden: primero lo que decide (GS3, GSP3, HAS3, HASP3), luego no inferioridad (GS0, GSP0, HAS0, HASP0), al final G3.
@@ -35,7 +36,7 @@ log "G y H en M-D (§4.49) en $(git rev-parse --short HEAD) ($REPO), congelado $
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 if ! git merge-base --is-ancestor "$FROZEN" HEAD || ! git diff --quiet "$FROZEN" HEAD -- showdown/rl/mcts_puct \
     showdown/rl/mcts_puct_nash showdown/battle_bots/greedy_joint showdown/battle_bots/greedy_solo showdown/meta_sp_prior.py \
-    showdown/regulation.py showdown/inference_sim/validated_greedy_player.py showdown/inference_sim/run_robust_e2e.py \
+    showdown/regulation.py showdown/inference_sim/validated_greedy_player.py showdown/stat_inference.py showdown/inference_sim/run_robust_e2e.py \
     showdown/inference_sim/confirm_stats.py scripts/server/gh_plan_stats.py scripts/server/gh_md_stats.py; then
   finish 1 "ERROR: el código congelado cambió desde $FROZEN o no está; no se mide (pre-registro §4.49)"
 fi
@@ -47,7 +48,7 @@ log "EF_DONE ok encontrada: arranca"
 grep -q "MDBASE_DONE ok" "$MDBASE/queue.log" 2>/dev/null && [ -s "$MDBASE/base_v3.env" ] || finish 1 "ERROR: falta la base M-D v3"
 # shellcheck disable=SC1091
 source "$MDBASE/base_v3.env"
-export META_SP_PRIOR_POOL=1 DAMAGE_CALC_PORT=8799
+export DAMAGE_CALC_PORT=8799  # enmienda A: sin META_SP_PRIOR_POOL
 N_MD=$(python -c "
 from showdown.inference_sim.team_factory import active_teams
 print(len(active_teams('eval_md')))" 2>> "$LOG") || finish 1 "ERROR: no se puede leer eval_md"
@@ -58,7 +59,7 @@ log "eval_md: $N_MD equipos legales en M-D; $NT por semilla ($((NT / 2)) pares, 
 clean_ps
 if [ ! -f "$OUT/TESTS_OK" ]; then
   OMP_NUM_THREADS=4 python -m pytest -q -p no:cacheprovider tests/test_mcts_own_plan.py tests/test_gh_plan_stats.py \
-    tests/test_gh_md_stats.py tests/test_meta_sp_prior_pool.py tests/test_pilot_archetype.py tests/test_mcts_gh_ext.py \
+    tests/test_gh_md_stats.py tests/test_meta_sp_prior_pool.py tests/test_standard_sp.py tests/test_sp_info_modes.py tests/test_pilot_archetype.py tests/test_mcts_gh_ext.py \
     tests/test_joint_archetype_v3.py tests/test_mcts_puct_s3c.py tests/test_mcts_search_preview.py \
     tests/test_mcts_puct_nash_v22.py tests/test_rl_mcts_puct.py tests/test_rl_mcts_puct_nash.py > "$OUT/tests.txt" 2>&1
   rc=$?; log "tests rc=$rc ($(tail -1 "$OUT/tests.txt"))"
@@ -96,7 +97,7 @@ run() {  # brazo semilla [args...]
   # shellcheck disable=SC2086
   env $venv MCTS_STATS_FILE="$OUT/anomalies_${arm}.tsv" python -m showdown.inference_sim.run_robust_e2e \
     --teams "$NT" --team-split eval_md --procs "$PROCS" --seed "$seed" --restart-ps --player-a $pa \
-    --player-b greedy_joint "$@" > "$OUT/raw/${arm}_s${seed}.txt" 2>&1
+    --player-b greedy_joint --sp-info-a standard --sp-info-b standard "$@" > "$OUT/raw/${arm}_s${seed}.txt" 2>&1
   local rc=$?
   rm -f "$DAMAGE_CALC_CACHE" "$DAMAGE_CALC_CACHE"-wal "$DAMAGE_CALC_CACHE"-shm
   if [ ! -s logs/robust_e2e_report.txt ]; then
@@ -116,9 +117,11 @@ if [ ! -f "$OUT/HUMO_OK" ]; then
   NREC=$(wc -l < "$OUT/series/SMOKE_s9004.jsonl" 2>/dev/null || echo 0)
   FMT=$(grep -oE '^format: *[a-z0-9]+' "$OUT/reports/SMOKE_s9004.txt" | awk '{print $2}')
   SPL=$(grep -oE '^team_split: *[a-z_]+' "$OUT/reports/SMOKE_s9004.txt" | awk '{print $2}')
-  log "humo: series_errors=${SERR:-?} registros=$NREC (se esperan 56) formato=$FMT grupo=$SPL $(cat "$OUT/reports/SMOKE_s9004.sec" 2>/dev/null)s"
+  SPI=$(grep -oE '^sp_info: A=[a-z_()]+ B=[a-z_()]+' "$OUT/reports/SMOKE_s9004.txt")
+  log "humo: series_errors=${SERR:-?} registros=$NREC (se esperan 56) formato=$FMT grupo=$SPL $SPI $(cat "$OUT/reports/SMOKE_s9004.sec" 2>/dev/null)s"
   [ "${SERR:-1}" = 0 ] && [ "$NREC" = 56 ] && [ "$FMT" = gen9championsvgc2026regmdbo3 ] && [ "$SPL" = eval_md ] \
-    || finish 1 "ERROR: humo con errores, registro incompleto o fuera de M-D / eval_md"
+    && [ "$SPI" = "sp_info: A=standard B=standard" ] \
+    || finish 1 "ERROR: humo con errores, registro incompleto, fuera de M-D / eval_md o sin la fuente única de SP"
   touch "$OUT/HUMO_OK"
 fi
 

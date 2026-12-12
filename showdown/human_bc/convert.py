@@ -43,9 +43,7 @@ STAT_KEYS = ('hp', 'atk', 'def', 'spa', 'spd', 'spe')
 CHOICE_ITEMS = {'choiceband', 'choicespecs', 'choicescarf'}
 NO_REPEAT = {'gigatonhammer', 'bloodmoon'}
 TARGETED = {'normal', 'any', 'adjacentFoe', 'adjacentAlly', 'adjacentAllyOrSelf'}
-DEFENSIVE_NATURES = {'bold': 'def', 'impish': 'def', 'lax': 'def', 'relaxed': 'def',
-                     'calm': 'spd', 'careful': 'spd', 'gentle': 'spd', 'sassy': 'spd'}
-SPECIAL_NATURES = {'modest', 'mild', 'quiet', 'rash', 'timid', 'calm', 'bold', 'gentle'}
+from showdown.meta_sp_prior import DEFENSIVE_NATURES, SPECIAL_NATURES  # noqa: E402,F401 - una sola copia (§4.49)
 
 
 # --------------------------------------------------------------------------- stat points
@@ -69,12 +67,8 @@ def default_sp(species: str, nature: str, moves: Sequence[str] = ()) -> Dict[str
             return {k: int(v) for k, v in zip(STAT_KEYS, tup)}
     except Exception:  # noqa: BLE001 - sin compendio: heurística
         pass
-    n = toid(nature)
-    if n in DEFENSIVE_NATURES:
-        return {'hp': 32, 'atk': 0, 'def': 0, 'spa': 0, 'spd': 0, 'spe': 0, DEFENSIVE_NATURES[n]: 32,
-                **({'spe': 2} if DEFENSIVE_NATURES[n] != 'spe' else {})}
-    main = 'spa' if n in SPECIAL_NATURES else 'atk'
-    return {'hp': 2, 'atk': 0, 'def': 0, 'spa': 0, 'spd': 0, 'spe': 32, main: 32}
+    from showdown.meta_sp_prior import heuristic_sp  # una sola copia de la regla (§4.49, enmienda A)
+    return heuristic_sp(nature)
 
 
 def set_stats(species: str, nature: str, moves: Sequence[str] = ()) -> Optional[Dict[str, int]]:

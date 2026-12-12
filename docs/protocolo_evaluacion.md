@@ -2920,7 +2920,7 @@ se midió. Pedido del 10-12: G y H juegan con equipos M-D. Fijado el 12-12, desp
 |---|---|
 | Motor y datos | Carpeta M-D del servidor; `base_v3.env` de mdbase: pool v3, `CHAMPIONS_DEX=md`, formato `gen9championsvgc2026regmdbo3` (BO3) |
 | Equipos | **Los dos jugadores con equipos de `eval_md`** (~92, M-D, que ningún agente vio). Por semilla se usan todos (el número par más grande), en pares con ida y vuelta: el agente pilota cada equipo una vez por semilla |
-| Prior de SP | `META_SP_PRIOR_POOL=1` para todos los jugadores: el prior sale del pool v3 (solo `train`, sin `eval_md`). Los conjuntos guardados con nombre de Mega se indexan también bajo la especie base (cambio de este pre-registro; sin la bandera nada cambia) |
+| SP del rival | **Enmienda A:** una sola fuente para los dos jugadores (`--sp-info-a/-b standard`), la misma con la que se armaron los equipos de repeticiones. `META_SP_PRIOR_POOL` queda apagado. Ver abajo |
 | Rivales | `greedy_joint` nivel 3 (juega su plan; sufijo 3) y joint normal (sufijo 0), como §4.22 |
 | Búsqueda | 200 simulaciones (por defecto), sin cambios en G ni en H |
 
@@ -2991,16 +2991,36 @@ en los cambios forzados mete al que pone el plan (o al mejor que lo aprovecha) s
 | P2_G | Interacción de +3 a +6 pts | ~30 % (menos potencia y la exploración tenía sesgo de selección) |
 
 **Límites declarados**
-- **Inferencia de SP con Regidrago.** En el humo de la portátil, la creencia de la inferencia colapsó a un valor que
-  excluye los SP verdaderos de Regidrago (196 controles fallidos, todos de esa especie). Es un problema anterior de la
-  inferencia en M-D, igual para los dos brazos de cada prueba; puede bajar el nivel absoluto contra equipos con
-  Regidrago. La estadística informa los fallos por especie y se diagnostica aparte.
+- **SP conocidos de más** (por la enmienda A): contra equipos de repeticiones, G, H y el rival asumen exactamente los SP
+  del equipo, porque esos SP también son supuestos. Es una ventaja de información que un jugador real no da; vale
+  igual para los brazos que se comparan. Contra humanos y SP reales se mejora después del corte (plan de G/H).
 - Con Charizard-Mega-Y el sol llega al megaevolucionar, no al entrar. P lo trata como si lo pusiera al entrar.
 - La regla del cambio forzado es rígida y el bono de la vista previa (+0,05) se fijó a priori, sin ajuste (como §4.22).
 - Los equipos de `eval_md` salen de repeticiones con stat points estándar; el prior no los ve (solo `train`).
 - Solo rivales heurísticos: no se suma el BC M-D. Contra humanos y BC se mide en el torneo del corte.
 - La extensión de P a Trick Room (candidata del borrador) **no** entra: Trick Room se pone con un movimiento, no al
   entrar, y la regla de P no aplica sin otro diseño. Tailwind queda fuera por md2 (§5.47).
+
+**Enmienda A (12-12-2026, decisión del usuario, antes de medir): una sola fuente de SP.**
+- **Problema.** G, H y `greedy_joint` usan el modo `meta`, que fija los SP de cada rival al reparto más frecuente del
+  prior. Los equipos de repeticiones no traen SP: la conversión los puso con el compendio M-C completo y, para las
+  especies que no están, con una regla por naturaleza. Las dos fuentes no coinciden. En `eval_md`, 157 de 552 Pokémon
+  (en 80 de 92 equipos) tenían SP asumidos distintos de los del equipo:
+  - 110 son especies nuevas que no están en ningún prior (Heatran 34, Regieleki 20, Regidrago 14, Dondozo 5…).
+  - El resto son diferencias entre el prior del pool y el compendio (Farigiraf, Charizard, Garchomp…).
+  - En el humo, esto aparecía como 196 «fallos de inferencia» de Regidrago. No era un error de la inferencia: era el
+    supuesto del modo `meta`.
+- **Cambio.** Hay un modo nuevo de información de SP, `standard` (`meta_sp_prior.standard_sp`). Reproduce la elección
+  de la conversión: el reparto más común del compendio completo para (especie, naturaleza), y si no hay, la regla por
+  naturaleza. Las Mega se buscan por su especie base.
+  - En el servidor coincide con los SP de **2 046 / 2 046** Pokémon de repeticiones (pool v3, 432 de ellos por la regla).
+  - Los dos jugadores lo usan. `META_SP_PRIOR_POOL` se apaga: no cubría las especies nuevas. El arreglo de las Mega en
+    el prior del pool queda en el código, apagado.
+  - `convert.default_sp` usa la misma regla (una sola copia) y su resultado no cambia (prueba nueva).
+- **Comprobado.** El humo de la portátil con los mismos 4 equipos (dos con Regidrago) da rc = 0, 0 fallos de
+  inferencia, `sp_info: A=standard B=standard`. La cola exige ese modo en el humo del servidor.
+- **Qué no cambia.** Las preguntas, los brazos, las pruebas, las semillas (C21), la decisión y el costo.
+- **Código congelado:** el commit de esta enmienda reemplaza al anterior (72a2984). La lista suma `stat_inference.py`.
 
 ### 4.50 I, J y K en Reg M-D con los últimos descubrimientos (BORRADOR del 10-12-2026, no fijado)
 
@@ -6357,3 +6377,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-12 | Corte §4.54: la cola falló a las 05:40 en dos pruebas de `test_own_team_pool.py`, que no se aislaban de `PS_TEAM_EXCLUDE_DIR` (la cola lo exporta con el pool5). Se arreglaron las pruebas (deb65d6), sin cambios en el código medido, y la cola se relanzó a las 12:59 desde `_v7`. Se perdieron ~7 h 20 min |
 | 2026-12-12 | Corte §4.54, segundo fallo (13:12): la comprobación de los humos leía la clave `cfg` del checkpoint, pero PPO y DDQN guardan `config`; los humos estaban bien (`combat_vocab=md2`, contadores de turnos activos). Se corrigió solo la comprobación (2666685), probada con los humos reales, y la cola se relanzó a las 13:22 desde `_v8`. Se perdieron ~25 min más |
 | 2026-12-12 | **§4.49 fijado:** G y H en Reg M-D (H-P1 y H-P2 en una corrida), los dos jugadores con `eval_md`, prior de SP del pool v3 con Mega bajo la especie base, C21 = 11401–11451 (51 semillas, ~92 series cada una), P1 sobre clima **y terreno**, P2 con menos potencia (declarado). Corrige G3 (la cola de §4.22 no apagaba la serie). Cola `gh_md_queue.sh` (espera EF_DONE ok), no encolada |
+| 2026-12-12 | **Enmienda A a §4.49** (usuario, antes de medir): una sola fuente de SP para los dos jugadores (modo `standard` = la conversión de repeticiones; 2 046 / 2 046 Pokémon coinciden). Resuelve los «fallos de inferencia» de Regidrago (157 / 552 Pokémon de `eval_md` con SP asumidos distintos). `META_SP_PRIOR_POOL` apagado. Ventaja de información declarada |
