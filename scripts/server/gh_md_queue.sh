@@ -14,7 +14,10 @@
 #   cd ~/iapsvgc_scratch/md/IAPSVGC2022_vN && FROZEN=<sha> setsid nohup bash scripts/server/gh_md_queue.sh </dev/null >/dev/null 2>&1 &
 set -u
 OUT=${OUT:-$HOME/iapsvgc_runs/gh_md}
+# Los relanzamientos (resume_queues.sh tras un reinicio, vigía de caché) no pasan FROZEN: se guarda en $OUT/FROZEN.
+if [ -z "${FROZEN:-}" ] && [ -s "$OUT/FROZEN" ]; then FROZEN=$(cat "$OUT/FROZEN"); fi
 FROZEN=${FROZEN:?commit congelado del pre-registro §4.49 (FROZEN=<sha>)}
+mkdir -p "$OUT" && echo "$FROZEN" > "$OUT/FROZEN"
 PROCS=${PROCS:-28}
 EF=${EF:-$HOME/iapsvgc_runs/corte_ef}
 MDBASE=${MDBASE:-$HOME/iapsvgc_runs/mdbase}
