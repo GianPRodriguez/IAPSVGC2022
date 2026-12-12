@@ -253,9 +253,10 @@ class Validation:
         rng = np.random.default_rng(seed)
         our_team, team_species = None, set()
         if agent_team:
-            from showdown.inference_sim.team_factory import load_team_file
-            our_team = load_team_file(agent_team)
-            team_species = {_species_id(m.species) for m in our_team.mons}
+            from showdown.inference_sim.team_factory import load_agent_team
+            our_team = load_agent_team(agent_team)
+            team_species = {_species_id(m.species) for t in (our_team if isinstance(our_team, list) else [our_team])
+                            for m in t.mons}
         for foe in foes:
             backend = PokeEnvBattleBackend(opponent=foe, start_ps=True, port=port,
                                            account_prefix=f'Val{foe[:4].title()}',

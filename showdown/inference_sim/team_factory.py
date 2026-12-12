@@ -379,6 +379,22 @@ def load_team_file(path) -> 'TeamMeta':
     return team_from_export(p.read_text(encoding='utf-8'), name=p.stem, source_url=f'file:{p.name}')
 
 
+def load_agent_team(path):
+    """Equipo del agente: un archivo export (un ``TeamMeta``) o un pool de equipos propios (lista de ``TeamMeta``).
+
+    Pool = carpeta con un ``*.txt`` export por equipo (nombre = nombre del archivo, orden alfabético). El entorno sortea
+    un equipo del pool por partida (por serie en modo BO3); ver ``pokeenv_backend.pick_own_team``. Corte 20-12
+    (protocolo §4.54): E, F, I, J y K entrenan con el pool común de 5 arquetipos de la Conclusión 2.0.
+    """
+    p = Path(path)
+    if p.is_dir():
+        files = sorted(f for f in p.glob('*.txt') if f.is_file())
+        if not files:
+            raise ValueError(f'{p}: pool de equipos propios vacío')
+        return [load_team_file(f) for f in files]
+    return load_team_file(p)
+
+
 def load_scraped_teams(path: Optional[Path] = None) -> List[TeamMeta]:
     p = path or _JSON_PATH
     if not p.is_file():
@@ -404,7 +420,26 @@ def active_teams(split: Optional[str] = None) -> List[TeamMeta]:
     ``team_split.json`` (los entornos RL usan ``train``; la Conclusión, ``eval``).
     """
     from showdown.inference_sim.team_split import filter_teams
-    return filter_teams(_active_teams_all(), split)
+    teams = filter_teams(_active_teams_all(), split)
+    ex = os.environ.get('PS_TEAM_EXCLUDE_DIR', '').strip()
+    if ex:
+        # §4.54: los equipos propios del pool común no aparecen como rivales (sin espejo exacto en ningún grupo).
+        bad = _excluded_sigs(ex)
+        teams = [t for t in teams if _sheet_sig(t) not in bad]
+    return teams
+
+
+def _sheet_sig(team) -> str:
+    """Hoja sin stat points ni naturaleza: (especie, objeto, habilidad, movimientos) por Pokémon, sin orden."""
+    n = lambda x: "".join(ch for ch in str(x).lower() if ch.isalnum())  # noqa: E731
+    return json.dumps(sorted([n(m.species), n(m.item or ''), n(m.ability or ''), sorted(n(x) for x in m.moves)]
+                             for m in team.mons))
+
+
+@lru_cache(maxsize=4)
+def _excluded_sigs(path: str) -> frozenset:
+    t = load_agent_team(path)
+    return frozenset(_sheet_sig(x) for x in (t if isinstance(t, list) else [t]))
 
 
 def team_regulation(team) -> str:

@@ -97,11 +97,11 @@ def _make_env(*, mock: bool, seed: int, start_ps: bool, num_envs: int, envs_per_
         if mock:
             backend = MockBattleBackend(max_turns=40)
         else:
-            from showdown.inference_sim.team_factory import load_team_file
+            from showdown.inference_sim.team_factory import load_agent_team
             from showdown.rl.pokeenv_backend import PokeEnvBattleBackend
             backend = PokeEnvBattleBackend(
                 opponent='random', start_ps=start_ps, account_prefix='QdPpo2',
-                combat_family='qd_ppo', our_team=load_team_file(agent_team) if agent_team else None,
+                combat_family='qd_ppo', our_team=load_agent_team(agent_team) if agent_team else None,
             )
         return VGCEnv(reward_candidate=RewardCandidate.DENSE, backend=backend, max_episode_turns=40)
 

@@ -67,7 +67,7 @@ def test_rules_and_archetype_tables(tmp_path):
     assert res['mecanismo']['ppo'] and res['formaciones']['ppo']['n2amd|clima|Fmd']['trae']['raichu'] == 100.0
     c = res['aprendizaje']['ppo_Fmd_s0']['por_clase_fuertes']['clima']
     assert [n for n, _ in c] == [20] * 5 and c[0][1] == 0.0 and c[-1][1] == 100.0
-    assert 'se adopta' in txt and 'no se adopta' in txt and 'Informe parcial' not in txt
+    assert 'cumple las reglas' in txt and 'no cumple las reglas' in txt and 'Informe parcial' not in txt
 
 
 def test_partial_report_uses_strict_holm(tmp_path, monkeypatch):
@@ -103,3 +103,17 @@ def test_md_teams_parse_and_have_spreads():
         for m in t.mons:
             sp = [int(v) for v in (m.sp.values() if isinstance(m.sp, dict) else vars(m.sp).values())]
             assert sum(sp) == 66 and max(sp) <= 32
+
+
+def test_by_own_class_matrix(monkeypatch):
+    """§4.54: matriz clase propia × clase rival con el brazo nuevo."""
+    from showdown.human_bc import ef_report as R
+    fake = {('n2amd', 'clima'): [({}, {'res': 'win', 'clase_propia': 'tailwind'}, 0, 'clima'),
+                                 ({}, {'res': 'loss', 'clase_propia': 'tailwind'}, 0, 'clima')],
+            ('descmd', 'terreno'): [({}, {'res': 'win', 'clase_propia': 'clima'}, 1, 'terreno'),
+                                    ({}, {'res': 'win'}, 1, 'terreno')]}
+    monkeypatch.setattr(R, 'rec_pairs', lambda diag, prefix, fam, classes=(), **k: sum(
+        (fake.get((prefix, c), []) for c in classes), []))
+    m = R.by_own_class(None, 'ppo')
+    assert m['tailwind|clima'] == {'n': 2, 'victoria': 50.0} and m['tailwind|*']['n'] == 2
+    assert m['clima|terreno']['n'] == 1 and 'None|terreno' not in m

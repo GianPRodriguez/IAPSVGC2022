@@ -62,13 +62,21 @@ def _fix_pool_name(name: str) -> str:
 
 
 def _fixed_own_team():
-    """``PS_PREVIEW_OWN_TEAM=<archivo export>``: equipo propio fijo del preview (None = sorteo)."""
+    """``PS_PREVIEW_OWN_TEAM=<archivo export | carpeta pool>``: equipo propio del preview (None = sorteo del grupo).
+
+    Con una carpeta (pool de equipos propios, §4.54) devuelve la lista; ``_sample_metavgc_context`` sortea uno."""
     import os
     path = os.environ.get('PS_PREVIEW_OWN_TEAM', '').strip()
     if not path:
         return None
-    from showdown.inference_sim.team_factory import load_team_file
-    return load_team_file(path)
+    global _OWN_CACHE
+    if _OWN_CACHE is None or _OWN_CACHE[0] != path:
+        from showdown.inference_sim.team_factory import load_agent_team
+        _OWN_CACHE = (path, load_agent_team(path))
+    return _OWN_CACHE[1]
+
+
+_OWN_CACHE = None
 
 
 
@@ -174,6 +182,13 @@ class TeamPreviewEnv:
                     j = int(cand[int(self._tr_rng.integers(0, len(cand)))])
         ours, foes = teams[i], teams[j]
         own = _fixed_own_team()
+        if isinstance(own, list):
+            # Pool de equipos propios (§4.54): uno por episodio, con generador propio (no toca el sorteo del rival).
+            if getattr(self, '_own_rng', None) is None:
+                self._own_rng = np.random.default_rng(int(self._rng.integers(0, 2**31 - 1)) + 15485863)
+            own = own[int(self._own_rng.integers(0, len(own)))]
+            if foes is own or foes.name == own.name:  # nunca espejo exacto
+                foes = teams[i]
         if own is not None:
             # Equipo propio fijo (el de DDQN/PPO): el preview solo aprende qué 4 traer de ese
             # equipo según el rival; el rival se sigue sorteando del grupo `train`.
@@ -186,6 +201,7 @@ class TeamPreviewEnv:
             'our_team': ours.name,
             'foe_team': foes.name,
             'foe_meta': foes,
+            'our_meta': ours,
             'our_mons': list(ours.mons)[:6],
             'foe_mons': list(foes.mons)[:6],
         }

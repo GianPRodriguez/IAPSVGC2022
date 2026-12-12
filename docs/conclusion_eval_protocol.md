@@ -81,13 +81,15 @@ Ese entrenamiento va en sus propias secciones del protocolo (§4.53 y §4.50) y 
 | Parámetro | Valor | Propósito |
 |---|---|---|
 | Arquetipos | sin plan, clima, trick room, tailwind, terreno (clase de `foe_pool._plan_class`) | Las 5 clases que usa toda la tesis |
-| Origen | Equipos **M-D** del grupo `train` del pool v3 (24–31 por clase en la prueba de la laptop) | Equipos legales y jugados por humanos. No salen de `eval` ni `eval_md`, que siguen siendo rivales no vistos en las demás evaluaciones |
-| Regla de elección | En cada clase, el equipo **más representativo**: mayor suma de la frecuencia de sus 6 especies dentro de esa clase; desempate por la clave del equipo | Regla fija y reproducible; evita elegir a mano |
-| Excepción | Los equipos A (E) y B (F) que dio el usuario pueden ocupar un lugar si el usuario lo decide, **antes** de entrenar | Ver decisiones abiertas (§14) |
+| Origen | **Fijado en protocolo §4.54 (12-12):** hojas M-D del robot y de Showdown (1227 partidas, 393 hojas, sin bots); el usuario aprobó los 5. Fuera del repositorio (`~/iapsvgc_data/pool5`) y excluidos como rivales en todos los grupos | Equipos legales y jugados por humanos |
+| Regla de elección | En cada clase, la hoja **más representativa** (mayor suma de la frecuencia de sus 6 especies dentro de la clase) entre las que tienen ≥ 2 jugadores o ≥ 10 partidas, compartiendo como mucho 3 especies con otro equipo del pool (§4.54; cambia la regla del primer borrador) | Representativa, con algo de uso real y con diversidad entre los 5 |
+| Tailwind | El Equipo B del usuario: coincide especie por especie con la hoja más usada de M-D (8 jugadores) | Decisión del usuario (12-12) |
 | Validación | Legales en el motor M-D, sin repetir especie entre equipos si es posible, y una clase bien detectada (ver la corrección siguiente) | Que el arquetipo nombrado sea el que juega |
 | Archivo | `logs/conclusion_eval/pool.json`: los 5 equipos, su clase, su regla y el commit | Congelado antes de entrenar |
 
-**Corrección previa del detector de arquetipos.** Hoy clasifica con la habilidad base: Charizard Mega Y figura con
+**Corrección previa del detector de arquetipos: NO hace falta (comprobado el 12-12).** `archetypes.mon_info` ya resuelve la
+Mega por su piedra (Charizard Y → Drought); la hoja abierta muestra Blaze, pero el detector no la usa. El Equipo B queda en
+tailwind porque no tiene quién aproveche el sol. Texto original: Hoy clasifica con la habilidad base: Charizard Mega Y figura con
 Blaze y no con Drought, así que un equipo de sol con Charizard Y no se ve como clima (es el caso del equipo B). Antes de
 elegir el pool, el detector debe usar la habilidad de la Mega cuando el objeto es su Megapiedra. Va con pruebas y con
 anotación en el changelog del spec que corresponda.
@@ -194,11 +196,11 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 | Pieza | Cambio |
 |---|---|
-| `archetypes` | Habilidad de la Mega en la detección de clase (§5) |
+| `archetypes` | ~~Habilidad de la Mega en la detección de clase~~: no hace falta (§5) |
 | `conclusion_eval/snapshot.py` | Pool de 5 por regla en vez del snapshot de 78; `pool.json` |
 | `run_conclusion_e2e.py` | Series BO3 con memoria, formato M-D, 25 combinaciones por cruce, asientos alternados, reanudación |
 | `conclusion_eval/stats.py` / `report.py` | Bradley-Terry con *cluster bootstrap*, matrices por arquetipo y etapa 2 con Holm |
-| Entrenamiento de E, F, I, J, K | `--agent-team` con varios equipos propios y vista previa con varios equipos propios (§6) |
+| Entrenamiento de E, F, I, J, K | **Hecho (§4.54, rl_env_spec v1.51):** `--agent-team` y la vista previa aceptan una carpeta (pool de equipos propios) |
 | Pruebas | Las de la 1.3 (`tests/test_conclusion_eval.py`) más las nuevas |
 
 ---
@@ -227,7 +229,7 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 | Versión | Notas |
 |---------|--------|
-| **2.0 (borrador)** | **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
+| **2.0 (borrador)** | **12-12-2026:** pool de 5 fijado en protocolo §4.54 (regla modificada, aprobado por el usuario); el detector no necesitaba corrección; entrenamiento con varios equipos propios implementado; los veredictos del FODA (`foda_agentes.md`) salen también de esta evaluación. **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
 
 | Versión | Notas |
 |---------|--------|

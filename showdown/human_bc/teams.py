@@ -64,7 +64,13 @@ def human_teams(path: Optional[str] = None, clase: Optional[str] = None) -> List
     p = Path(os.path.expanduser(path)) if path else teams_path()
     if not p.is_file():
         return []
-    return [t for c, t in _load(str(p)) if clase is None or c == clase]
+    out = [t for c, t in _load(str(p)) if clase is None or c == clase]
+    ex = os.environ.get('PS_TEAM_EXCLUDE_DIR', '').strip()
+    if ex:  # §4.54: los equipos propios del pool común tampoco salen como equipo humano del rival
+        from showdown.inference_sim.team_factory import _excluded_sigs, _sheet_sig
+        bad = _excluded_sigs(ex)
+        out = [t for t in out if _sheet_sig(t) not in bad]
+    return out
 
 
 def class_counts(path: Optional[str] = None) -> Dict[str, int]:

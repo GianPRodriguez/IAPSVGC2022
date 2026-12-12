@@ -65,8 +65,8 @@ def make_env(spec: EnvSpec):
         from showdown.rl.pokeenv_backend import PokeEnvBattleBackend
         our_team = None
         if spec.agent_team:
-            from showdown.inference_sim.team_factory import load_team_file
-            our_team = load_team_file(spec.agent_team)
+            from showdown.inference_sim.team_factory import load_agent_team
+            our_team = load_agent_team(spec.agent_team)
         backend = PokeEnvBattleBackend(
             opponent=spec.opponent,
             start_ps=bool(spec.start_ps),

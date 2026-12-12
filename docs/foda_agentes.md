@@ -1,0 +1,166 @@
+# FODA de los agentes A–K: hipótesis, validación en el corte del 20-12 y plan de mejoramiento
+
+**Versión 0.1 (12-12-2026), pre-registrada antes de medir.** Acompaña al protocolo §4.54 (corte del 20-12) y a
+`conclusion_eval_protocol.md` v2.0.
+
+## 1. Para qué sirve
+
+El corte del 20-12 es **temporal**: después se sigue mejorando cada agente. Por eso el corte no solo ordena a los
+agentes. También tiene que decir, con datos, **qué es cierto del FODA de cada uno** y **qué conviene mejorar después**.
+
+- Cada punto del FODA se escribe como una **hipótesis que se puede medir**, con su indicador y su criterio.
+- Cada fase del corte llena los indicadores que le tocan y, al documentarla (§5.x del protocolo), deja el veredicto de
+  esos puntos en la tabla de §4.
+- Al cerrar el corte, §5 junta los veredictos en un **plan de mejoramiento por agente**.
+
+## 2. Veredictos
+
+| Veredicto | Cuándo |
+|---|---|
+| **Validada** | El indicador va en la dirección de la hipótesis y su IC 95 % (bootstrap por grupos, el de cada informe) excluye 0, o la prueba confirmatoria asociada pasa |
+| **Refutada** | El indicador va en la dirección contraria con IC 95 % que excluye 0 |
+| **Sin evidencia** | IC que incluye 0, o muestra menor que la mínima del indicador |
+| **No medida** | La fase que la mide no corrió (se dice por qué) |
+
+- Las hipótesis de este documento son **descriptivas**: no llevan corrección múltiple y no deciden nada por sí solas.
+  Solo las que remiten a una prueba confirmatoria (Holm en su protocolo) cuentan como confirmación.
+- Muestra mínima por celda: 60 partidas. Por debajo, «sin evidencia».
+- No se agregan ni se quitan hipótesis después de ver datos. Lo que aparezca nuevo va a §6 como observación post hoc.
+
+## 3. Dónde se mide (fases del corte)
+
+| Fase | Qué da para el FODA |
+|---|---|
+| **P1. F y E con el pool de 5** (§4.54, `corte_ef_queue.sh`) | Por arquetipo rival y propio, hábitos, mecanismo del plan rival, curvas de aprendizaje por clase propia, comparación con el agente anterior |
+| **P2. I/J/K etapa 1** (desde el F del corte) | I/J/K frente a su control (mismo F + mismos pasos), por rival y por arquetipo |
+| **P3. G/H §4.49** | H-P1 (plan propio en vista previa y cambios) y H-P2 (memoria de serie con TR), en M-D |
+| **P4. Conclusión 2.0** | Bradley-Terry de los 11, matrices por arquetipo propio × rival, pares contiguos (etapa 2), tiempo por decisión |
+
+Abreviaturas: **BT** = puntaje Bradley-Terry de la Conclusión; **fila propia** = victoria del agente con cada uno de los 5
+equipos del pool frente a todos los rivales; **dispersión propia** = mejor fila propia − peor fila propia.
+
+## 4. FODA por agente
+
+Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al documentar la fase.
+
+### A. Aleatorio
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| A-F1 | Fortaleza | Es el piso de la escala: costo nulo y comportamiento conocido | BT de A el más bajo de los 11 | P4 | |
+| A-D1 | Debilidad | Pierde casi siempre | Victoria de A frente a cada agente < 5 % | P4 | |
+| A-A1 | Amenaza | Con BO3 y Mega, algún rival débil le cede partidas por errores propios (ruido en la escala) | Victoria de A frente a B ≥ 2 % | P4 | |
+
+### B. Greedy solo
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| B-F1 | Fortaleza | Rápido y determinista: buena línea base | Tiempo por decisión < 0,1 s | P4 | |
+| B-D1 | Debilidad | No coordina con el aliado ni juega planes: rinde peor con equipos de plan (clima, TR) que con el de «sin plan» | Fila propia «sin plan» − media de filas clima y TR > 0 | P4 | |
+| B-D2 | Debilidad | Queda debajo de C | BT B < BT C (par contiguo si lo es) | P4 | |
+
+### C. Greedy joint
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| C-F1 | Fortaleza | Coordina al par: mejor que B | BT C > BT B | P4 | |
+| C-D1 | Debilidad | Sin conocimiento del plan (nivel 0) pilota mal los equipos de clima | Fila propia clima < fila propia «sin plan» | P4 | |
+| C-O1 | Oportunidad | El nivel 3 (sabe el plan) es la versión a llevar a la Conclusión siguiente | Se informa C nivel 3 frente a C nivel 0 si la Conclusión lo incluye como métrica secundaria; si no, «no medida» | P4 | |
+
+### D. Expectimax bayesiano
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| D-F1 | Fortaleza | El mejor combate heurístico (+2,8 sobre C en M-C) se mantiene en M-D | BT D > BT C | P4 | |
+| D-D1 | Debilidad | Su techo es la valoración a 1 jugada hecha a mano: no se acerca a la búsqueda | BT D < BT G y BT D < BT H | P4 | |
+| D-A1 | Amenaza | Los planes de M-D (TR, clima) le quitan la ventaja sobre C | D − C contra rivales con equipo TR o clima ≤ 0 | P4 | |
+
+### E. Vista previa PPO + DDQN
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| E-F1 | Fortaleza | Aprende rápido y reutiliza experiencia: mejora con el pool frente al E anterior | E del corte − E anterior en `eval_md` (n2amd) > 0 | P1 | |
+| E-D1 | Debilidad | Generaliza mal a equipos propios nuevos: gran dispersión entre los 5 | Dispersión propia de E > dispersión propia de F | P1 y P4 | |
+| E-D2 | Debilidad | Queda debajo de F | BT E < BT F | P4 | |
+| E-D3 | Debilidad | Abusa de Protect sin plan (stalling) | Protect de E > Protect de F en la misma clase rival | P1 | |
+| E-O1 | Oportunidad | La vista previa aporta más a E que a F (cola 20: +23 frente a +11) | pv2 elegida por `val` y mejora a pv1 en `val` | P1 | |
+| E-A1 | Amenaza | Con 5 equipos propios el aprendizaje por equipo se diluye | Curva de E por clase propia: alguna clase sin subir entre el tramo 1 y el 5 | P1 | |
+
+### F. Vista previa PPO + PPO
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| F-F1 | Fortaleza | El mejor agente de RL y el que mejor generaliza | BT F > BT E, I, J, K (descriptivo) | P4 | |
+| F-F2 | Fortaleza | Con el pool sigue siendo bueno con su equipo anterior de arquetipo tailwind | Fila propia tailwind ≥ media de las otras filas | P1 | |
+| F-D1 | Debilidad | La brecha de arquetipo: pierde más contra TR que contra el resto | Victoria contra rivales TR < victoria contra «sin plan» (n2amd + descmd) | P1 | |
+| F-D2 | Debilidad | No corta el plan del rival (Fake Out al que pone TR bajo) | Fake Out en t1 al que pone el plan < 35 % (§5.43 llegó a 35 %) | P1 | |
+| F-O1 | Oportunidad | Pilotar equipos de plan propios (TR, clima) se aprende con el pool | Curva por clase propia: TR y clima suben ≥ 5 pts entre tramo 1 y tramo 5 | P1 | |
+| F-A1 | Amenaza | Cambiar a 5 equipos le cuesta frente al F anterior en `eval` | F del corte − F anterior en n2b (heurísticos, `eval`) < −1,5 | P1 | |
+
+### G. MCTS-PUCT
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| G-F1 | Fortaleza | El agente más fuerte | BT G el más alto; par contiguo con el segundo confirmado (Holm, etapa 2) | P4 | |
+| G-F2 | Fortaleza | Pilota cualquier arquetipo (sin depender de entrenamiento) | Dispersión propia de G < dispersión propia de F | P4 | |
+| G-D1 | Debilidad | Sus equipos más débiles son TR y terreno | Peores dos filas propias de G = TR y terreno | P4 | |
+| G-D2 | Debilidad | Costo: el agente más lento después de H | Tiempo por decisión de G > todos menos H | P4 | |
+| G-O1 | Oportunidad | El plan propio en la vista previa y en los cambios forzados ayuda con clima (H-P1) | Prueba P1_G de §4.49 | P3 | |
+| G-A1 | Amenaza | Fuera del laboratorio el reloj del ladder limita las simulaciones | Fracción de decisiones que tocan el plazo > 1 % | P4 | |
+
+### H. MCTS-PUCT con equilibrio de Nash
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| H-F1 | Fortaleza | Segundo agente de búsqueda, por encima de todo el RL | BT H > BT F | P4 | |
+| H-D1 | Debilidad | Queda debajo de G a mayor costo | BT H < BT G y tiempo H > tiempo G | P4 | |
+| H-O1 | Oportunidad | La memoria de serie ayuda más con TR (H-P2) | Prueba P2 de §4.49 | P3 | |
+| H-O2 | Oportunidad | El plan propio ayuda con clima (H-P1) | Prueba P1_H de §4.49 | P3 | |
+| H-A1 | Amenaza | La matriz de celdas queda rala en M-D (más opciones con Mega) | Celdas sin visitar en la raíz > 16 % (H 2.1 en M-C) | P3 | |
+
+### I, J y K. Familia QD (desde el F del corte)
+
+| Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
+|---|---|---|---|---|---|
+| Q-F1 | Fortaleza | El archivo da diversidad de comportamiento | Celdas ocupadas del archivo > 20 en I, J y K | P2 | |
+| Q-D1 | Debilidad | Ninguno supera a su control (mismo F + mismos pasos) | I, J, K − control ≤ 0 en `eval` (como en F1–F4 de M-C) | P2 | |
+| Q-D2 | Debilidad | La élite desplegada pierde lo que ganó en `val` (maldición del ganador) | Victoria en `val` del desplegado − victoria en `eval` > 5 pts | P2 | |
+| Q-O1 | Oportunidad | Partir de un F mejor sube a los tres por igual | I, J, K del corte − I, J, K anteriores > 0 en `eval` | P2 | |
+| Q-O2 | Oportunidad | Alguna élite es mejor contra un arquetipo rival (repertorio por rival) | Mejor élite por clase rival − élite desplegada > 3 pts en alguna clase | P2 | |
+| Q-A1 | Amenaza | El orden entre I, J y K es ruido | Ningún par contiguo entre I, J y K confirmado en la etapa 2 | P4 | |
+
+## 5. Plan de mejoramiento por agente (se llena al cerrar el corte)
+
+Para cada agente, con los veredictos de §4:
+
+1. **Qué se confirma que funciona** (fortalezas validadas): no se toca sin una razón medida.
+2. **Qué hay que arreglar** (debilidades y amenazas validadas), ordenado por tamaño del efecto.
+3. **Qué probar** (oportunidades validadas o sin evidencia con dirección favorable).
+4. **Qué se descarta** (hipótesis refutadas).
+
+Formato por agente:
+
+| Prioridad | Acción | Punto del FODA que la respalda | Efecto esperado | Costo estimado (horas de cola) | Cómo se valida (pre-registro) |
+|---|---|---|---|---|---|
+| 1 | … | … | … | … | … |
+
+Reglas del plan:
+
+- Cada acción remite a un punto de §4 con veredicto. Si una acción nace de una observación post hoc (§6), se marca así y
+  pide una exploración antes de una confirmación.
+- El costo se cuenta en el registro `docs/presupuesto_computo.md`, para mantener presupuestos parecidos entre agentes.
+- El plan no se ejecuta sin el OK del usuario.
+
+### A–K
+
+*(se llena al cerrar el corte)*
+
+## 6. Observaciones post hoc
+
+*(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
+
+## 7. Historial
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| 0.1 | 2026-12-12 | Primera versión: hipótesis FODA de A–K, indicadores, criterios y formato del plan de mejoramiento. Pre-registrada antes de medir el corte (protocolo §4.54). |

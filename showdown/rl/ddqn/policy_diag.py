@@ -102,7 +102,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
         foe_class: str = '', paired: bool = False, obs_check: bool = False, foe_weather: str = '', foe_regulation: str = '',
         save_replays: str = '') -> Dict[str, object]:
-    from showdown.inference_sim.team_factory import load_team_file
+    from showdown.inference_sim.team_factory import load_agent_team
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
     from showdown.rl.ddqn.train import _joint_masks
@@ -145,7 +145,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     os.environ['RL_MASK_PROTECT_STREAK'] = '1' if mask_on else '0'
     protect_streak: Dict[str, Counter] = defaultdict(Counter)  # situaciones de Protect repetible y repeticiones
     os.environ['PREVIEW_SERIES_CONDITION'] = '1' if preview_series else '0'
-    our_team = load_team_file(agent_team) if agent_team else None
+    our_team = load_agent_team(agent_team) if agent_team else None
     from showdown.rl.train_metrics import SeriesTally
     series_by_foe: Dict[str, SeriesTally] = defaultdict(SeriesTally)
     series_out: Dict[str, Dict] = {}
@@ -281,8 +281,12 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 _ti = team_info(getattr(env.backend, 'last_foe_meta', None))  # §4.53: análisis por arquetipo
                 rec['clase_equipo'], rec['regulacion_equipo'] = _ti['clase_equipo'], _ti['regulacion_equipo']
                 rec['turnos'] = int(info.get('turn', 0) or 0)
-                if our_team is None:
+                if our_team is None or isinstance(our_team, list):
                     rec['nuestro_equipo'] = getattr(env.backend, 'last_our_team', None)
+                if isinstance(our_team, list):  # pool de equipos propios (§4.54): nombre y clase del equipo sorteado
+                    _om = getattr(env.backend, 'last_our_meta', None)
+                    rec['equipo_propio'] = getattr(_om, 'name', None)
+                    rec['clase_propia'] = team_info(_om)['clase_equipo']
                 pp = getattr(env.backend, '_preview_policy', None)
                 if getattr(pp, 'last_order', None):
                     rec['formacion'] = ''.join(str(x) for x in pp.last_order)  # 1-based, orden del equipo

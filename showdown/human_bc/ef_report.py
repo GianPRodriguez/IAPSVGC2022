@@ -147,6 +147,20 @@ def by_team(diag: Path, fam: str) -> List[dict]:
     return sorted(rows, key=lambda r: (r['nuevo'], r['equipo']))
 
 
+def by_own_class(diag: Path, fam: str) -> dict:
+    """Pool de equipos propios (§4.54): victoria del brazo nuevo por clase propia × clase rival (todas las evaluaciones
+    pareadas con clase). Clave ``propia|rival`` → {n, victoria}; ``propia|*`` = total de la clase propia."""
+    acc = defaultdict(list)
+    for prefix, classes in (('n2amd', CLASSES), ('n2a', CLASSES), ('descmd', EXTRA)):
+        for p in rec_pairs(diag, prefix, fam, classes=classes):
+            own = p[1].get('clase_propia')
+            if own:
+                win = int(p[1].get('res') == 'win')
+                acc[(own, p[3])].append(win)
+                acc[(own, '*')].append(win)
+    return {f'{o}|{c}': {'n': len(v), 'victoria': pct(sum(v), len(v))} for (o, c), v in sorted(acc.items())}
+
+
 def species_of(team: str) -> str:
     try:
         from showdown.rl.vec_env import team_by_key
@@ -293,6 +307,8 @@ def learning(root: Path) -> dict:
             d['por_rival'] = curve(train, 'rival')
             d['por_clase_fuertes'] = curve([r for r in train if r.get('rival') in STRONG], 'clase_equipo')
             d['por_clase_bc'] = curve([r for r in train if r.get('rival') == 'human_bc'], 'clase_equipo')
+        if any(r.get('clase_propia') for r in train):  # pool de equipos propios (§4.54)
+            d['por_clase_propia'] = curve(train, 'clase_propia')
         out[name] = d
     return out
 
@@ -344,14 +360,14 @@ def _rules_md(fam: str, r: dict) -> List[str]:
     for lab, m in (('N2a', r2['N2a']), ('N2b', r2['N2b'])):
         rows.append(f"| **R-{tag}2: {lab} en `eval` sin retroceso** | {m['pares']} | {pc(m.get('wr_c5', NAN))} | "
                     f"{pc(m.get('wr_bc5', NAN))} | {f1(m['diff'])} | cota {f1(m['cota'])} > −1,5 | {mk(m['cumple'])} |")
-    return rows + ['', f"**{title}: {'se adopta' if r['adoptar'] else 'no se adopta'}.**", '']
+    return rows + ['', f"**{title}: {'cumple' if r['adoptar'] else 'no cumple'} las reglas de adopción de §4.53** (en el corte §4.54 son solo análisis).", '']
 
 
 def _curve_md(name: str, d: dict) -> List[str]:
     L = [f"**`{name}`** ({d['partidas']} partidas)", '',
          '| Corte | Valor | ' + ' | '.join(f'Tramo {i + 1}' for i in range(BINS)) + ' |', '|---|---|' + '---|' * BINS]
     labels = {'por_clase': 'Clase', 'por_clase_fuertes': 'Clase (nivel 3, 4 y expectimax)', 'por_clase_bc': 'Clase (BC compañero)',
-              'por_regulacion': 'Regulación', 'por_rival': 'Rival'}
+              'por_regulacion': 'Regulación', 'por_rival': 'Rival', 'por_clase_propia': 'Clase propia'}
     for cut, lab in labels.items():
         for v, xs in (d.get(cut) or {}).items():
             L.append(f'| {lab} | {v} | ' + ' | '.join('—' if not n else f'{w:.0f} % ({n})' for n, w in xs) + ' |')
@@ -435,6 +451,17 @@ def build(root: Path) -> Tuple[str, dict]:
                     continue
                 L.append(f'| {GROUP[g]} | {cls} | {arm} | ' + ', '.join(f'{s} {x:.0f}' for s, x in v['trae'].items()) + ' | '
                          + ', '.join(f'{s} {x:.0f} %' for s, x in v['entrada'].items()) + ' |')
+        own = by_own_class(diag, f)
+        res.setdefault('propia', {})[f] = own
+        if own:
+            cols = [c for c in ALL_CLASSES if any(k.endswith('|' + c) for k in own)]
+            L += ['', f'### {b} por arquetipo propio (fila) y del rival (columna), descriptivo', '',
+                  '| Propio | Total | ' + ' | '.join(cols) + ' |', '|---|---|' + '---|' * len(cols)]
+            for o in sorted({k.split('|')[0] for k in own}):
+                t = own[f'{o}|*']
+                L.append(f"| {o} | {pc(t['victoria'])} ({t['n']}) | " + ' | '.join(
+                    (f"{pc(own[f'{o}|{c}']['victoria'])} ({own[f'{o}|{c}']['n']})" if f'{o}|{c}' in own else '—')
+                    for c in cols) + ' |')
         if teams:
             L += ['', f'### Los 15 equipos rivales más difíciles para {b}', '',
                   f'| Grupo | Clase | Equipo | Pares | {a} | {b} |', '|---|---|---|---|---|---|']

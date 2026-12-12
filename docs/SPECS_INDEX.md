@@ -43,6 +43,7 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 | [`rl_env_spec`](rl_env_spec.md) | Contrato común | — | Obs / Reward / Action / Tera; v1.35: memoria y modo serie BO3, máscara del Protect consecutivo; v1.39: turnos del campo y plan del rival (BC6); v1.44: `CHAMPIONS_DEX=md` (dex de Reg M-D, opcional); v1.45: pool v2, rival M-D, vocabulario M-D y capa de regulación; v1.46: efectos de campo en las matrices de la vista previa (`PREVIEW_OBS_FIELD`, opcional); v1.47: enfrentamientos fijos con series BO3 |
 | [`heuristic_agents_spec`](heuristic_agents_spec.md) | Umbrella | — | Escalera heurística |
 | [`conclusion_eval_protocol`](conclusion_eval_protocol.md) | Eval final | Borrador 2.0 | Todos contra todos, 11 agentes, pool de 5 arquetipos |
+| [`foda_agentes`](foda_agentes.md) | FODA y mejora | 0.1 | FODA de A–K como hipótesis medibles en el corte del 20-12 y plan de mejoramiento por agente |
 
 ## Pipelines familiares (Conclusión)
 

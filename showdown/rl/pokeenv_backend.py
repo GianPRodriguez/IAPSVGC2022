@@ -33,6 +33,20 @@ def _team_export(team: Optional[TeamLike]) -> Optional[str]:
     return to_showdown_export(team)
 
 
+def pick_own_team(team, seed: Optional[int], rng=None):
+    """Equipo propio de una partida: si ``team`` es una lista (pool de equipos propios, ``load_agent_team``), sortea uno
+    con un generador propio sembrado por la partida (``seed`` + 15485863; sin semilla, ``rng``). Si no, lo devuelve igual."""
+    if not isinstance(team, (list, tuple)):
+        return team
+    if not team:
+        return None
+    if seed is not None:
+        k = int(np.random.default_rng(int(seed) + 15485863).integers(0, len(team)))
+    else:
+        k = int((rng if rng is not None else np.random.default_rng()).integers(0, len(team)))
+    return team[k]
+
+
 def _team_meta(team: Optional[TeamLike]):
     """TeamMeta si el equipo vino como objeto (no export str); None si no se conoce."""
     if team is None or isinstance(team, str):
@@ -389,6 +403,7 @@ class PokeEnvBattleBackend(BattleBackend):
             server_configuration = server_configuration_for_port(self.port)
         self.server_configuration = server_configuration or LocalhostServerConfiguration
         self._our_team_arg = our_team
+        self._own_rng = np.random.default_rng() if isinstance(our_team, (list, tuple)) else None
         self._opp_team_arg = opp_team
         self._opponent = str(opponent or 'random').strip().lower().replace('-', '_')
         if self._opponent not in LIVE_OPPONENTS:
@@ -672,9 +687,10 @@ class PokeEnvBattleBackend(BattleBackend):
         if self._series_on and self._series_teams is not None:
             our, our_meta, opp, opp_meta = self._series_teams  # misma serie: mismos equipos
         else:
-            our_meta = _team_meta(self._our_team_arg)
+            own = pick_own_team(self._our_team_arg, seed, getattr(self, '_own_rng', None))
+            our_meta = _team_meta(own)
             opp_meta = _team_meta(self._opp_team_arg)
-            our = _team_export(self._our_team_arg)
+            our = _team_export(own)
             opp = _team_export(self._opp_team_arg)
             if our is None or opp is None:
                 d0, d1 = _default_team_metas(seed=seed, split=self._team_split,

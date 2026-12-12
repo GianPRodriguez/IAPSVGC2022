@@ -3284,6 +3284,63 @@ etapa, pero no corren a la vez.
 - `eval_md` tendrá pocos equipos de clima; su resultado por clase será impreciso.
 - Los SP de Heatran y Regidrago son un supuesto, porque no hay equipos registrados con ellos.
 
+### 4.54 Corte del 20-12: pool común de 5 arquetipos, E y F con el pool y cadena de fases (FIJADO el 12-12-2026, antes de medir)
+
+**Decisión del usuario (11 y 12-12-2026).** Hay un corte preliminar de todos los agentes para el domingo 20-12 a las
+18:00 (hora de Perú). Es **temporal**: después se sigue mejorando cada agente. Cada fase se analiza y se documenta al
+terminar. Todo el corte sirve para **validar el FODA de cada agente** y termina con un **plan de mejoramiento por agente**
+(`docs/foda_agentes.md` v0.1, pre-registrado junto con esta sección). La cadena corre sola y sigue tras un reinicio del
+servidor (`resume_queues.sh`).
+
+**Pool común de 5 equipos (uno por arquetipo).** Lo usan todos los agentes en la Conclusión 2.0, y E, F, I, J y K para
+entrenar.
+
+- Fuentes: partidas M-D del robot espectador y de Showdown (BO3 y BO1), sin repetidos y sin bots: 1227 partidas, 393 hojas
+  abiertas distintas.
+- Regla de selección, que cambia la del borrador v2.0 (desviación declarada): por clase, la hoja más representativa
+  (suma de la frecuencia de sus especies dentro de la clase) entre las que tienen al menos 2 jugadores o 10 partidas,
+  con a lo sumo 3 especies compartidas con otro equipo del pool. El usuario aprobó los 5 resultantes el 12-12. Para
+  tailwind usó su Equipo B, que coincide especie por especie con la hoja más usada de M-D (8 jugadores).
+- Stat points: los de `convert.default_sp`, igual que todos los equipos de repeticiones del pool v3. Equipo B: los del
+  archivo `md_team_b.txt`.
+- Los 5 pasan el validador M-D y el detector de arquetipos da una clase distinta a cada uno. Viven fuera del repositorio
+  (`~/iapsvgc_data/pool5`, un `.txt` por clase): salen de repeticiones.
+- Esos 5 equipos no aparecen como rivales en ningún grupo (`PS_TEAM_EXCLUDE_DIR`: se quita la misma hoja, sin contar stat
+  points ni naturaleza).
+- El detector ya resuelve la Mega por su piedra (Charizard Y → Drought). Un equipo con Charizard Y sin quién aproveche el
+  sol queda en tailwind; no hace falta arreglarlo.
+
+**Fase 1: E y F con el pool** (`scripts/server/corte_ef_queue.sh`, reemplaza a `ef_md_queue.sh` de §4.53, que se detuvo
+antes de medir).
+
+- Igual que §4.53 salvo:
+  - Equipo propio: el pool de 5, sorteado por serie con un generador propio (`pick_own_team`; la vista previa sortea por
+    episodio).
+  - 1,5M pasos (las fases de §4.53 × 1,5).
+  - Evaluación reducida: 160 partidas por clase y rival en N2a, 240 por rival en N2b, 80 en las clases descriptivas, 12
+    series por clase y 80 en el brazo «combate anterior con el equipo nuevo».
+- **Sin regla de adopción.** E y F entran al corte con su versión nueva. Las reglas de §4.53 se calculan igual y se
+  informan como análisis.
+- Se agrega la matriz de victoria por arquetipo propio × arquetipo rival y la curva de aprendizaje por arquetipo propio
+  (registro `clase_propia` en `policy_diag` y en `episode_log`).
+- Orden: F primero y después E. La cola espera `MDBASE_DONE ok` y escribe `ef.env` (vista previa, combate y semilla
+  elegidos por `val`; equipo = el pool).
+
+**Fases siguientes** (se encadenan; cada una se fija aquí, en una subsección propia, antes de medir):
+
+1. I, J y K etapa 1, desde el F del corte, con lo que muestre el análisis de F. La etapa 2 corre solo si el 15-12 quedan
+   al menos 2 días de margen.
+2. G y H, §4.49 (H-P1 y H-P2 en M-D).
+3. Conclusión 2.0 completa: 8 series por combinación; etapa 2 con 800 series por par contiguo.
+
+**Límites declarados**
+
+- Con 5 equipos propios, el resultado de E/F/I/J/K vale para ese pool; no se generaliza a cualquier equipo.
+- E y F cambian a la vez de equipo, de pasos y de vista previa respecto del agente anterior: la comparación no separa
+  las causas.
+- Las hojas elegidas tienen muestras chicas (11 a 34 partidas, casi siempre de un jugador). Representan el meta joven
+  de M-D de diciembre.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6119,3 +6176,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-10 | §4.50: entran I, J y K (decisión del usuario). Etapa 0 implementada: base M-D, mosaico `bcmd`, elección por arquetipo, guardia M-D y corrección de los enfrentamientos fijos con series BO3. Nada encolado |
 | 2026-12-11 | **§4.53 fijado:** E (DDQN, equipo A) y F (PPO, equipo B) en Reg M-D, con los equipos que dio el usuario. Cada agente tiene su vista previa; se retiran la vista previa común y R-V1 / R-V2. Reglas R-FM1, R-FM2, R-EM1 y R-EM2 sobre agentes completos. Registros por arquetipo (`showdown/rl/episode_log.py`, `policy_diag`, `showdown/human_bc/ef_report.py`) y cola `scripts/server/ef_md_queue.sh`, que espera a MDBASE_DONE |
 | 2026-12-11 | Borrador de la Conclusión 2.0 (`conclusion_eval_protocol.md`, no fijado ni encolado): Reg M-D con BO3, pool común de 5 equipos (uno por arquetipo) con las 25 combinaciones por cruce, Bradley-Terry y confirmación con Holm de los puestos contiguos. Exige entrenar a E, F, I, J y K con los 5 equipos |
+| 2026-12-12 | **§4.54 fijado:** corte del 20-12 (temporal). Pool común de 5 arquetipos con datos M-D (regla de selección modificada, aprobado por el usuario; fuera del repo), excluido como rival. E y F entrenan con el pool (sorteo por serie, 1,5M pasos, evaluación reducida, sin regla de adopción); cola `corte_ef_queue.sh` (reemplaza a `ef_md_queue.sh`, detenida antes de medir). FODA de A–K como hipótesis medibles y plan de mejoramiento por agente (`foda_agentes.md` v0.1) |

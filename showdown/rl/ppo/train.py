@@ -110,8 +110,8 @@ def _make_env(
         from showdown.rl.pokeenv_backend import PokeEnvBattleBackend
         our_team = None
         if _AGENT_TEAM:
-            from showdown.inference_sim.team_factory import load_team_file
-            our_team = load_team_file(_AGENT_TEAM)
+            from showdown.inference_sim.team_factory import load_agent_team
+            our_team = load_agent_team(_AGENT_TEAM)
         backend = PokeEnvBattleBackend(
             opponent=opponent,
             start_ps=start_ps,
@@ -451,8 +451,8 @@ def _make_ppo_eval_env(*, start_ps: bool, port: Optional[int]) -> VGCEnv:
     from showdown.rl.pokeenv_backend import PokeEnvBattleBackend
     our_team = None
     if _AGENT_TEAM:
-        from showdown.inference_sim.team_factory import load_team_file
-        our_team = load_team_file(_AGENT_TEAM)
+        from showdown.inference_sim.team_factory import load_agent_team
+        our_team = load_agent_team(_AGENT_TEAM)
     backend = PokeEnvBattleBackend(
         opponent=VAL_FOES[0], start_ps=start_ps, port=port, account_prefix='PpoVal',
         combat_family='ppo', our_team=our_team, foe_tie=False,

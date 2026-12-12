@@ -49,6 +49,14 @@ def team_info(meta) -> Dict[str, Any]:
     return {'equipo': team_key(meta), 'clase_equipo': _plan_class(meta), 'regulacion_equipo': team_regulation(meta)}
 
 
+def own_info(meta) -> Dict[str, Any]:
+    """Equipo propio (pool de equipos propios, §4.54): nombre y clase; vacío si no se conoce."""
+    if meta is None:
+        return {}
+    from showdown.rl.foe_pool import _plan_class
+    return {'equipo_propio': getattr(meta, 'name', None), 'clase_propia': _plan_class(meta)}
+
+
 def formation(preview_policy) -> Optional[str]:
     order = getattr(preview_policy, 'last_order', None)
     return ''.join(str(x) for x in order) if order else None
@@ -62,6 +70,7 @@ def log_combat(env, lite: Dict[str, Any], opponent: str) -> None:
         backend = getattr(env, 'backend', None)
         write(COMBAT_VAR, {'rival': str(opponent), 'grupo': getattr(backend, '_team_split', None) or 'entrenamiento',
                            **team_info(getattr(backend, 'last_foe_meta', None)),
+                           **own_info(getattr(backend, 'last_our_meta', None)),
                            'resultado': lite.get('outcome'), 'turnos': lite.get('turn'),
                            'trunc': lite.get('trunc_reason'), 'partida': (lite.get('series') or {}).get('partida'),
                            'formacion': formation(getattr(backend, '_preview_policy', None))})
@@ -78,7 +87,7 @@ def log_preview(items, rewards) -> None:
         from showdown.rl.team_preview_action import action_to_team_string
         for (ctx, a, _b), r in zip(items, rewards):
             meta = ctx.get('foe_meta') or SimpleNamespace(mons=ctx.get('foe_mons') or (), name=ctx.get('foe_team'))
-            write(PREVIEW_VAR, {**team_info(meta), 'formacion': None if a is None else action_to_team_string(int(a)),
+            write(PREVIEW_VAR, {**team_info(meta), **own_info(ctx.get('our_meta')), 'formacion': None if a is None else action_to_team_string(int(a)),
                                 'premio': float(r)})
     except Exception as exc:  # noqa: BLE001
         warn(exc)
