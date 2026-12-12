@@ -19,7 +19,7 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 5. **Combate aprendido / planificado** — DDQN, PPO, MCTS, MCTS–Nash, QD-*.
    Antes de entrenar DDQN → [`ddqn_kickoff_checklist.md`](ddqn_kickoff_checklist.md). Memorización de equipos rivales y equipos sintéticos →
    [`memorizacion_equipos.md`](memorizacion_equipos.md).
-6. **Conclusión** — 11 pipelines (preview + turnos) en un round-robin fijo.
+6. **Conclusión** — 11 pipelines (preview + turnos) en un todos contra todos (v2.0, borrador: Reg M-D, BO3, pool común de 5 equipos, uno por arquetipo).
 
 ## Mapa rápido
 
@@ -42,7 +42,7 @@ está en [`rl_env_spec.md`](rl_env_spec.md). La evaluación final está en
 | [`qd_ppga_spec`](qd_ppga_spec.md) | Solo turnos | Sí | Combate + preview QD-PGA (en Reg M-D: preview de la línea PPO, protocolo §4.50) |
 | [`rl_env_spec`](rl_env_spec.md) | Contrato común | — | Obs / Reward / Action / Tera; v1.35: memoria y modo serie BO3, máscara del Protect consecutivo; v1.39: turnos del campo y plan del rival (BC6); v1.44: `CHAMPIONS_DEX=md` (dex de Reg M-D, opcional); v1.45: pool v2, rival M-D, vocabulario M-D y capa de regulación; v1.46: efectos de campo en las matrices de la vista previa (`PREVIEW_OBS_FIELD`, opcional); v1.47: enfrentamientos fijos con series BO3 |
 | [`heuristic_agents_spec`](heuristic_agents_spec.md) | Umbrella | — | Escalera heurística |
-| [`conclusion_eval_protocol`](conclusion_eval_protocol.md) | Eval final | Freeze | Round-robin 11 |
+| [`conclusion_eval_protocol`](conclusion_eval_protocol.md) | Eval final | Borrador 2.0 | Todos contra todos, 11 agentes, pool de 5 arquetipos |
 
 ## Pipelines familiares (Conclusión)
 

@@ -2,33 +2,32 @@
 
 | Campo | Valor |
 |-------|--------|
-| **Documento** | Contrato de la eval final de la tesis (preview + turnos) |
-| **Versión** | **1.3** |
-| **Estado** | **FROZEN — diseño**; harness `showdown.inference_sim.run_conclusion_e2e` |
-| **Formato** | Champions **Reg M-C**, Mega **on**, Tera **off** |
-| **Code** | `showdown/inference_sim/conclusion_eval/`, `run_conclusion_e2e.py` |
+| **Documento** | Contrato de la evaluación final de la tesis (vista previa + combate) |
+| **Versión** | **2.0 (BORRADOR del 11-12-2026, no fijado; no hay nada encolado)** |
+| **Estado** | Diseño. Reemplaza a la 1.3 (Reg M-C, BO1, equipos sorteados). El programa `run_conclusion_e2e` todavía implementa la 1.3 |
+| **Formato** | Champions **Reg M-D**, series **BO3**, Mega sí, Tera no, hojas de equipo abiertas (OTS) para los dos lados |
+| **Código** | `showdown/inference_sim/conclusion_eval/`, `run_conclusion_e2e.py` (hay que adaptarlos, ver §13) |
 | **Índice de specs** | [`SPECS_INDEX.md`](SPECS_INDEX.md) |
 
-> **Para quien aprende IA.** Hasta aquí cada agente se midió en su capítulo
-> (solo preview, o solo turnos, o solo vs random). La Conclusión responde:
-> *si armo un bot completo (formación + combate) y lo enfrento a los demás en
-> el mismo meta congelado, ¿quién gana?* No se reentrena: se **evalúa**.
+> **Para quien aprende IA.** Hasta aquí cada agente se midió por separado, contra rivales fijos. La Conclusión responde:
+> *si cada bot completo (vista previa + combate) juega contra todos los demás, con los mismos equipos, ¿quién gana, y
+> con qué arquetipo?* No se entrena nada: solo se evalúa.
 
 ---
 
-## 1. Por qué existe
+## 1. Qué cambia respecto de la 1.3, y por qué
 
-En investigación es fácil confundir “mejoró el preview” con “mejoró el bot”.
-Este protocolo fija:
+| Punto | 1.3 | 2.0 | Motivo |
+|---|---|---|---|
+| Formato | Reg M-C, BO1 | **Reg M-D, BO3** | La línea final de la tesis es M-D, y los agentes se entrenaron en series con memoria de serie |
+| Equipos | 78 equipos de `eval` sorteados en pares | **Pool común de 5 equipos, uno por arquetipo** | Los agentes con red se especializan en sus equipos propios (cola 19: 17–34 % con equipos al azar); sortear equipos los castigaba de antemano |
+| Cruce | 100 pares de equipos × 2 lados | **Las 25 combinaciones de equipos (5 × 5)** | Cada agente usa cada equipo contra cada equipo: la ventaja de un equipo fuerte se cancela |
+| Ranking | Puntos por cruce, con empate entre 95 y 105 de 200 | **Bradley-Terry con intervalo**, y confirmación con Holm de los puestos contiguos | Con 200 partidas por cruce, los puntos por mayoría no distinguen diferencias de 2–4 puntos y no corrigen por 55 comparaciones |
+| Arquetipos | No | **Matriz por arquetipo propio y rival** | Responde qué agente maneja mejor cada plan; es el eje de la tesis (BC, niveles 3 y 4, md1–md3) |
 
-1. Los **mismos** 78 equipos de evaluación (grupo `eval`, nunca vistos al entrenar).
-2. Los **mismos** 100 emparejamientos de equipos para todos los cruces.
-3. Un **swap** de lados para que un equipo naturalmente fuerte no favorezca
-   siempre al mismo agente.
-4. Un ranking interpretable (puntos por cruce) con empates controlados (\(\varepsilon\)).
-
-**Analogía:** un torneo de club con fixture y canchas fijas: nadie cambia de
-reglamento a mitad, y todos juegan las mismas “canchas” (pares de equipos).
+Propuesta del usuario (11-12-2026): cada agente juega con un pool de un equipo por arquetipo y, en cada cruce, se juegan
+todas las combinaciones. Esta versión la concreta con un pool **común** a todos los agentes. Con un pool propio de cada
+agente, el ranking volvería a mezclar la fuerza del agente con la de sus equipos.
 
 ---
 
@@ -36,185 +35,199 @@ reglamento a mitad, y todos juegan las mismas “canchas” (pares de equipos).
 
 | Término | Significado |
 |---------|-------------|
-| Pipeline | Bot completo = política de **Team Preview** + política de **turnos** |
-| Familia | Emparejar preview y combate del mismo paradigma (PPO/Nash/QD) |
-| Snapshot | Lista congelada de 250 equipos + split A/B + 100 pares |
-| Cruce | Enfrentamiento pipeline \(i\) vs \(j\) (200 BO1) |
-| BO1 | Una partida; no hay series BO3 en este protocolo |
-| Swap | Repetir los mismos pares con equipos intercambiados |
-| \(\varepsilon\) | Banda de empate del cruce (no es exploración RL) |
-| Wilson CI | Intervalo de confianza del win-rate binomial |
-| DQ | Descalificación si fallos sistemáticos (> 2%) |
-| Seed permanente | Un entero que fija snapshot, pares y orden de cruces |
+| Pipeline | Bot completo = política de vista previa + política de combate (agentes A–K) |
+| Pool de la Conclusión | Los 5 equipos, uno por arquetipo, que usan **todos** los agentes |
+| Combinación | Par (equipo del agente *i*, equipo del agente *j*); 25 por cruce |
+| Cruce | Enfrentamiento entre los agentes *i* y *j* (las 25 combinaciones) |
+| Serie | Una BO3, con memoria de serie para los agentes que la usan |
+| Bradley-Terry | Modelo en que cada agente tiene una fuerza θ y P(*i* gana a *j*) = 1 / (1 + e^(θⱼ − θᵢ)); da un ranking con intervalos usando todas las series a la vez |
+| DQ | Descalificación por fallos sistemáticos (> 2 % de sus series) |
 
 ---
 
-## 3. Pipelines (11)
+## 3. Participantes (11)
 
-| Grupo | Pipelines | Preview | Turnos |
-|-------|-----------|---------|--------|
-| Familia RL | `ddqn`, `ppo` | `team_preview_ppo` | DDQN / PPO |
-| Familia planning | `mcts_puct`, `mcts_puct_nash` | `team_preview_nash` | MCTS / MCTS–Nash |
-| Familia QD | `qd_ppo`, `qd_pga`, `qd_ppga` | `team_preview_qd_pga` | QD-* |
-| Heurísticas | `random`, `greedy_solo`, `greedy_joint`, `expectimax_bayesian` | propio §3 | propio combate |
+| Letra | Pipeline | Vista previa | Combate | Versión a congelar |
+|---|---|---|---|---|
+| A | `random` | propia | aleatorio | — |
+| B | `greedy_solo` | propia | heurístico | v1.8 |
+| C | `greedy_joint` | `greedy_solo` | heurístico | v1.8 |
+| D | `expectimax_bayesian` | propia | heurístico | v1.9 |
+| E | DDQN | `team_preview_ppo` | DDQN | **la de §4.53 reentrenada con el pool de la Conclusión (§6)** |
+| F | PPO | `team_preview_ppo` | PPO | **la de §4.53 reentrenada con el pool de la Conclusión (§6)** |
+| G | `mcts_puct` | `greedy_solo` | MCTS | G 8 (G 5.2 + memoria de serie BO3) |
+| H | `mcts_puct_nash` | `team_preview_nash` | MCTS-Nash | H 2.3 (H 2.2 + arquetipos + serie) |
+| I | QD-PPO | `team_preview_qd_pga` | QD-PPO | la de §4.50, con el pool de la Conclusión |
+| J | QD-PGA | `team_preview_qd_pga` | QD-PGA | la de §4.50, con el pool de la Conclusión |
+| K | QD-PPGA | `team_preview_qd_pga` | QD-PPGA | la de §4.50, con el pool de la Conclusión |
 
-La **lista canónica** (orden \(i < j\) → asientos p1/p2) se congela en
-`logs/conclusion_eval/pipelines.json` **justo antes** del run. Default de
-desarrollo: `conclusion_eval/pipelines.py`.
-
-| Parámetro | Valor | Propósito | Cómo influye |
-|-----------|------:|-----------|--------------|
-| Nº pipelines | 11 | Cubrir familias + baselines | Más pipelines → más cruces \(C(n,2)\) |
-| Checkpoints | última versión lista al inicio | Congelar calidad | Reentrenar a mitad invalida el ranking |
-| Preview wiring | `PipelineSpec.preview` + `preview_checkpoint` | Familia coherente | Players de familia usan `frozen_preview` (PPO/Nash/QD-PGA); fallback `/team 1234` |
-
-Contratos de cada pieza: ver [`SPECS_INDEX.md`](SPECS_INDEX.md).
+- La lista canónica (orden para asientos y semillas) y los checkpoints se congelan en
+  `logs/conclusion_eval/pipelines.json` **antes** de jugar la primera serie. Reentrenar a mitad invalida el ranking.
+- G y H corren con su presupuesto de búsqueda de siempre (simulaciones por decisión fijas, no por tiempo), para que la
+  carga del servidor no cambie sus decisiones.
+- El BC humano no participa: es un rival de entrenamiento y evaluación, no un pipeline de la tesis.
 
 ---
 
 ## 4. ¿Hay entrenamiento aquí?
 
-**No.** La Conclusión es solo evaluación.
-
-| Etapa previa | Qué se entrenó / fijó | Spec |
-|--------------|----------------------|------|
-| Preview PPO / Nash / QD-PGA | Pesos o archive de formación | `team_preview_*_spec` |
-| DDQN / PPO / QD combate | Pesos de turnos | `ddqn` / `ppo` / `qd_*` |
-| MCTS* | Presupuesto de sims (no gradientes) | `mcts_*_spec` |
-| Heurísticas | Nada (reglas fijas) | `*_spec` heurísticos |
-
-Al arrancar el harness se cargan esos artefactos y **no** se actualizan.
+**No.** Pero la 2.0 exige algo antes: que los agentes con red (E, F, I, J, K) sepan jugar los 5 equipos del pool (§6).
+Ese entrenamiento va en sus propias secciones del protocolo (§4.53 y §4.50) y termina antes de congelar la lista.
 
 ---
 
-## 5. Snapshot de equipos
+## 5. Pool de la Conclusión: 5 equipos, uno por arquetipo
 
-| Parámetro | Valor | Propósito | Cómo influye |
-|-----------|------:|-----------|--------------|
-| `snapshot_n` | 78 | Equipos de evaluación (`team_split` `eval`: 100; 79 únicos por especie + ítem; par) | Solo equipos que ningún agente vio al entrenar; ninguno comparte sus 6 especies con uno de entrenamiento |
-| Pool A / B | 39 / 39 | Disjuntos | Evita que ambos usen el mismo paste |
-| Prior de SP / mundos | grupo `train` (200) | "Meta conocido" | Los heurísticos no ven los repartos de los equipos de evaluación |
-| Dedup | por species+items | Quitar clones | Reduce sesgo a stacks repetidos |
-| Seed | permanente (ej. 42) | Reproducibilidad | Cambiarla rehace A/B y pares |
-| Crecimiento repo | **off** durante Conclusión | Estabilidad | Añadir equipos a mitad rompería el freeze |
+| Parámetro | Valor | Propósito |
+|---|---|---|
+| Arquetipos | sin plan, clima, trick room, tailwind, terreno (clase de `foe_pool._plan_class`) | Las 5 clases que usa toda la tesis |
+| Origen | Equipos **M-D** del grupo `train` del pool v3 (24–31 por clase en la prueba de la laptop) | Equipos legales y jugados por humanos. No salen de `eval` ni `eval_md`, que siguen siendo rivales no vistos en las demás evaluaciones |
+| Regla de elección | En cada clase, el equipo **más representativo**: mayor suma de la frecuencia de sus 6 especies dentro de esa clase; desempate por la clave del equipo | Regla fija y reproducible; evita elegir a mano |
+| Excepción | Los equipos A (E) y B (F) que dio el usuario pueden ocupar un lugar si el usuario lo decide, **antes** de entrenar | Ver decisiones abiertas (§14) |
+| Validación | Legales en el motor M-D, sin repetir especie entre equipos si es posible, y una clase bien detectada (ver la corrección siguiente) | Que el arquetipo nombrado sea el que juega |
+| Archivo | `logs/conclusion_eval/pool.json`: los 5 equipos, su clase, su regla y el commit | Congelado antes de entrenar |
 
-Pasos: grupo `eval` → legales Reg M-C → dedup → sample 78 con seed → split A/B →
-persistir `logs/conclusion_eval/snapshot.json`.
-
----
-
-## 6. Pares de equipos (los mismos 100)
-
-| Parámetro | Valor | Propósito | Cómo influye |
-|-----------|------:|-----------|--------------|
-| `n_pairs` | 100 | Tamaño muestral por lado | Sube precisión del WR y el costo ×2 (por el swap) |
-| Muestreo | sin reemplazo | Pares únicos | Con reemplazo repetiría matchups y empeora interpretación |
-| Alcance | **todos** los 55 cruces | Comparabilidad | Si cada cruce tuviera pares distintos, el ranking mezcla fuerza de agente y de fixture |
-| BO1 por cruce | 200 = 100 AB + 100 BA | Equilibrar equipos | Sin swap, un pool fuerte favorece siempre al mismo asiento de equipo |
-
-Total: \(55 \times 200 = 11\,000\) BO1.
+**Corrección previa del detector de arquetipos.** Hoy clasifica con la habilidad base: Charizard Mega Y figura con
+Blaze y no con Drought, así que un equipo de sol con Charizard Y no se ve como clima (es el caso del equipo B). Antes de
+elegir el pool, el detector debe usar la habilidad de la Mega cuando el objeto es su Megapiedra. Va con pruebas y con
+anotación en el changelog del spec que corresponda.
 
 ---
 
-## 7. Asientos p1 / p2
+## 6. Requisito para los agentes con red (E, F, I, J, K)
 
-Para el cruce \((i,j)\) con \(i < j\) en la lista canónica:
+| Pieza | Qué hace falta |
+|---|---|
+| Combate | Entrenar con el **equipo propio sorteado del pool de 5** en cada serie (`--agent-team` con varios equipos). El equipo propio ya entra en la observación |
+| Vista previa | Una por agente, entrenada con los 5 equipos propios (el equipo propio ya es parte de su entrada) |
+| Pasos | Por medir. Con 1 M de pasos hay ~200 000 por equipo; la cola 19 (200 equipos) no basta como referencia. Se mide con una corrida piloto (§12, etapa 0) |
+| Regla mínima | Que con cada uno de los 5 equipos no quede por debajo de la versión de un solo equipo con su equipo (por ejemplo, F con el pool frente a F de §4.53 con B), y que juegue los 5 de forma razonable contra los heurísticos en `val` |
 
-- Agente \(i\) = **p1**, agente \(j\) = **p2** (fijo).
-- Mitad AB: p1 usa \(t_A\), p2 usa \(t_B\).
-- Mitad BA: p1 usa \(t_B\), p2 usa \(t_A\).
+Los heurísticos, G y H juegan con cualquier equipo sin cambios.
 
-| Parámetro | Valor | Propósito | Cómo influye |
-|-----------|------:|-----------|--------------|
-| Asiento agente | fijo por cruce | Reproducibilidad protocolo | Evita mezclar sesgo p1/p2 con sesgo de equipo |
-| Swap | solo equipos | Control de fuerza de team | Si también se intercambiaran asientos, se confunden dos factores |
+---
+
+## 7. Cruces y series
+
+| Parámetro | Valor | Propósito |
+|---|---|---|
+| Cruces | C(11, 2) = 55 | Todos contra todos |
+| Combinaciones por cruce | 25 (5 equipos de *i* × 5 de *j*, espejos incluidos) | Diseño balanceado: cada equipo aparece igual en los dos agentes |
+| Series por combinación | **8** (4 con *i* como p1 y 4 con *j* como p1) | 200 series por cruce; ±6,9 puntos por cruce, pero el ranking usa las 11 000 series juntas |
+| Total etapa 1 | 55 × 200 = **11 000 series BO3** (~27 000 partidas) | Ver costo en §12 |
+| Semillas | Una semilla permanente fija equipos, asientos y orden; cada serie tiene su semilla derivada | Reproducible y reanudable |
+| Memoria de serie | Se borra entre series; dentro de la serie, cada agente ve lo que el rival trajo | Como en el entrenamiento |
+| Información | OTS de los dos lados; el prior de SP y los mundos de expectimax salen de `train` | Como en el resto de la tesis |
 
 ---
 
 ## 8. Fallos de batalla
 
-Showdown no empata. Abortos raros (WS, timeout harness, etc.):
-
-1. **Reintento 1 vez** el mismo BO1 (mismos equipos y lados).
-2. Si falla otra vez → `failures[]`; **no** sustituir por otro par.
-3. WR sobre válidos; \(k\approx 0\) se menciona en limitaciones.
-4. Si un pipeline falla en **> 2%** de sus partidas → **DQ**.
-
-| Parámetro | Valor | Propósito | Cómo influye |
-|-----------|------:|-----------|--------------|
-| Reintentos | 1 | Absorber fallos raros | Más reintentos ocultan inestabilidad del agente |
-| Sustitución de pares | prohibida | Mantener los mismos 100 | Remuestrear cambiaría el fixture |
-| Umbral DQ | 2% | Separar ruido de bot roto | Muy bajo → DQ por rarezas; muy alto → ranking sucio |
+1. Se reintenta **una vez** la misma serie (mismos equipos, lados y semilla).
+2. Si vuelve a fallar, va a `failures[]` y no se reemplaza.
+3. Las tasas se calculan sobre las series válidas; los fallos se informan.
+4. Un pipeline que falla en **más del 2 %** de sus series queda **descalificado (DQ)**.
 
 ---
 
-## 9. Métricas (qué va a Conclusión)
+## 9. Métricas y ranking
 
-| Métrica | Propósito | Cómo influye / se lee |
-|---------|-----------|------------------------|
-| WR agregado + **IC Wilson 95%** | Fuerza bruta del cruce | IC ancho → no sobreinterpretar 52–48 |
-| Puntos con \(\varepsilon=0.025\) | Ranking 1–11 estable | Empata cruces “casi 50–50”; evita pelear por 101–99 |
-| WR lado AB vs BA | Control de sesgo de pool | Si divergen mucho, el split A/B está desbalanceado |
-| WR vs bloque heurístico | Claim vs baselines | Responde “¿superamos lo clásico?” |
-| Tiempo / timeouts | Solo si hay timeouts sistemáticos | Con presupuesto holgado, no es claim principal |
+**Etapa 1: todos contra todos (ranking).**
 
-### Puntos (\(\varepsilon = 0.025\), \(N=200\))
+| Métrica | Cómo se calcula | Uso |
+|---|---|---|
+| **Ranking principal** | Bradley-Terry sobre las series, con IC 95 % de θ por *cluster bootstrap* (clúster = combinación × bloque de semillas) | Tabla de posiciones final |
+| Elo equivalente | 400 · log₁₀(e) · θ, con A (random) = 0 | Lectura intuitiva |
+| % de victoria por cruce | 200 series, con IC de Wilson | Descriptivo: la etapa 2 confirma |
+| Matriz por arquetipo | Victoria de cada agente por (su arquetipo, arquetipo rival): 5 × 5 | Qué plan maneja mejor cada agente y contra cuál sufre |
+| % por arquetipo propio | Promedio sobre los 10 rivales | "Con qué equipo es más fuerte" |
+| Partida 1, 2 y 3 de la serie | Victoria por partida | Si la memoria de serie ayuda en la Conclusión |
+| Puntos por cruce (1 / 0,5 / 0) | Como la 1.3, empate entre 47,5 % y 52,5 % | Solo descriptivo, para continuidad |
+| Tiempo por serie | Por agente | Costo de cada método |
 
-- Empate de cruce si \(|2w-N| \le 2\varepsilon N\) → victorias **95…105** → **0.5 / 0.5**.
-- Si no → **1** al de mayor WR.
+**Etapa 2: confirmación de los puestos contiguos.** Con el ranking de la etapa 1, para cada par de agentes **contiguos**
+(10 pares) se juega un bloque nuevo de **800 series** (las 25 combinaciones × 32), con semillas que no se usaron.
 
-Ejemplos: 104–96 y 105–95 empatan; **106–94** da el punto.
+| Regla | Criterio |
+|---|---|
+| "*i* está por encima de *j*" | Binomial exacta sobre el bloque nuevo, **Holm m = 10**, IC 95 % por *cluster bootstrap* que excluye 50 %, y la misma dirección que en la etapa 1 |
+| Superioridad práctica | Lo anterior y el límite inferior del IC ≥ 55 % (umbral provisional del protocolo, §3b) |
+| Sin confirmar | Los dos agentes comparten puesto ("sin diferencia demostrada") |
 
-### Desempate de puestos
+Elegir los pares con la etapa 1 y confirmarlos con series nuevas evita el sesgo de selección: la etapa 2 no reutiliza datos.
 
-1. Puntos de cruce  
-2. WR global  
-3. H2H  
-4. WR vs `{random, greedy_solo, greedy_joint, expectimax_bayesian}`  
-5. Id canónico  
-
----
-
-## 10. Orden de cruces
-
-Los 55 pares \(\{i,j\}\) se barajan con la seed permanente
-(`deterministic_cross_order`). Sirve para reanudar el harness y reproducir el
-orden en logs.
+**Desempate de la tabla final:** puesto confirmado de la etapa 2 → θ de Bradley-Terry → % de victoria global → % contra
+los 4 heurísticos → orden canónico.
 
 ---
 
-## 11. CLI y artefactos
+## 10. Orden de los cruces
 
-```bat
-python -m showdown.inference_sim.run_conclusion_e2e --write-pipelines
-python -m showdown.inference_sim.run_conclusion_e2e --freeze-snapshot --seed 42
-python -m showdown.inference_sim.run_conclusion_e2e --seed 42 --start-ps --run
-python -m showdown.inference_sim.run_conclusion_e2e --smoke --seed 42 --start-ps
-```
-
-PS local: `node pokemon-showdown start --no-security` (vía `--start-ps`).
-
-| Artefacto | Rol |
-|-----------|-----|
-| `pipelines.json` | Lista canónica de los 11 |
-| `snapshot.json` | 78 equipos de `eval`, A/B, 100 pares |
-| `progress.json` | Avance crash-safe |
-| `results.json` | Cruces + ranking machine-readable |
-| `report.txt` | Tabla de Conclusión |
-
-Tests de protocolo (sin PS): `tests/test_conclusion_eval.py`.
+Las 55 × 25 combinaciones se barajan con la semilla permanente y se reparten en tandas. Así, si la corrida se corta,
+lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 ---
 
-## 12. Limitaciones
+## 11. Registros
 
-- El WR está condicionado al meta del snapshot y a \(\pi\) de preview/combate
-  elegidas; no es “fuerza absoluta en todo VGC”.
-- Familia coherente ≠ victoria automática: un RL flojo puede quedar bajo Expectimax.
-- Hasta cablear checkpoints `team_preview_*` en players de combate, el preview
-  efectivo puede ser el del bot actual (documentar al congelar `pipelines.json`).
+| Artefacto | Contenido |
+|---|---|
+| `pipelines.json` | Lista canónica y checkpoints (con md5) |
+| `pool.json` | Los 5 equipos, su clase y la regla de elección |
+| `series.jsonl` | Cada serie: agentes, equipos, arquetipos, asientos, semilla, formación elegida, resultado por partida, turnos, tiempo |
+| `replays/` | Log de Showdown de cada partida (para medidas de plan, como en md1–md3) |
+| `results.json` / `report.md` | Ranking, intervalos, matrices por arquetipo, etapa 2 y fallos |
+
+---
+
+## 12. Etapas y costo
+
+| Etapa | Qué | Costo |
+|---|---|---|
+| 0. Piloto | 1 serie por combinación en los 55 cruces (1 375 series): mide el tiempo por serie de cada agente y prueba el programa de punta a punta | Por medir; G y H son los lentos |
+| 1. Todos contra todos | 11 000 series | Se estima con la etapa 0. Si supera el presupuesto, se reducen las series por combinación (mínimo 4) y se declara antes de jugar |
+| 2. Confirmación | 10 × 800 = 8 000 series | Ídem |
+
+---
+
+## 13. Cambios de código pendientes (nada implementado)
+
+| Pieza | Cambio |
+|---|---|
+| `archetypes` | Habilidad de la Mega en la detección de clase (§5) |
+| `conclusion_eval/snapshot.py` | Pool de 5 por regla en vez del snapshot de 78; `pool.json` |
+| `run_conclusion_e2e.py` | Series BO3 con memoria, formato M-D, 25 combinaciones por cruce, asientos alternados, reanudación |
+| `conclusion_eval/stats.py` / `report.py` | Bradley-Terry con *cluster bootstrap*, matrices por arquetipo y etapa 2 con Holm |
+| Entrenamiento de E, F, I, J, K | `--agent-team` con varios equipos propios y vista previa con varios equipos propios (§6) |
+| Pruebas | Las de la 1.3 (`tests/test_conclusion_eval.py`) más las nuevas |
+
+---
+
+## 14. Decisiones abiertas (del usuario)
+
+| Decisión | Recomendación | Motivo |
+|---|---|---|
+| ¿Los equipos A y B entran al pool? | No: el pool sale por la regla. A y B quedan como equipos de §4.53 | Los dos son tailwind, así que solo uno podría entrar, y elegirlo a mano rompe la regla |
+| ¿Qué pasa con la cola de E y F (§4.53, un equipo cada uno)? | Dejarla correr como paso intermedio y luego reentrenar con el pool | Da la base M-D de E y F y el registro por arquetipo; el reentrenamiento con el pool parte de ahí |
+| ¿Cuántas series por combinación? | 8 en la etapa 1 | Decidir con el costo medido en la etapa 0 |
+| Umbral de superioridad práctica | 55 % (el vigente) | Se puede subir antes de medir |
+
+---
+
+## 15. Limitaciones
+
+- El resultado vale para estos 5 equipos y Reg M-D: no es una fuerza absoluta en todo VGC. Con un equipo por
+  arquetipo, el arquetipo se confunde con ese equipo concreto.
+- Los agentes con red se entrenaron con estos equipos; los heurísticos, G y H no necesitan hacerlo. Es lo justo para cada
+  método, pero conviene decirlo.
+- Las partidas espejo (mismo equipo en los dos lados) están incluidas: 5 de 25 por cruce.
+- G y H corren con presupuesto fijo de búsqueda; con más tiempo podrían rendir más.
 
 ## Changelog
+
+| Versión | Notas |
+|---------|--------|
+| **2.0 (borrador)** | **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
 
 | Versión | Notas |
 |---------|--------|
