@@ -259,7 +259,8 @@ import torch
 out = sys.argv[1]
 bad, notes = [], []
 for fam in ('ppo', 'ddqn'):
-    cfg = torch.load(f'{out}/{fam}_humo/final.pt', map_location='cpu', weights_only=False).get('cfg') or {}
+    cfg = torch.load(f'{out}/{fam}_humo/final.pt', map_location='cpu', weights_only=False)
+    cfg = cfg.get('config') or cfg.get('cfg') or {}  # los checkpoints PPO y DDQN guardan 'config'
     cfg = cfg if isinstance(cfg, dict) else vars(cfg)
     if cfg.get('combat_vocab') != 'md2' or not cfg.get('obs_field_turns'):
         bad.append(f"{fam}: cfg sin combat_vocab md2 u obs_field_turns ({cfg.get('combat_vocab')}, {cfg.get('obs_field_turns')})")
