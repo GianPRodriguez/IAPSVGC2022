@@ -159,8 +159,17 @@ Reglas del plan:
 
 *(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
 
+- **F, antes del corte (md3, protocolo §5.48).** La vista previa con efectos de campo, que el corte usa, gana +6,0 pts
+  contra clima y +9,9 contra sol. Contra trick room pierde 3,6 pts (IC −6,4 a −0,8), y le va peor cuando cambia de
+  formación. Es un antecedente de F-D1 medido con otro equipo propio y otro combate: no la valida. Al cerrar el corte se
+  mira si la fila «rival TR» de F repite esa pérdida.
+- **BC compañero de F (mdbase, §5.49).** El m3 nuevo imita mucho mejor a jugadores M-D nuevos (NLL −0,87). Si F mejora
+  contra arquetipos humanos en el corte, el cambio de BC es una de las causas posibles, junto con el pool y los pasos
+  (límite ya declarado en §4.54).
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 0.1 | 2026-12-12 | Primera versión: hipótesis FODA de A–K, indicadores, criterios y formato del plan de mejoramiento. Pre-registrada antes de medir el corte (protocolo §4.54). |
+| 0.1.1 | 2026-12-12 | §6: observaciones post hoc de md3 (§5.48) y mdbase (§5.49) sobre F. Sin cambios en las hipótesis. |

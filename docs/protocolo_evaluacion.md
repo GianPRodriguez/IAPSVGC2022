@@ -4400,6 +4400,137 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.49 Base M-D v3 (mdbase): pool v3 con cuotas por arquetipo y BC m3 nuevo adoptado (R-B ✅); la vista previa BC se queda la de md1 (12-12-2026, código `b966949`)
+
+Pre-registro §4.51. Son 13 pasos y todos dieron rc = 0. La cola esperó a md3, arrancó a las 05:09 y terminó a las 05:37
+(28 min). Antes se cortó por el reinicio del servidor del 11-12 y `resume_queues.sh` la relanzó sola.
+
+**Datos (foto del 12-12, 05:28)**
+
+| Fuente | Partidas |
+|---|---|
+| Robot espectador (`md_live`) | 509 |
+| Showdown BO3 (`md_bo3`) | 649 |
+| Showdown BO1 (`md_bo1`) | 208 |
+| Repetidas (quitadas) | 110 |
+| **Total** | **1 366** partidas, 279 jugadores, 8 bots marcados, 407 hojas distintas |
+
+La descarga final duró 19 min y terminó sin error. El pool común de §4.54 se eligió antes, con una foto de 1 227 partidas;
+no cambia.
+
+**Pool v3:** 610 equipos.
+
+| Grupo | `train` | `val` | `eval` | `eval_md` |
+|---|---|---|---|---|
+| Equipos | 418 | 63 | 100 (sin cambio) | 92 |
+
+- Cuota por arquetipo entre los equipos nuevos (10–35 %): sin plan 22,9 %, clima 10,0 %, trick room 13,9 %, tailwind
+  30,3 %, terreno 22,9 %. **Cumple**, pero clima queda justo en el piso.
+- `eval_md` por clase (registro de la cola del corte): clima 8, sin plan 21, tailwind 28, terreno 21, trick room 13. Con
+  8 equipos de clima, el resultado por clase en clima será impreciso, como ya se había declarado.
+- Conjunto M-D del BC: 17 638 muestras.
+
+**BC (R-B, una sola mirada en prueba, jugadores que ningún BC vio)**
+
+| Pieza | Cuota M-D elegida en `val` | M-D: NLL md1 → nueva (dif., lím. sup.) | M-C: dif. (lím. sup.) | Jugadores M-D de prueba | Decisión |
+|---|---|---|---|---|---|
+| **m3** (compañero de entrenamiento) | 0,10 | 2,335 → 1,464 (**−0,871**, −0,747) | −0,052 (−0,041) | 29 | **✅ se adopta** |
+| **Vista previa** | 0,25 | 4,348 → 4,351 (+0,003, +0,026) | −0,010 (−0,004) | 27 | ❌ se queda la de md1 |
+| m1 (descriptivo) | 0,10 | 2,237 → 1,448 (−0,789) | −0,054 | 29 | — |
+| m2 (descriptivo) | 0,10 | 2,236 → 1,450 (−0,787) | −0,048 | 29 | — |
+
+- La cuota 0,50 fue la peor en las tres piezas de combate (NLL de prueba 1,37–1,40 frente a 1,32 con 0,10).
+- Por arquetipo (m3, M-D, descriptivo), todas las clases mejoran: sin plan −1,00, trick room −0,96, tailwind −0,94,
+  terreno −0,74, clima −0,37. Clima tiene solo 103 decisiones de 3 jugadores.
+- **Lectura.** La caída de la NLL M-D de 2,3 a 1,5 confirma el diagnóstico de §4.51: el BC de md1 había memorizado sus
+  pocas decisiones M-D. Con la parada por cuota y más jugadores, el nuevo generaliza a jugadores nuevos sin empeorar
+  M-C.
+- **La vista previa no mejora.** 161 decisiones M-D de prueba son pocas, y elegir 4 de 6 parece depender más de los
+  equipos que de los datos.
+
+**Salida (`base_v3.env`):**
+- Pool v3 con rivales M-D al 50 %.
+- `MDBASE_BC` = m3 nuevo (cuota 0,10); `MDBASE_BC_PREVIEW` = vista previa de md1.
+- El rival `htr_md` sigue con el m1 y la vista previa de md1, como estaba fijado.
+- Los humos de entrenamiento con el pool v3 y de evaluación en `eval_md` dieron rc = 0.
+- La cola del corte (§4.54) lee este archivo: arrancó con `BC nuevo=1`.
+
+**Límites.** R-B mide imitación, no fuerza de juego: que el BC nuevo entrene mejores agentes se ve recién en el corte.
+`eval_md` sale de las mismas partidas que entrenan al BC.
+
+### 5.48 Línea M-D v3 (md3): la vista previa con efectos de campo mejora clima (+6,0) sin retroceso general (R-F1, R-F2, R-F3 ✅), pero pierde en trick room (12-12-2026, código `e08ec4e`)
+
+Pre-registro §4.48 con la enmienda A. Son 170 trabajos con rc = 0 y ninguno con error: pruebas, vistas previas y 162
+evaluaciones. La cola terminó a las 05:08. Se usan los mismos checkpoints de combate BCMD (md1) en 6 corridas (s0–s2 y
+s10–s12); solo cambia la vista previa:
+- **BCMDc:** control, sin efectos de campo.
+- **BCMDF:** `pvMDF`, con efectos de campo.
+- **BCMDv21:** referencia v2.1b, sin reentrenar.
+
+**BCMDc → BCMDF**
+
+| Regla | Pares | BCMDc | BCMDF | Diferencia (IC 95 %) | Prueba | Cumple |
+|---|---|---|---|---|---|---|
+| **R-F1: N2a clima** | 1 440 | 68,1 % | 74,1 % | **+6,0 [+3,1, +9,0]** | b/c = 192/279, p < 0,0001 | ✅ |
+| **R-F2: N2a 3 clases sin retroceso** | 4 320 | 71,5 % | 72,1 % | +0,6 | cota −0,8 > −1,5 | ✅ |
+| **R-F2: N2b sin retroceso** | 4 800 | 85,5 % | 86,6 % | +1,1 | cota +0,1 > −1,5 | ✅ |
+| **R-F2: N2sol sin retroceso** | 2 880 | 59,8 % | 69,6 % | +9,9 | cota +8,0 > −1,5 | ✅ |
+| **R-F3: Primarina contra sol** | 2 880 | 56,7 % | 49,9 % | −6,8 (v2.1b 46,9 %) | umbral BCMDc − 10 | ✅ |
+| S-F1: N2a 3 clases mejora | 4 320 | 71,5 % | 72,1 % | +0,6 [−1,0, +2,2] | b/c = 661/687, p = 0,248 | ❌ |
+| S-F2: N2sol mejora | 2 880 | 59,8 % | 69,6 % | +9,9 [+7,6, +12,0] | b/c = 413/697, p < 0,0001 | ✅ |
+| S-F3: N2md mejora | 1 440 | 69,9 % | 73,1 % | +3,2 [+0,4, +6,0] | b/c = 198/244, p = 0,016 | ✅ |
+| S-F4: N2c sin retroceso | 720 | 73,9 % | 75,7 % | +1,8 | cota −1,4 > −1,5 | ✅ |
+
+En R-F3, BCMDc y BCMDF son el % de partidas N2sol que traen a Primarina, no el % de victorias.
+
+**Por clase (N2a):**
+
+| Clase | Diferencia (IC 95 %) |
+|---|---|
+| Clima | +6,0 [+3,1, +9,0] |
+| Trick room | **−3,6 [−6,4, −0,8]** |
+| Tailwind | −0,6 [−3,5, +2,5] |
+
+**S-F5: referencia v2.1b (BCMDv21)**
+
+| Comparación | Clima | 3 clases | N2sol |
+|---|---|---|---|
+| BCMDv21 → BCMDF | +5,7 [+2,6, +8,8] ✅ | +5,2 [+3,6, +6,8] ✅ | +4,8 [+2,5, +7,2] ✅ |
+| BCMDv21 → BCMDc | −0,3 [−3,5, +2,7] ❌ | +4,6 [+2,9, +6,3] ✅ | −5,1 [−7,5, −2,6] ❌ |
+
+**Mecanismo** (descriptivo):
+
+| Clase | Victoria si cambia de formación (c → F) | Arcanine-H traída (c → F) | Primarina traída (c → F) |
+|---|---|---|---|
+| Clima | 61,5 → 70,7 % | 81 → 91 % | 53 → 45 % |
+| Sol (N2sol) | 52,6 → 68,4 % | 80 → 95 % | 57 → 50 % |
+| Trick room | 77,3 → 69,9 % | 93 → 98 % | 77 → 83 % |
+
+- **Los efectos de campo arreglan lo que señalaban §5.38 (sin respuesta al clima) y la auditoría de §5.42 (anexo 3).** Contra clima y sol la vista previa cambia de
+  formación más y mejor, y trae más a Arcanine-H (+10 a +15 pts).
+- **BCMDF recupera y supera a la v2.1b.** El control sin efectos de campo (BCMDc) había perdido 5,1 pts contra sol
+  frente a la v2.1b; BCMDF queda 4,8 pts por encima.
+- **El costo está en trick room (−3,6, IC que no toca el 0).** BCMDF gana menos cuando cambia de formación contra trick
+  room (77,3 → 69,9 %) y trae menos a Raichu (24 → 17 %). No es una regla pre-registrada y R-F2 se cumple en el total
+  de las 3 clases, pero la pérdida es real y va al FODA de F como debilidad a vigilar en el corte.
+- S-F3 (+3,2 contra rivales M-D) es secundaria y no tiene corrección por las demás secundarias.
+
+**Hipótesis:**
+
+| Id | Hipótesis | Veredicto |
+|---|---|---|
+| H-F1 | R-F1 | ✅ |
+| H-F2 | R-F2 | ✅ |
+| H-F3 | S-F2 | ✅ |
+| H-F4 | Arcanine-H contra sol ≥ 15 pts más que en BCMDc | ✅, en el límite (80 → 95 %, porcentajes redondeados) |
+| H-F5 | R-F3 | ✅ |
+| H-F6 | Sin retroceso frente a BCMDv21 en N2sol | ✅ (cota +2,8) |
+
+**Siguiente paso** (regla de §4.48). **BCMDF mejora**, así que `obs_field` pasa a la vista previa de la línea M-D. El
+afinado conjunto de vista previa y combate que proponía §4.48 lo cubre ya el corte §4.54: la cola del corte arrancó
+con `vista previa vigente con efectos de campo=1` y reentrena pv1 y pv2 con su pool. La pérdida en trick room se sigue
+allí, en la matriz por arquetipo.
+
 ### 5.47 Línea M-D v2 (md2): la regla de tailwind no mejora a BCMD (R-MW1 ❌), pero BCMDW supera a C5MD (R-MW3 ✅) (10-12-2026, código `e08ec4e`)
 
 Pre-registro §4.47. Son 6 entrenamientos y 162 evaluaciones, todos con rc = 0. Partidas nuevas, las mismas para los tres
@@ -6177,3 +6308,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-11 | **§4.53 fijado:** E (DDQN, equipo A) y F (PPO, equipo B) en Reg M-D, con los equipos que dio el usuario. Cada agente tiene su vista previa; se retiran la vista previa común y R-V1 / R-V2. Reglas R-FM1, R-FM2, R-EM1 y R-EM2 sobre agentes completos. Registros por arquetipo (`showdown/rl/episode_log.py`, `policy_diag`, `showdown/human_bc/ef_report.py`) y cola `scripts/server/ef_md_queue.sh`, que espera a MDBASE_DONE |
 | 2026-12-11 | Borrador de la Conclusión 2.0 (`conclusion_eval_protocol.md`, no fijado ni encolado): Reg M-D con BO3, pool común de 5 equipos (uno por arquetipo) con las 25 combinaciones por cruce, Bradley-Terry y confirmación con Holm de los puestos contiguos. Exige entrenar a E, F, I, J y K con los 5 equipos |
 | 2026-12-12 | **§4.54 fijado:** corte del 20-12 (temporal). Pool común de 5 arquetipos con datos M-D (regla de selección modificada, aprobado por el usuario; fuera del repo), excluido como rival. E y F entrenan con el pool (sorteo por serie, 1,5M pasos, evaluación reducida, sin regla de adopción); cola `corte_ef_queue.sh` (reemplaza a `ef_md_queue.sh`, detenida antes de medir). FODA de A–K como hipótesis medibles y plan de mejoramiento por agente (`foda_agentes.md` v0.1) |
+| 2026-12-12 | §5.48 md3: **BCMDF mejora** (R-F1 clima +6,0 [+3,1, +9,0]; R-F2 sin retroceso en N2a, N2b y N2sol; R-F3 ✅); N2sol +9,9; frente a v2.1b +5,2 en 3 clases; trick room −3,6 [−6,4, −0,8] (al FODA de F). `obs_field` queda en la vista previa M-D; el afinado conjunto lo cubre el corte §4.54 |
+| 2026-12-12 | §5.49 mdbase: 1 366 partidas M-D, pool v3 de 610 equipos (`eval_md` 92) con cuotas por arquetipo cumplidas (clima en el piso, 10 %); **R-B: m3 nuevo adoptado** (NLL M-D −0,87, M-C sin retroceso, 29 jugadores de prueba); la vista previa BC sigue la de md1 (+0,003) |
+| 2026-12-12 | Corte §4.54: la cola falló a las 05:40 en dos pruebas de `test_own_team_pool.py`, que no se aislaban de `PS_TEAM_EXCLUDE_DIR` (la cola lo exporta con el pool5). Se arreglaron las pruebas (deb65d6), sin cambios en el código medido, y la cola se relanzó a las 12:59 desde `_v7`. Se perdieron ~7 h 20 min |
