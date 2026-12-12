@@ -7,6 +7,7 @@ con las observaciones de combate. Nunca poda StatBelief.candidates.
 from __future__ import annotations
 
 import json
+import re
 import os
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -35,6 +36,16 @@ _loaded_split: Optional[str] = None
 
 def _norm(s: Optional[str]) -> str:
     return normalize_name(s or '') or ''
+
+
+_MEGA_SUFFIX = re.compile(r'-mega(?:-[xyz])?$', re.IGNORECASE)
+
+
+def mega_base(species: Optional[str]) -> str:
+    """Especie base normalizada de un nombre de Mega con guion (``Charizard-Mega-Y`` → ``charizard``); '' si no lo es.
+    Sin guion no se recorta (``Yanmega`` no es una Mega)."""
+    raw = str(species or '').strip()
+    return _norm(_MEGA_SUFFIX.sub('', raw)) if _MEGA_SUFFIX.search(raw) else ''
 
 
 def _sp_tuple(sp: dict) -> Tuple[int, int, int, int, int, int]:
@@ -130,12 +141,16 @@ def load_meta_sp_prior(path: Optional[Path] = None, *, force: bool = False) -> i
             if not species:
                 continue
             tup = _sp_tuple(sp)
-            _spread_index[species][nature][tup] += 1
+            # §4.49: con el prior del pool, un conjunto guardado con el nombre de la Mega (``charizard-mega-y``) se
+            # indexa también bajo la especie base, que es la que se busca antes de megaevolucionar.
+            keys = [species] + ([b] if pooled and (b := mega_base(mon.get('species'))) and b != species else [])
+            for sid in keys:
+                _spread_index[sid][nature][tup] += 1
+                for i, stat in enumerate(STAT_KEYS):
+                    _marginal_index[sid][nature][stat][tup[i]] += 1
+                    _species_marginal[sid][stat][tup[i]] += 1
             for i, stat in enumerate(STAT_KEYS):
-                val = tup[i]
-                _marginal_index[species][nature][stat][val] += 1
-                _species_marginal[species][stat][val] += 1
-                _global_marginal[stat][val] += 1
+                _global_marginal[stat][tup[i]] += 1
             n += 1
     _sample_count = n
     return n

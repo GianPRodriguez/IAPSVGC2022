@@ -2903,60 +2903,104 @@ Raichu y Staraptor, por clase y contra sol.
 - **Potencia de N2sol:** con 1 440 pares, la cota > −1,5 pide una diferencia observada de aproximadamente +1 pt o más.
   Con 720 pares habría pedido aproximadamente +2,4.
 
-### 4.49 G y H en Reg M-D: H-P1 y H-P2 en una sola corrida (BORRADOR del 09-12-2026, no fijado)
+### 4.49 G y H en Reg M-D: H-P1 y H-P2 en una sola corrida (FIJADO el 12-12-2026, antes de medir)
 
-Decisión del usuario del 09-12-2026: una sola corrida, con H-P1 y H-P2 mejoradas, ya en Reg M-D y con los
-descubrimientos de lo encolado (md2 y md3). Reemplaza a §4.22. **Esto es un borrador:** las reglas, los brazos y las
-semillas se fijan cuando terminen md2 y md3, antes de medir. No hay nada encolado.
+Decisión del usuario (09-12-2026): una sola corrida, con H-P1 y H-P2 mejoradas, ya en Reg M-D. Reemplaza a §4.22, que no
+se midió. Pedido del 10-12: G y H juegan con equipos M-D. Fijado el 12-12, después de md3 (§5.48) y de la base M-D v3
+(§5.49). Es la fase 2 de la cadena del corte (§4.54).
 
-**Equipos (pedido del usuario, 10-12-2026): G y H juegan con equipos Reg M-D en vez de los actuales.** G y H buscan en cada
-turno y no se entrenan con un equipo fijo, así que pueden pilotar cualquiera. Propuesta para la versión final:
-- **Principal:** los dos jugadores con equipos del grupo nuevo `eval_md` del pool v3 (§4.51), con ida y vuelta (cada
-  enfrentamiento se juega también con los equipos cambiados). Son equipos M-D que ningún agente vio, repartidos por arquetipo.
-- **Secundaria:** los 100 equipos `eval` de siempre, solo para comprobar que no se pierde fuera de M-D.
-- La corrida va después de la base M-D v3. Los equipos salen de hojas abiertas, con stat points estándar.
+**Preguntas**
+1. ¿El plan propio (extensión P) mejora a G y a H cuando pilotan equipos de clima o terreno? (H-P1)
+2. ¿La memoria de serie ayuda más a G con equipos de Trick Room? (H-P2)
+3. Descriptivo: ¿cuánto ganan G y H a los heurísticos en M-D, por arquetipo del equipo propio?
 
-**Lo que ya se puede decidir:**
+**Entorno**
 
-| Tema | Propuesta |
+| Tema | Valor |
 |---|---|
-| Entorno | Motor M-D, `CHAMPIONS_DEX=md`, `PS_TEAM_POOL=v2` (253 equipos M-C y 47 M-D). Resultado total y por regulación |
-| Prior de SP | `META_SP_PRIOR_POOL=1` para todos los jugadores: el prior sale del pool v2 y no solo del compendio M-C. Apagada por defecto, así que no cambia md1–md3 |
-| Base | G 8 y H 2.3, cada uno con y sin la mejora, con las mismas partidas |
-| Preguntas | (1) ¿el plan propio mejora a G y a H?; (2) ¿la memoria de serie ayuda más a G con Trick Room?; (3) ¿G y H siguen por encima de los heurísticos en M-D? |
-| Rivales | Nivel 3 y joint normal, como en §4.22. Falta decidir si se suma el BC M-D |
+| Motor y datos | Carpeta M-D del servidor; `base_v3.env` de mdbase: pool v3, `CHAMPIONS_DEX=md`, formato `gen9championsvgc2026regmdbo3` (BO3) |
+| Equipos | **Los dos jugadores con equipos de `eval_md`** (~92, M-D, que ningún agente vio). Por semilla se usan todos (el número par más grande), en pares con ida y vuelta: el agente pilota cada equipo una vez por semilla |
+| Prior de SP | `META_SP_PRIOR_POOL=1` para todos los jugadores: el prior sale del pool v3 (solo `train`, sin `eval_md`). Los conjuntos guardados con nombre de Mega se indexan también bajo la especie base (cambio de este pre-registro; sin la bandera nada cambia) |
+| Rivales | `greedy_joint` nivel 3 (juega su plan; sufijo 3) y joint normal (sufijo 0), como §4.22 |
+| Búsqueda | 200 simulaciones (por defecto), sin cambios en G ni en H |
 
-**Equipos por plan principal** (`detect_plans`, dex M-D):
+**Brazos.** Entorno explícito en cada brazo, sin depender de los valores por defecto del jugador.
+- G3 = G 5.2 (`MCTS_SERIES=0`). **Corrección:** la cola de §4.22 no apagaba la serie en G3, y con el valor por defecto
+  de G 8 ese brazo habría sido igual a GS3. Nunca corrió.
+- GS3 / GS0 = G 8. GSP3 / GSP0 = G 8 + P.
+- HAS3 / HAS0 = H 2.3. HASP3 / HASP0 = H 2.3 + P.
 
-| Plan | Reg M-C | Reg M-D | Total |
-|---|---|---|---|
-| Clima (lluvia, sol, arena, nieve) | 42 | 15 | 57 |
-| Trick Room | 34 | 8 | 42 |
-| Tailwind | 106 | 15 | 121 |
-| Campo | 41 | 3 | 44 |
-| Sin plan | 30 | 6 | 36 |
+**Extensión P** (`MCTS_OWN_PLAN=1`): la misma de §4.22, sin cambios. Actúa con planes de clima o terreno que pone una
+habilidad al entrar. En la vista previa suma la formación del plan y +0,05 a las formaciones que abren con su pareja;
+en los cambios forzados mete al que pone el plan (o al mejor que lo aprovecha) si tiene al menos 25 % de vida.
 
-Los equipos M-D solos son pocos por clase, así que las pruebas van sobre el total y M-D se informa aparte.
+**Pruebas** (Holm m = 5, α = 0,05, p unilaterales; `scripts/server/gh_md_stats.py`). Clase del equipo propio:
+`foe_pool._plan_class`, la misma de la cola del corte.
 
-**Lo que depende de md2 y md3:**
+| Id | Prueba | Cambio frente a §4.22 |
+|---|---|---|
+| **P1_G** | GSP3 > GS3 en las series donde G pilota un equipo de **clima o terreno** (McNemar pareado por semilla, dirección y equipos) | Suma terreno: P también actúa ahí y en `eval_md` terreno tiene 21 equipos y clima 8 |
+| **P1_H** | HASP3 > HAS3, ídem | Ídem |
+| **NI_G** | GSP0 no inferior a GS0 en todas las series (margen −1,5 pts) | — |
+| **NI_H** | HASP0 no inferior a HAS0, ídem | — |
+| **P2_G** | (GS3 − G3 con equipo propio de Trick Room) > (GS3 − G3 con el resto), error estándar robusto por equipo | — |
 
-| Resultado | Qué cambiaría en el diseño |
-|---|---|
-| md1 (§5.46, ya medido): la receta BC gana en Trick Room | Candidata: extender el plan propio, hoy solo para clima y campo, a Trick Room |
-| md2 (§5.47, ya medido): la regla de tailwind no mejora | Tailwind queda fuera del plan propio |
-| md3: ¿los efectos de campo en la vista previa mejoran en clima? | Si mejoran, revisar que la vista previa por búsqueda valore bien el clima propio y el rival |
+**Decisión**
+- **G 8.1 = G 8 + P** si se rechazan P1_G y NI_G; si no, G sigue en 8.
+- **H 2.4 = H 2.3 + P** si se rechazan P1_H y NI_H; si no, H sigue en 2.3.
+- La versión que salga es la que entra al torneo del corte (Conclusión 2.0).
+- P2 es un hallazgo sobre cuándo sirve la serie y no cambia ningún valor por defecto.
 
-**Comprobado el 09-12-2026:**
-- La extensión P pasa sus pruebas con el dex M-D y el pool v2.
-- Sin la bandera, al 10 % de los Pokémon de los equipos M-D (28 de 282) le falta su especie en el prior; en M-C, al 4 %
-  (61 de 1 518). Parte son diferencias de nombre. Con la bandera, la especie de todos los equipos del pool está en el
-  prior. Con la separación `eval`, el prior sigue viendo solo `train`.
+**Muestra y semillas.** Bloque nuevo **C21 = 11401–11451** (51 semillas) para los 9 brazos. Humo con la semilla 9004.
+- Por semilla: ~92 series (el agente pilota cada equipo una vez).
+- P1: ~29 equipos de clima o terreno × 51 ≈ 1 480 series pareadas por agente. Potencia ~85 % para +4 pts antes de Holm,
+  como §4.22.
+- P2: ~13 equipos de Trick Room × 51 ≈ 660 series. **Menos que en §4.22** (que pedía ~1 400, con el doble de semillas
+  para G3 y GS3). Con el plazo del corte no se duplican; la potencia para una interacción de +5 pts baja a ~45 %. Si P2
+  no se rechaza, el informe dice que no se puede descartar el efecto.
 
-**Por revisar antes de fijar:**
-- 39 conjuntos del pool están guardados con el nombre de la Mega (`charizard-mega-y`) y la búsqueda del prior usa la
-  especie base. Esos conjuntos podrían no usarse.
-- En sol con Charizard-Mega-Y el clima llega al megaevolucionar, no al entrar. La extensión P lo trata como si lo pusiera
-  al entrar.
+**Orden y costo**
+- Espera `EF_DONE ok` del corte E/F (un método a la vez; si E/F falla y se relanza, sigue esperando).
+- **Cambio de orden frente a §4.54** (que ponía I/J/K antes): G/H va primero porque ya está fijado y no depende de F.
+  Mientras corre se analiza F y se fija I/J/K etapa 1, que esperará `GH_MD_DONE`.
+- Pruebas → humo bajo carga (56 equipos de `eval_md`, debe dar 0 errores, 56 registros, formato M-D y grupo `eval_md`).
+- Orden de los brazos: primero los que deciden (GS3, GSP3, HAS3, HASP3), después la no inferioridad (GS0, GSP0, HAS0,
+  HASP0) y al final G3.
+- Son 459 corridas de ~92 series (~42 000 series), parecido a las ~56 000 de §4.22, que se estimaron en 18 h.
+  Estimación: **~18–24 h**; la velocidad de G y H en M-D se mide en el humo.
+
+**Código congelado** en el commit de este pre-registro. La cola (`scripts/server/gh_md_queue.sh`, salida
+`~/iapsvgc_runs/gh_md`, marca `GH_MD_DONE`) no mide si cambió desde ese commit cualquiera de estos: `mcts_puct`,
+`mcts_puct_nash`, `greedy_joint`, `greedy_solo`, `meta_sp_prior.py`, `regulation.py`, `validated_greedy_player.py`,
+`run_robust_e2e.py`, `confirm_stats.py` o las dos estadísticas.
+
+**Comprobado antes de fijar (12-12-2026)**
+- Humo en la portátil con el pool v3 del ensayo en seco: G 8 + P contra el nivel 3 en M-D, 4 series de `eval_md`, sin
+  errores, registro por serie completo.
+- `run_robust_e2e` no aceptaba `--team-split eval_md`; ahora acepta todos los grupos de `team_split`.
+- Prior y Mega: en el pool v2 hay 19 conjuntos con nombre de Mega (`Charizard-Mega-Y`, `Camerupt-Mega`, …) que la
+  búsqueda por especie base no encontraba. Ahora se encuentran (prueba nueva).
+
+**Expectativa a priori**
+
+| Prueba | Expectativa | Probabilidad subjetiva |
+|---|---|---|
+| P1_G | +2 a +5 pts con clima o terreno | ~50 % (terreno lo pone casi siempre el líder igual, y P ayuda menos ahí) |
+| P1_H | +2 a +5 pts | ~50 % |
+| NI_G / NI_H | Sin pérdida | ~85 % cada una |
+| P2_G | Interacción de +3 a +6 pts | ~30 % (menos potencia y la exploración tenía sesgo de selección) |
+
+**Límites declarados**
+- **Inferencia de SP con Regidrago.** En el humo de la portátil, la creencia de la inferencia colapsó a un valor que
+  excluye los SP verdaderos de Regidrago (196 controles fallidos, todos de esa especie). Es un problema anterior de la
+  inferencia en M-D, igual para los dos brazos de cada prueba; puede bajar el nivel absoluto contra equipos con
+  Regidrago. La estadística informa los fallos por especie y se diagnostica aparte.
+- Con Charizard-Mega-Y el sol llega al megaevolucionar, no al entrar. P lo trata como si lo pusiera al entrar.
+- La regla del cambio forzado es rígida y el bono de la vista previa (+0,05) se fijó a priori, sin ajuste (como §4.22).
+- Los equipos de `eval_md` salen de repeticiones con stat points estándar; el prior no los ve (solo `train`).
+- Solo rivales heurísticos: no se suma el BC M-D. Contra humanos y BC se mide en el torneo del corte.
+- La extensión de P a Trick Room (candidata del borrador) **no** entra: Trick Room se pone con un movimiento, no al
+  entrar, y la regla de P no aplica sin otro diseño. Tailwind queda fuera por md2 (§5.47).
 
 ### 4.50 I, J y K en Reg M-D con los últimos descubrimientos (BORRADOR del 10-12-2026, no fijado)
 
@@ -6312,3 +6356,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-12 | §5.49 mdbase: 1 366 partidas M-D, pool v3 de 610 equipos (`eval_md` 92) con cuotas por arquetipo cumplidas (clima en el piso, 10 %); **R-B: m3 nuevo adoptado** (NLL M-D −0,87, M-C sin retroceso, 29 jugadores de prueba); la vista previa BC sigue la de md1 (+0,003) |
 | 2026-12-12 | Corte §4.54: la cola falló a las 05:40 en dos pruebas de `test_own_team_pool.py`, que no se aislaban de `PS_TEAM_EXCLUDE_DIR` (la cola lo exporta con el pool5). Se arreglaron las pruebas (deb65d6), sin cambios en el código medido, y la cola se relanzó a las 12:59 desde `_v7`. Se perdieron ~7 h 20 min |
 | 2026-12-12 | Corte §4.54, segundo fallo (13:12): la comprobación de los humos leía la clave `cfg` del checkpoint, pero PPO y DDQN guardan `config`; los humos estaban bien (`combat_vocab=md2`, contadores de turnos activos). Se corrigió solo la comprobación (2666685), probada con los humos reales, y la cola se relanzó a las 13:22 desde `_v8`. Se perdieron ~25 min más |
+| 2026-12-12 | **§4.49 fijado:** G y H en Reg M-D (H-P1 y H-P2 en una corrida), los dos jugadores con `eval_md`, prior de SP del pool v3 con Mega bajo la especie base, C21 = 11401–11451 (51 semillas, ~92 series cada una), P1 sobre clima **y terreno**, P2 con menos potencia (declarado). Corrige G3 (la cola de §4.22 no apagaba la serie). Cola `gh_md_queue.sh` (espera EF_DONE ok), no encolada |

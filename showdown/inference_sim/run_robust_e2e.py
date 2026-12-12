@@ -67,6 +67,7 @@ from showdown.inference_sim.ps_server import (
     ps_start_hint,
 )
 from showdown.inference_sim.soundness import SoundnessReport, format_timeline_example
+from showdown.inference_sim.team_split import SPLITS as TEAM_SPLITS
 from showdown.inference_sim.team_factory import (
     TeamMeta,
     active_teams,
@@ -1986,11 +1987,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         help='Igual que --preview-a para B (no admite --b-raw ni B random). Env: PS_PREVIEW_B',
     )
     parser.add_argument(
-        '--team-split', choices=['all', 'train', 'eval'], default=None,
+        '--team-split', choices=list(TEAM_SPLITS), default=None,
         help=(
             'Grupo de equipos: all (300, defecto; con el que se midieron los baselines), '
             'train (200) o eval (100, evaluación final). Con train/eval el prior de SP y '
-            'los mundos de expectimax salen solo de train. Env: PS_TEAM_SPLIT'
+            'los mundos de expectimax salen solo de train. eval_md solo con PS_TEAM_POOL=v3 (§4.49). Env: PS_TEAM_SPLIT'
         ),
     )
     parser.add_argument('--shard', default=None, help=argparse.SUPPRESS)
