@@ -10,7 +10,10 @@ A, B = 'showdown/rl/data/md_team_a.txt', 'showdown/rl/data/md_team_b.txt'
 
 
 @pytest.fixture
-def pool(tmp_path):
+def pool(tmp_path, monkeypatch):
+    # La cola del servidor exporta PS_TEAM_EXCLUDE_DIR (pool5, con el Equipo B): el test parte sin exclusión.
+    monkeypatch.delenv('PS_TEAM_EXCLUDE_DIR', raising=False)
+    TF._excluded_sigs.cache_clear()
     shutil.copy(B, tmp_path / 'tailwind.txt')
     shutil.copy(A, tmp_path / 'atail.txt')
     return tmp_path
