@@ -65,6 +65,9 @@ def test_content_covers_all_agents():
     for k in AGENT_LETTERS:
         assert POR_DENTRO[k] and set(FODA[k]) == {'F', 'O', 'D', 'A'}
         assert AGENTS_V2[k]['preview'] in PREVIEWS
+        assert AGENTS_V2[k]['preview_nombre'] and AGENTS_V2[k]['preview_como']   # fichas autocontenidas
+        texto = ' '.join(str(v) for v in AGENTS_V2[k].values()) + POR_DENTRO[k]
+        assert 'el mismo texto' not in texto
 
 
 def test_jugar_page_lists_11_agents_without_server_choice(monkeypatch):

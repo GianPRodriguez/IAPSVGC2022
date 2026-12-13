@@ -24,10 +24,10 @@ def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
 
     col_p, col_c = st.columns(2)
     with col_p:
-        st.markdown(f'**Team Preview: cómo elige su equipo** · {prev["nombre"]}')
-        st.write(prev['como'])
+        st.markdown(f'**Team Preview** · {a.get("preview_nombre", prev["nombre"])}')
+        st.write(a.get('preview_como', prev['como']))
     with col_c:
-        st.markdown(f'**Combate: cómo decide cada turno** · {a["combate"]}')
+        st.markdown(f'**Combate** · {a["combate"]}')
         st.write(a['como_juega'])
 
     st.caption(f'**¿Entrena?** {a["entrena"]} · **Velocidad al jugar:** {a["velocidad"]}')
@@ -53,12 +53,9 @@ def partida() -> None:
 def nota_tesis(letter: str) -> None:
     """Nota de tesis: cómo funciona por dentro y FODA resumido (hipótesis del corte)."""
     a = AGENTS_V2[letter]
-    prev = PREVIEWS[a['preview']]
     st.markdown('#### Nota de tesis')
-    st.markdown('**Cómo funciona por dentro**')
     st.write(POR_DENTRO[letter])
-    st.caption(f'Preview: {prev["nombre"]} (entrena: {prev["entrena"]}) · Combate: {a["combate"]} · '
-               f'Especificación: `{a["spec"]}`')
+    st.caption(f'Especificación: `{a["spec"]}`')
 
     st.markdown('**FODA resumido**')
     f = FODA[letter]
