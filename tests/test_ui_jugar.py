@@ -92,5 +92,6 @@ def test_inicio_status_cards_and_links(monkeypatch):
     assert not at.exception
     metrics = {m.label: m.value for m in at.metric}
     assert metrics['Agentes listos'] == '4 / 11'
-    assert metrics['Cuenta del bot'] == 'Falta'
+    assert metrics['Bot'] == '—'
+    assert [b.label for b in at.button] == ['Ir a Jugar →', 'Abrir Laboratorio →']
     assert all('Público' not in m.value for m in at.markdown)

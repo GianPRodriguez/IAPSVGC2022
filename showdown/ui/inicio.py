@@ -23,35 +23,39 @@ st.markdown(
     '**entender** cómo decide cada uno y **practicar** contra bots.'
 )
 
-# Estado del entorno: lo que hoy se puede hacer.
+# Estado del entorno (sin borde: es información, no se hace clic).
 bot_user, bot_pass, _ = load_bot_credentials()
-cuenta_ok = bool(bot_user and bot_pass)
 n_ok, n_all = len(PLAYABLE_LETTERS), len(AGENT_LETTERS)
 c1, c2, c3 = st.columns(3)
-with c1, st.container(border=True):
+with c1:
     st.metric('Formato', 'Reg M-D')
     st.caption('BO3 · Open Team Sheets')
-with c2, st.container(border=True):
+with c2:
     st.metric('Agentes listos', f'{n_ok} / {n_all}')
     st.caption(f'{PLAYABLE_LETTERS[0]}–{PLAYABLE_LETTERS[-1]} listos · {AGENT_LETTERS[n_ok]}–{AGENT_LETTERS[-1]} entrenando')
-with c3, st.container(border=True):
-    st.metric('Cuenta del bot', 'Configurada' if cuenta_ok else 'Falta')
-    st.caption(f'🟢 {bot_user}' if cuenta_ok else '🔴 Agrega PS_USERNAME y PS_PASSWORD al .env')
+with c3:
+    if bot_user and bot_pass:
+        st.metric('Bot', bot_user)
+    else:
+        st.metric('Bot', '—')
+        st.caption('Falta PS_USERNAME / PS_PASSWORD en el .env')
 
 st.divider()
 
-# Accesos directos.
+# Accesos directos (con borde y botón: aquí se hace clic). Textos de igual largo para que las tarjetas queden parejas.
 col1, col2 = st.columns(2, gap='medium')
 with col1, st.container(border=True):
     st.subheader('⚔️ Jugar')
-    st.write('Elige un agente, lee cómo piensa y recibe un reto BO3 en Showdown con el equipo que subas. '
-             'Mientras juegas, ves su recompensa en tiempo real.')
-    st.page_link('pages/2_Jugar.py', label='Ir a Jugar →', width='stretch')
+    st.write('Elige un agente, lee cómo piensa y recibe un reto BO3 con tu equipo. '
+             'Ves su recompensa en tiempo real.')
+    if st.button('Ir a Jugar →', type='primary', width='stretch', key='ir_jugar'):
+        st.switch_page('pages/2_Jugar.py')
 with col2, st.container(border=True):
     st.subheader('🧪 Laboratorio')
-    st.write('Sesiones de práctica de un agente contra otros bots en Showdown. '
-             'Consumen tiempo y CPU: lee la advertencia antes de empezar.')
-    st.page_link('pages/3_Laboratorio.py', label='Abrir Laboratorio →', width='stretch')
+    st.write('Sesiones de práctica de un agente contra otros bots. '
+             'Requieren tiempo y uso intensivo de CPU.')
+    if st.button('Abrir Laboratorio →', width='stretch', key='ir_lab'):
+        st.switch_page('pages/3_Laboratorio.py')
 
 with st.expander('📖 Glosario rápido', expanded=False):
     st.markdown(
