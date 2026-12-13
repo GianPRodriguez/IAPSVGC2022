@@ -43,9 +43,11 @@ PAGES = [
 nav = st.navigation(PAGES)
 
 # Barra lateral, debajo del menú: formato y servidor (iguales en todas las páginas).
-from showdown.ui.battle_bridge import FORMAT_FIXED, SERVER_OFFICIAL  # noqa: E402
+from showdown.ui.battle_bridge import FORMAT_FIXED, SERVER_OFFICIAL, load_bot_credentials  # noqa: E402
 
 with st.sidebar:
-    st.caption(f'**Formato:** `{FORMAT_FIXED}`  \n**Servidor:** oficial (`{SERVER_OFFICIAL.split(":")[0]}`)')
+    _bot = load_bot_credentials()[0] or '— (falta en .env)'
+    st.caption(f'**Bot:** {_bot}  \n**Formato:** `{FORMAT_FIXED}`  \n'
+               f'**Servidor:** oficial (`{SERVER_OFFICIAL.split(":")[0]}`)')
 
 nav.run()

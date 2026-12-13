@@ -77,10 +77,11 @@ def test_jugar_page_lists_11_agents_without_server_choice(monkeypatch):
     assert len(at.selectbox[0].options) == 11
     assert all('Servidor' not in r.label for r in at.radio)
     assert all('11 agentes' not in e.label for e in at.expander)
-    assert at.button[0].disabled is False                # A se puede invitar
+    assert [b.label for b in at.button] == ['Invitar a BO3']   # A se puede invitar
     at.selectbox[0].set_value('G').run()
     assert not at.exception
-    assert at.button[0].disabled is True                 # G está en entrenamiento
+    assert not at.button                                         # G está en entrenamiento: sin invitación
+    assert any('en entrenamiento' in i.value for i in at.info)
 
 
 def test_inicio_status_cards_and_links(monkeypatch):
@@ -95,3 +96,16 @@ def test_inicio_status_cards_and_links(monkeypatch):
     assert metrics['Bot'] == '—'
     assert [b.label for b in at.button] == ['Ir a Jugar →', 'Abrir Laboratorio →']
     assert all('Público' not in m.value for m in at.markdown)
+
+
+def test_jugar_sample_team_shows_ready_line(monkeypatch):
+    testing = pytest.importorskip('streamlit.testing.v1')
+    import showdown.ui.battle_bridge as bb
+    import showdown.ui.team_view as tv
+    monkeypatch.setattr(bb, 'load_bot_credentials', lambda: ('bot', 'x', ''))
+    monkeypatch.setattr(tv, 'sprite_url', lambda species: None)        # sin red en los tests
+    at = testing.AppTest.from_file(str(ROOT / 'showdown' / 'ui' / 'pages' / '2_Jugar.py'), default_timeout=60)
+    at.run()
+    at.radio[0].set_value('Equipo A').run()
+    assert not at.exception
+    assert any(s.value.startswith('Equipo listo: ') and s.value.count(',') == 5 for s in at.success)

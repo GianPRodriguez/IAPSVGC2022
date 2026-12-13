@@ -30,12 +30,10 @@ def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
         st.markdown(f'**Combate: cómo decide cada turno** · {a["combate"]}')
         st.write(a['como_juega'])
 
-    m1, m2 = st.columns(2)
-    m1.metric('¿Entrena?', a['entrena'])
-    m2.metric('Velocidad al jugar', a['velocidad'])
-
-    st.success('**Punto fuerte:** ' + a['fuerte'])
-    st.warning('**Límite:** ' + a['debil'])
+    st.caption(f'**¿Entrena?** {a["entrena"]} · **Velocidad al jugar:** {a["velocidad"]}')
+    f_col, l_col = st.columns(2)
+    f_col.markdown(f'✅ **Punto fuerte:** {a["fuerte"]}')
+    l_col.markdown(f'⚠️ **Límite:** {a["debil"]}')
 
     if es_tesis:
         nota_tesis(letter)

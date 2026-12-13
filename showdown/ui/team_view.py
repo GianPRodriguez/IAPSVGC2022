@@ -92,3 +92,17 @@ def render_team(text: str, *, per_row: int = 3) -> None:
                 moves = mon['moves'] or []
                 if moves:
                     st.markdown('\n'.join(f'- {mv}' for mv in moves))  # type: ignore[union-attr]
+
+
+def render_team_strip(text: str) -> None:
+    """Una fila con la imagen y el nombre de cada Pokémon (vista rápida antes de invitar)."""
+    mons = parse_export(text)
+    if not mons:
+        return
+    cols = st.columns(max(len(mons), 6))
+    for col, mon in zip(cols, mons):
+        with col:
+            url = sprite_url(str(mon['species']))
+            if url:
+                st.image(url, width=64)
+            st.caption(str(mon['species']))

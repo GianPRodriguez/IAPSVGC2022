@@ -32,7 +32,12 @@ configurada o no en `.env`), dos tarjetas con acceso directo a Jugar y Laborator
 lateral de todas las páginas muestra el formato y el servidor oficial. Jugar y Laboratorio usan ancho completo.
 
 1. **Jugar** (incluye la antigua Aprender):
-   - Arriba, un desplegable explica las dos decisiones de una partida: Team Preview y combate.
+   - Dos zonas: a la izquierda la preparación (1. agente y ficha, 2. equipo, 3. usuario + Invitar en una línea); a la
+     derecha el **monitor de la partida** (estado, rival, serie BO3 y recompensa en vivo), siempre a la vista. En
+     pantallas chicas se apilan. La guía de Team Preview y combate está en el botón «❓ Guía rápida VGC».
+   - Ficha con selector compacto «Jugador de VGC / Estudiante / tesis» (`st.segmented_control`).
+   - Equipo en pestañas: pegar export, subir .txt o **equipo de muestra** (equipos A y B de E/F en M-D). Al cargarlo
+     aparece «Equipo listo: …», una fila con las 6 imágenes y el detalle en un desplegable.
    - **Agentes:** los 11 (A–K). Hoy se invita a los heurísticos A–D (motor clásico, `battle_bridge.py`). E–K
      aparecen con su ficha y la etiqueta «en entrenamiento», con el botón Invitar desactivado, hasta que el corte
      del 20-12 entregue sus versiones de Reg M-D. `rl_bridge.py` (PPO / DDQN) queda listo en formato M-D para
