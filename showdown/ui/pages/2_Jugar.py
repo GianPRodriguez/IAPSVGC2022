@@ -18,7 +18,13 @@ from showdown.ui.battle_bridge import (  # noqa: E402
     reward_series,
     start_challenge,
 )
-from showdown.ui.content.agents_v2_es import AGENT_LETTERS, AGENTS_V2, FAMILIES, agent_title  # noqa: E402
+from showdown.ui.content.agents_v2_es import (  # noqa: E402
+    AGENT_LETTERS,
+    AGENTS_V2,
+    FAMILIES,
+    PLAYABLE_LETTERS,
+    agent_title,
+)
 from showdown.ui.style import apply_global_style  # noqa: E402
 from showdown.ui.team_view import render_team  # noqa: E402
 
@@ -52,7 +58,7 @@ with st.expander('¿Cómo se juega una partida de VGC? (Team Preview y combate)'
 # Agente: los 11 (A–K). Hoy se juega contra los heurísticos A–D; E–K esperan sus versiones de Reg M-D, que salen
 # de las colas del corte del 20-12 (se muestran con su ficha, sin invitar).
 # ---------------------------------------------------------------------------
-PLAYABLE = {'A', 'B', 'C', 'D'}
+PLAYABLE = set(PLAYABLE_LETTERS)
 
 
 def _label(k: str) -> str:

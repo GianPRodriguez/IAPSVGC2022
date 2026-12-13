@@ -27,7 +27,7 @@ if str(_ROOT) not in sys.path:
 st.set_page_config(
     page_title='IAPSVGC Lab',
     page_icon='🎮',
-    layout='wide',
+    layout='wide',               # Inicio lo cambia a «centered»; Jugar y Laboratorio, a «wide»
     initial_sidebar_state='expanded',
 )
 
@@ -40,4 +40,12 @@ PAGES = [
     st.Page(_UI / 'pages' / '3_Laboratorio.py', title='Laboratorio', icon='🧪', url_path='laboratorio'),
 ]
 
-st.navigation(PAGES).run()
+nav = st.navigation(PAGES)
+
+# Barra lateral, debajo del menú: formato y servidor (iguales en todas las páginas).
+from showdown.ui.battle_bridge import FORMAT_FIXED, SERVER_OFFICIAL  # noqa: E402
+
+with st.sidebar:
+    st.caption(f'**Formato:** `{FORMAT_FIXED}`  \n**Servidor:** oficial (`{SERVER_OFFICIAL.split(":")[0]}`)')
+
+nav.run()

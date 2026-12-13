@@ -27,6 +27,10 @@ Formato fijo: `gen9championsvgc2026regmdbo3` (Reg M-D), siempre en el servidor o
 portada está en `inicio.py`, y `style.py` aplica a todas las páginas el CSS común (oculta los controles de
 desarrollo y ajusta la vista en móvil). Figuras y tune salió del menú (`pages/4_Figuras_y_tune.py` sigue en el repo).
 
+**Inicio** (`inicio.py`, ancho centrado): estado del entorno (formato Reg M-D, agentes listos sobre 11, cuenta del bot
+configurada o no en `.env`), dos tarjetas con acceso directo a Jugar y Laboratorio y el glosario cerrado. La barra
+lateral de todas las páginas muestra el formato y el servidor oficial. Jugar y Laboratorio usan ancho completo.
+
 1. **Jugar** (incluye la antigua Aprender):
    - Arriba, un desplegable explica las dos decisiones de una partida: Team Preview y combate.
    - **Agentes:** los 11 (A–K). Hoy se invita a los heurísticos A–D (motor clásico, `battle_bridge.py`). E–K

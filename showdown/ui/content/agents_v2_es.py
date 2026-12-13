@@ -123,6 +123,8 @@ PREVIEWS: Dict[str, Dict[str, str]] = {
 # ---------------------------------------------------------------------------
 
 AGENT_LETTERS: List[str] = list('ABCDEFGHIJK')
+# Agentes que hoy se pueden invitar a jugar en Reg M-D (E–K esperan sus versiones del corte del 20-12-2026).
+PLAYABLE_LETTERS: List[str] = list('ABCD')
 
 AGENTS_V2: Dict[str, Dict[str, object]] = {
     'A': {

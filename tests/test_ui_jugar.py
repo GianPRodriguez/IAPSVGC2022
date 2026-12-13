@@ -81,3 +81,16 @@ def test_jugar_page_lists_11_agents_without_server_choice(monkeypatch):
     at.selectbox[0].set_value('G').run()
     assert not at.exception
     assert at.button[0].disabled is True                 # G está en entrenamiento
+
+
+def test_inicio_status_cards_and_links(monkeypatch):
+    testing = pytest.importorskip('streamlit.testing.v1')
+    import showdown.ui.battle_bridge as bb
+    monkeypatch.setattr(bb, 'load_bot_credentials', lambda: ('', '', ''))
+    at = testing.AppTest.from_file(str(ROOT / 'showdown' / 'ui' / 'app.py'), default_timeout=60)
+    at.run()
+    assert not at.exception
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics['Agentes listos'] == '4 / 11'
+    assert metrics['Cuenta del bot'] == 'Falta'
+    assert all('Público' not in m.value for m in at.markdown)
