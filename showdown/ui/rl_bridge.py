@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WEB_AGENTS = REPO_ROOT / 'scripts' / 'online' / 'web_agents.json'
 TRAINING_TEAM = REPO_ROOT / 'showdown' / 'rl' / 'data' / 'ddqn_team.txt'
 PREVIEW_CKPT = REPO_ROOT / 'logs' / 'online_ddqn' / 'preview_v21b_s0.pt'
-FORMAT = 'gen9championsvgc2026regmcbo3'
+FORMAT = 'gen9championsvgc2026regmdbo3'   # Reg M-D; PPO/DDQN M-D salen del corte (hoy no se invitan desde Jugar)
 SCALE = 100.0        # la página muestra la recompensa C2 × 100
 
 # Equipos disponibles para los agentes entrenados (por ahora, solo el de entrenamiento).

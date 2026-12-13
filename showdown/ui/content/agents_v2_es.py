@@ -1,4 +1,4 @@
-"""Textos educativos v2 (español): los 11 agentes A–K como pipelines preview → combate.
+"""Textos educativos v2 (español): los 11 agentes A–K como pipelines preview → combate (Reg M-D).
 
 Solo información básica para usuarios que quieren entender cómo funciona cada
 agente. No cambia qué agentes se pueden ejecutar en Jugar / Laboratorio (eso
@@ -80,8 +80,10 @@ PREVIEWS: Dict[str, Dict[str, str]] = {
         'nombre': 'Preview Masked PPO',
         'como': (
             'Una red mira las dos hojas de equipo abiertas (OTS) y elige una de las '
-            '360 formaciones posibles. Aprende por refuerzo: si la partida se gana, '
-            'esa elección se vuelve más probable.'
+            '360 formaciones posibles (qué 4 llevar y cuáles 2 salen primero). En Reg M-D '
+            'también ve qué efectos de campo arma cada formación (clima, terreno, Trick Room, '
+            'Tailwind). Aprende por refuerzo: si la partida se gana, esa elección se vuelve '
+            'más probable. E y F comparten este preview.'
         ),
         'entrena': 'Sí (refuerzo, PPO)',
     },
@@ -94,6 +96,16 @@ PREVIEWS: Dict[str, Dict[str, str]] = {
             'repetir siempre la misma.'
         ),
         'entrena': 'Sí (red supervisada + solver)',
+    },
+    'search': {
+        'nombre': 'Preview por búsqueda',
+        'como': (
+            'Toma las mejores combinaciones de 4 según tipos y, para cada pareja de líderes, '
+            'juega mentalmente unos turnos contra las formaciones más probables del rival '
+            '(con el mismo simulador del combate). Se queda con la formación que mejor sale '
+            'en promedio. G y H comparten este preview.'
+        ),
+        'entrena': 'No (simula en el momento)',
     },
     'team_preview_qd_pga': {
         'nombre': 'Preview QD-PGA',
@@ -256,7 +268,7 @@ AGENTS_V2: Dict[str, Dict[str, object]] = {
         'id': 'mcts_puct',
         'nombre': 'MCTS + PUCT',
         'familia': 'planificacion',
-        'preview': 'team_preview_nash',
+        'preview': 'search',
         'combate': 'MCTS + PUCT',
         'subtitulo': 'Calcular muchas variantes con el reloj en marcha',
         'analogia': (
@@ -266,12 +278,12 @@ AGENTS_V2: Dict[str, Dict[str, object]] = {
         'como_juega': (
             'En cada turno simula muchas continuaciones, reparte la búsqueda entre '
             'probar jugadas nuevas y profundizar en las prometedoras, y juega la más '
-            'visitada. El rival se imagina eligiendo al azar.'
+            'visitada. Al rival lo imagina eligiendo sobre todo sus ataques más dañinos.'
         ),
         'entrena': 'No (se fija el presupuesto de simulaciones)',
         'velocidad': 'Lento (depende del número de simulaciones)',
         'fuerte': 'Mira varios turnos adelante; fácil de interpretar.',
-        'debil': 'Más simulaciones = más tiempo; trata al rival como aleatorio.',
+        'debil': 'Más simulaciones = más tiempo; su modelo del rival es simple (no anticipa planes).',
         'nota_tesis': 'MCTS open-loop con selección PUCT; sin gradientes en combate.',
         'spec': 'docs/mcts_puct_spec.md',
     },
@@ -279,7 +291,7 @@ AGENTS_V2: Dict[str, Dict[str, object]] = {
         'id': 'mcts_puct_nash',
         'nombre': 'MCTS–Nash',
         'familia': 'planificacion',
-        'preview': 'team_preview_nash',
+        'preview': 'search',
         'combate': 'MCTS simultáneo + Nash',
         'subtitulo': 'Calcular variantes sabiendo que ambos mueven a la vez',
         'analogia': (
@@ -380,3 +392,160 @@ def letters_by_family(family: str | None = None) -> List[str]:
     if not family:
         return list(AGENT_LETTERS)
     return [k for k in AGENT_LETTERS if AGENTS_V2[k]['familia'] == family]
+
+
+# ---------------------------------------------------------------------------
+# Cómo se juega una partida (explicación general de las dos decisiones)
+# ---------------------------------------------------------------------------
+
+PARTIDA: Dict[str, str] = {
+    'preview': (
+        'Antes de empezar, cada jugador ve los **6 Pokémon del rival** con su hoja abierta (Open Team '
+        'Sheets: objetos, habilidades y movimientos, sin los Stat Points). Tiene unos segundos para '
+        'elegir **qué 4 lleva** y **cuáles 2 salen primero** (los líderes): hay 360 formaciones posibles. '
+        'Aquí se decide el plan: armar Trick Room, poner clima o Tailwind, o contrarrestar el plan del '
+        'rival. En un BO3 se repite antes de cada juego, y se puede cambiar según lo visto.'
+    ),
+    'combate': (
+        'Es VGC dobles: hay **2 Pokémon por lado** en el campo y **los dos jugadores eligen a la vez**, '
+        'sin ver lo que hace el otro. Cada turno, cada uno de tus 2 Pokémon elige un movimiento y su '
+        'objetivo, o cambiarse por uno de la banca; un Pokémon por partida puede Mega evolucionar. '
+        'Luego se resuelve todo por velocidad y prioridad. Gana quien deja al rival sin Pokémon; la '
+        'serie BO3 la gana quien gana 2 juegos.'
+    ),
+}
+
+# ---------------------------------------------------------------------------
+# Nota de tesis: cómo funciona por dentro (entradas, salidas y qué optimiza)
+# ---------------------------------------------------------------------------
+
+POR_DENTRO: Dict[str, str] = {
+    'A': (
+        'Entrada: la lista de acciones legales que envía Showdown en cada turno. Salida: una acción por '
+        'Pokémon, sorteada con la misma probabilidad. No optimiza nada: Protect o Mega solo ocurren si '
+        'salen en el sorteo. En el preview sortea los 4 y los líderes.'
+    ),
+    'B': (
+        'Para cada Pokémon activo, la calculadora de daño estima el daño de cada ataque contra cada '
+        'rival, y el agente elige el mayor; los movimientos de estado reciben un puntaje fijo. Decide '
+        'el Pokémon 1 y el Pokémon 2 por separado, sin mirar lo que hace el otro. En el preview prueba '
+        'las 15 combinaciones de 4 y las puntúa por cobertura de tipos y resistencia a los 6 rivales.'
+    ),
+    'C': (
+        'Evalúa los pares de acciones (Pokémon 1 × Pokémon 2) y suma daño esperado, KOs y utilidad '
+        '(Protect si está amenazado, apoyo), y penaliza el fuego amigo y el ataque doble a un rival que '
+        'ya cae. Juega el par de mayor puntaje del turno actual. Su «nivel» indica cuánto sabe del plan '
+        'de su propio equipo (clima, Trick Room); en la tesis se usa como rival fijo.'
+    ),
+    'D': (
+        'Toma los mejores pares del greedy en pareja y, para cada uno, promedia lo que puede pasar: '
+        'rangos de daño y precisión, los sets posibles del rival (creencias a partir de la hoja abierta '
+        'y del uso en el meta) y sus respuestas probables. Juega el par con mejor valor esperado tras '
+        'un turno (búsqueda de una jugada).'
+    ),
+    'E': (
+        'Observación: un vector con los dos equipos (hojas abiertas), el campo, los HP, los contadores '
+        'de turnos (Trick Room, Tailwind, clima) y el daño calculado de cada movimiento. Salida: un '
+        'valor para cada una de las 576 órdenes conjuntas; juega la legal de mayor valor. Entrena con '
+        'Double DQN (memoria de repeticiones y red objetivo) contra un currículo de rivales: imitación '
+        'de humanos, aleatorio, greedy y expectimax. Preview: el Masked PPO compartido con F, congelado.'
+    ),
+    'F': (
+        'Misma observación que E. La red elige la orden del Pokémon 1 y luego, sabiendo esa, la del '
+        'Pokémon 2; las acciones ilegales se tapan antes de elegir. Entrena con PPO (on-policy, ventaja '
+        'GAE y recorte del cambio) contra el mismo currículo de rivales que E, y recuerda lo pasado en '
+        'los juegos anteriores de la serie BO3.'
+    ),
+    'G': (
+        'En cada turno corre unas 200 simulaciones con su propio modelo del turno (daño real de la '
+        'calculadora, orden por velocidad y prioridad, Protect, Fake Out, Tailwind, Trick Room, estados). '
+        'PUCT reparte las simulaciones entre las jugadas prometedoras (con un prior por daño) y las poco '
+        'exploradas, y al final juega la más visitada. El rival se simula con una política suave por '
+        'daño. Recuerda lo visto en los juegos anteriores de la serie BO3. No entrena redes.'
+    ),
+    'H': (
+        'Usa el modelo del turno y el preview de G. En la raíz arma una tabla «mis mejores jugadas × las '
+        'del rival», la llena con simulaciones y la resuelve con regret matching (un equilibrio '
+        'aproximado), porque en VGC ambos eligen a la vez. Además usa el arquetipo del rival (Trick '
+        'Room, clima…) y la memoria de la serie BO3.'
+    ),
+    'I': (
+        'Parte del combate de F. Mantiene un archivo MAP-Elites de 10 × 10 celdas según dos rasgos de '
+        'estilo (agresividad y foco). Cada iteración toma una élite, la mejora con PPO y la guarda si '
+        'supera a la que ocupa su celda. Al jugar se despliega la élite elegida en validación.'
+    ),
+    'J': (
+        'Como I, pero cada variante nueva sale, mitad y mitad, de una mutación gaussiana de los pesos '
+        '(exploración) o de un paso de PPO (mejora dirigida). Un crítico compartido evalúa a todas.'
+    ),
+    'K': (
+        'Como I, sin mutaciones: todas las variantes salen de PPO, y la mitad de las veces el padre es '
+        'la élite más cercana a una celda vacía o débil, para cubrir los estilos que faltan.'
+    ),
+}
+
+# ---------------------------------------------------------------------------
+# FODA resumido (hipótesis pre-registradas en docs/foda_agentes.md; se validan en el corte del 20-12)
+# ---------------------------------------------------------------------------
+
+_FODA_QD: Dict[str, str] = {
+    'F': 'El archivo da diversidad de comportamiento: muchas formas de jugar, no una.',
+    'O': 'Partir de un F mejor sube a los tres; alguna élite puede rendir más contra un arquetipo rival.',
+    'D': 'En M-C ninguno superó a su control (el mismo F con los mismos pasos); la élite elegida puede '
+         'rendir menos en evaluación que en validación.',
+    'A': 'El orden entre I, J y K puede ser ruido.',
+}
+
+FODA: Dict[str, Dict[str, str]] = {
+    'A': {
+        'F': 'Es el piso de la escala: no cuesta nada y su comportamiento se conoce.',
+        'O': '—',
+        'D': 'Pierde casi siempre.',
+        'A': 'Con BO3 y Mega, un rival débil puede regalarle partidas y meter ruido en la escala.',
+    },
+    'B': {
+        'F': 'Rápido y determinista: buena línea base.',
+        'O': '—',
+        'D': 'No coordina ni juega planes: rinde peor con equipos de clima o Trick Room, y queda debajo de C.',
+        'A': '—',
+    },
+    'C': {
+        'F': 'Coordina a sus dos Pokémon: mejor que B.',
+        'O': 'Su versión que conoce el plan del equipo (nivel 3) es la candidata para la siguiente Conclusión.',
+        'D': 'Sin conocer el plan, pilota mal los equipos de clima.',
+        'A': '—',
+    },
+    'D': {
+        'F': 'El mejor combate heurístico (+2,8 puntos sobre C en M-C).',
+        'O': '—',
+        'D': 'Su techo es una valoración a una jugada hecha a mano: no llega a los agentes de búsqueda.',
+        'A': 'Los planes de M-D (Trick Room, clima) pueden quitarle la ventaja sobre C.',
+    },
+    'E': {
+        'F': 'Aprende rápido y reutiliza experiencia vieja.',
+        'O': 'La vista previa le aporta más que a F.',
+        'D': 'Generaliza peor a equipos propios nuevos, abusa de Protect sin plan y queda debajo de F.',
+        'A': 'Con 5 equipos propios, lo aprendido por equipo se diluye.',
+    },
+    'F': {
+        'F': 'El mejor agente de aprendizaje por refuerzo y el que mejor generaliza.',
+        'O': 'Aprender a pilotar equipos de plan propios (Trick Room, clima) con el pool de 5 equipos.',
+        'D': 'Pierde más contra Trick Room y casi no corta el plan rival (Fake Out al que pone Trick Room).',
+        'A': 'Pasar a 5 equipos puede costarle frente a su versión anterior.',
+    },
+    'G': {
+        'F': 'El agente más fuerte, y pilota cualquier arquetipo sin entrenar.',
+        'O': 'Usar el plan propio en la vista previa y en los cambios forzados (clima, terreno).',
+        'D': 'Sus equipos más débiles son Trick Room y terreno; es lento (solo H tarda más).',
+        'A': 'Fuera del laboratorio, el reloj del ladder limita las simulaciones.',
+    },
+    'H': {
+        'F': 'Segundo agente de búsqueda, por encima del aprendizaje por refuerzo.',
+        'O': 'La memoria de serie con Trick Room y el plan propio con clima.',
+        'D': 'Queda debajo de G y cuesta más tiempo.',
+        'A': 'Con las Megas hay más opciones y la tabla de la raíz queda rala.',
+    },
+    'I': _FODA_QD,
+    'J': _FODA_QD,
+    'K': _FODA_QD,
+}

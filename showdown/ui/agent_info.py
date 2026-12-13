@@ -7,6 +7,9 @@ from showdown.ui.content.agents_v2_es import (
     AGENT_LETTERS,
     AGENTS_V2,
     FAMILIES,
+    FODA,
+    PARTIDA,
+    POR_DENTRO,
     PREVIEWS,
     agent_title,
 )
@@ -21,10 +24,10 @@ def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
 
     col_p, col_c = st.columns(2)
     with col_p:
-        st.markdown(f'**Team Preview — {prev["nombre"]}**')
+        st.markdown(f'**Team Preview: cómo elige su equipo** · {prev["nombre"]}')
         st.write(prev['como'])
     with col_c:
-        st.markdown(f'**Combate — {a["combate"]}**')
+        st.markdown(f'**Combate: cómo decide cada turno** · {a["combate"]}')
         st.write(a['como_juega'])
 
     m1, m2 = st.columns(2)
@@ -35,15 +38,41 @@ def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
     st.warning('**Límite:** ' + a['debil'])
 
     if es_tesis:
-        st.markdown('**Nota de tesis**')
-        st.code(
-            f'pipeline: {a["id"]}  (preview={a["preview"]}, combate={a["id"]})\n'
-            f'{a["nota_tesis"]}\n'
-            f'Preview entrena: {prev["entrena"]}\n'
-            f'Spec: {a["spec"]}',
-            language=None,
-        )
+        nota_tesis(letter)
 
+
+def partida() -> None:
+    """Las dos decisiones de una partida de VGC: Team Preview y combate."""
+    col_p, col_c = st.columns(2)
+    with col_p:
+        st.markdown('**1. Team Preview: elegir el equipo**')
+        st.write(PARTIDA['preview'])
+    with col_c:
+        st.markdown('**2. Combate: los turnos**')
+        st.write(PARTIDA['combate'])
+
+
+def nota_tesis(letter: str) -> None:
+    """Nota de tesis: cómo funciona por dentro y FODA resumido (hipótesis del corte)."""
+    a = AGENTS_V2[letter]
+    prev = PREVIEWS[a['preview']]
+    st.markdown('#### Nota de tesis')
+    st.markdown('**Cómo funciona por dentro**')
+    st.write(POR_DENTRO[letter])
+    st.caption(f'Preview: {prev["nombre"]} (entrena: {prev["entrena"]}) · Combate: {a["combate"]} · '
+               f'Especificación: `{a["spec"]}`')
+
+    st.markdown('**FODA resumido**')
+    f = FODA[letter]
+    c1, c2 = st.columns(2)
+    with c1:
+        st.success('**Fortalezas**  \n' + f['F'])
+        st.error('**Debilidades**  \n' + f['D'])
+    with c2:
+        st.info('**Oportunidades**  \n' + f['O'])
+        st.warning('**Amenazas**  \n' + f['A'])
+    st.caption('Son hipótesis pre-registradas (docs/foda_agentes.md): el corte del 20-12-2026 dirá cuáles se '
+               'validan en Reg M-D.')
 
 def overview() -> None:
     """Los 11 de un vistazo: tabla en pantallas grandes, tarjetas en móvil (CSS común)."""

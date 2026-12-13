@@ -19,7 +19,7 @@ streamlit run showdown/ui/app.py
 | Cliente Showdown | Aceptar el BO3 cuando te inviten |
 | PS local opcional | `node pokemon-showdown start --no-security` |
 
-Formato fijo: `gen9championsvgc2026regmcbo3`.
+Formato fijo: `gen9championsvgc2026regmdbo3` (Reg M-D), siempre en el servidor oficial (`sim.smogon.com`).
 
 ## Páginas
 
@@ -28,15 +28,18 @@ portada está en `inicio.py`, y `style.py` aplica a todas las páginas el CSS co
 desarrollo y ajusta la vista en móvil). Figuras y tune salió del menú (`pages/4_Figuras_y_tune.py` sigue en el repo).
 
 1. **Jugar** (incluye la antigua Aprender):
-   - Al elegir el agente aparece su ficha (`agent_info.py`, analogías de ajedrez, nivel simple o de tesis).
-   - **Agentes:** los 4 baselines (motor clásico, `battle_bridge.py`) y la **última versión estable de DDQN y PPO**
-     (`rl_bridge.py`: `DDQNPlayer` / `PPOPlayer` de poke-env, la misma ruta y versión que la web de AWS, leída de
-     `scripts/online/web_agents.json`).
-   - **Equipo:** para DDQN y PPO se elige en una lista (por ahora, solo el equipo de entrenamiento) y se muestra su
-     export. Para los baselines se sube o se pega.
+   - Arriba, un desplegable explica las dos decisiones de una partida: Team Preview y combate.
+   - **Agentes:** los 11 (A–K). Hoy se invita a los heurísticos A–D (motor clásico, `battle_bridge.py`). E–K
+     aparecen con su ficha y la etiqueta «en entrenamiento», con el botón Invitar desactivado, hasta que el corte
+     del 20-12 entregue sus versiones de Reg M-D. `rl_bridge.py` (PPO / DDQN) queda listo en formato M-D para
+     cuando estén los checkpoints.
+   - **Ficha** (`agent_info.py`): analogía de ajedrez, cómo elige su equipo y cómo decide cada turno. En el modo
+     «Estudiante / tesis», la **nota de tesis** dice cómo funciona por dentro (entradas, salidas, qué optimiza) y
+     el **FODA resumido** (hipótesis de `docs/foda_agentes.md`, que se validan en el corte).
+   - **Equipo** (`team_view.py`): se sube o se pega el export y se muestra como tarjetas con la imagen de cada
+     Pokémon (enlazada al servidor de sprites de Showdown, no guardada en el repo), objeto, habilidad,
+     naturaleza y movimientos. Los Stat Points (antes EVs) no se muestran.
    - **Recompensa:** en tiempo real (se actualiza cada segundo); un interruptor permite ocultarla.
-   - Al final, un desplegable con los 11 agentes de un vistazo, el comparador y la nota sobre los previews
-     compartidos.
 2. **Laboratorio** — práctica en PS (advertencia de tiempo). Controles RL avanzados ocultos (v1).
 
 ## Agentes

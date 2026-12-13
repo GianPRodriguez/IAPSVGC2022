@@ -13,7 +13,7 @@ from environs import Env
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UPLOAD_DIR = REPO_ROOT / 'teams' / 'teams' / 'ui_uploads'
 
-FORMAT_FIXED = 'gen9championsvgc2026regmcbo3'
+FORMAT_FIXED = 'gen9championsvgc2026regmdbo3'   # Reg M-D (BO3, Open Team Sheets)
 
 SERVER_OFFICIAL = 'sim.smogon.com:8000'
 SERVER_LOCAL_DEFAULT = 'localhost:8000'
@@ -105,6 +105,7 @@ def start_challenge(
     os.environ['TEAM_DIR'] = 'ui_uploads'
     os.environ['BATTLE_BOT'] = (battle_bot or 'random').strip().lower()
     os.environ['POKEMON_MODE'] = pokemon_mode
+    os.environ['CHAMPIONS_DEX'] = 'md'   # datos y parche de Reg M-D en el motor (showdown/regulation.py)
 
     # Import tardío: respeta WEBSOCKET_URI / TEAM_DIR ya puestos
     from run import AsyncDownload
