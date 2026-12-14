@@ -3,10 +3,10 @@
 | Campo | Valor |
 |-------|--------|
 | **Documento** | Contrato de la evaluación final de la tesis (vista previa + combate) |
-| **Versión** | **2.0 (BORRADOR del 11-12-2026, actualizado el 14-12; no fijado; no hay nada encolado)** |
-| **Estado** | Diseño. Reemplaza a la 1.3 (Reg M-C, BO1, equipos sorteados). El programa `run_conclusion_e2e` todavía implementa la 1.3 |
+| **Versión** | **2.0 (FIJADA el 14-12-2026, antes de medir; decisión del usuario: encadenar E → G/H → I/J/K → Conclusión)** |
+| **Estado** | Implementada (`conclusion_eval/v2_run.py`, `v2_stats.py`, `v2_report.py`) y en cola (`scripts/server/conclusion_queue.sh`, espera IJK_DONE). Reemplaza a la 1.3 (Reg M-C, BO1, equipos sorteados), cuyo programa `run_conclusion_e2e` queda como estaba |
 | **Formato** | Champions **Reg M-D**, series **BO3**, Mega sí, Tera no, hojas de equipo abiertas (OTS) para los dos lados |
-| **Código** | `showdown/inference_sim/conclusion_eval/`, `run_conclusion_e2e.py` (hay que adaptarlos, ver §13) |
+| **Código** | `showdown/inference_sim/conclusion_eval/v2_*.py`, `showdown/rl/live_series.py` (ver §13) |
 | **Índice de specs** | [`SPECS_INDEX.md`](SPECS_INDEX.md) |
 
 > **Para quien aprende IA.** Hasta aquí cada agente se midió por separado, contra rivales fijos. La Conclusión responde:
@@ -53,17 +53,17 @@ agente, el ranking volvería a mezclar la fuerza del agente con la de sus equipo
 | B | `greedy_solo` | propia | heurístico | v1.8 |
 | C | `greedy_joint` | `greedy_solo` | heurístico | v1.8 |
 | D | `expectimax_bayesian` | propia | heurístico | v1.9 |
-| E | DDQN | `team_preview_ppo` | DDQN | **la de §4.53 reentrenada con el pool de la Conclusión (§6)** |
-| F | PPO | `team_preview_ppo` | PPO | **la de §4.53 reentrenada con el pool de la Conclusión (§6)** |
-| G | `mcts_puct` | `greedy_solo` | MCTS | G 8 (G 5.2 + memoria de serie BO3) |
+| E | DDQN | `team_preview_ppo` | DDQN | **la del corte (§4.54), elegida por `val`** |
+| F | PPO | `team_preview_ppo` | PPO | **la del corte (§4.54, §5.50): pv2 + s2** |
+| G | `mcts_puct` | por búsqueda (la de G 8) | MCTS | G 8 (G 5.2 + memoria de serie BO3), configuración de la cola de G/H |
 | H | `mcts_puct_nash` | `team_preview_nash` | MCTS-Nash | H 2.3 (H 2.2 + arquetipos + serie) |
-| I | QD-PPO | `team_preview_qd_pga` | QD-PPO | la de §4.50, con el pool de la Conclusión |
-| J | QD-PGA | `team_preview_qd_pga` | QD-PGA | la de §4.50, con el pool de la Conclusión |
-| K | QD-PPGA | `team_preview_qd_pga` | QD-PPGA | la de §4.50, con el pool de la Conclusión |
+| I | QD-PPO | pv2 del F del corte | élite de QD-PPO | la de §4.55 (`best_elite.pt` + repertorio si lo tiene) |
+| J | QD-PGA | pv2 del F del corte | élite de QD-PGA | la de §4.55 |
+| K | QD-PPGA | pv2 del F del corte | élite de QD-PPGA | la de §4.55 |
 | **BC** (referencia, fuera de A–K) | `human_bc` | vista previa BC de md1, modo por arquetipo | BC **m3** + regla de plan TR | ver abajo |
 
-- La lista canónica (orden para asientos y semillas) y los checkpoints se congelan en
-  `logs/conclusion_eval/pipelines.json` **antes** de jugar la primera serie. Reentrenar a mitad invalida el ranking.
+- La lista canónica (orden para asientos y semillas) y los checkpoints, con su md5, se congelan en
+  `participants.json` de la corrida **antes** de jugar la primera serie. Reentrenar a mitad invalida el ranking.
 - G y H corren con su presupuesto de búsqueda de siempre (simulaciones por decisión fijas, no por tiempo), para que la
   carga del servidor no cambie sus decisiones.
 - **Referencia BC (decisión del usuario, 14-12-2026).** Juega el todos contra todos como un participante más y entra
@@ -131,7 +131,7 @@ Los heurísticos, G y H juegan con cualquier equipo sin cambios.
 | Total etapa 1 | 66 × 200 = **13 200 series BO3** (~32 000 partidas) | Ver costo en §12 |
 | Semillas | Una semilla permanente fija equipos, asientos y orden; cada serie tiene su semilla derivada | Reproducible y reanudable |
 | Memoria de serie | Se borra entre series; dentro de la serie, cada agente ve lo que el rival trajo | Como en el entrenamiento |
-| Información | OTS de los dos lados; el prior de SP y los mundos de expectimax salen de `train` | Como en el resto de la tesis |
+| Información | OTS de los dos lados; prior de SP en modo `standard` para todos (la misma fuente que los stat points de los equipos del pool, como en la enmienda A de §4.49); los mundos de expectimax salen de `train` | Una sola fuente de SP para todos |
 
 ---
 
@@ -198,30 +198,32 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 | Etapa | Qué | Costo |
 |---|---|---|
-| 0. Piloto | 1 serie por combinación en los 66 cruces (1 650 series): mide el tiempo por serie de cada agente y prueba el programa de punta a punta | Por medir; G y H son los lentos |
-| 1. Todos contra todos | 13 200 series | Se estima con la etapa 0. Si supera el presupuesto, se reducen las series por combinación (mínimo 4) y se declara antes de jugar |
-| 2. Confirmación | 11 × 800 = 8 800 series | Ídem |
+| 0. Piloto | 1 serie por combinación en los 66 cruces (1 650 series): mide el tiempo y prueba el programa de punta a punta. **Es la repetición 0 de la etapa 1 y cuenta para el ranking** (cambio del borrador, antes de medir: así no se gastan 1 650 series) | Por medir; G y H son los lentos |
+| 1. Todos contra todos | 13 200 series con R = 8 | **Regla fijada:** R = la mayor de 8, 6 y 4 que deja terminar la etapa 1 y la etapa 2 completa antes del plazo (19-12 18:00). Si ninguna, R = 4 y la etapa 2 se recorta |
+| 2. Confirmación | 11 × 800 = 8 800 series | Repeticiones por combinación: 32; si no entran, las que entren (pares, mínimo 8). Con menos de 8 no corre y el ranking queda solo descriptivo. Tiempo estimado de una repetición de los 11 pares = 11/66 del piloto |
 
 Estimación previa al piloto (sin medir, extrapolada): ~23 650 series en total, unas 9,5–16 h de cómputo. La referencia
 BC agrega ~15 % y decide rápido (una pasada de red, sin búsqueda).
 
 ---
 
-## 13. Cambios de código pendientes (nada implementado)
+## 13. Cambios de código (hechos el 14-12-2026)
 
 | Pieza | Cambio |
 |---|---|
 | `archetypes` | ~~Habilidad de la Mega en la detección de clase~~: no hace falta (§5) |
-| `conclusion_eval/snapshot.py` | Pool de 5 por regla en vez del snapshot de 78; `pool.json` |
-| `run_conclusion_e2e.py` | Series BO3 con memoria, formato M-D, 25 combinaciones por cruce, asientos alternados, reanudación |
-| `conclusion_eval/stats.py` / `report.py` | Bradley-Terry con *cluster bootstrap*, matrices por arquetipo y etapa 2 con Holm |
+| Pool | **Hecho:** `v2_run.load_pool` lee los 5 equipos de `~/iapsvgc_data/pool5` (fuera del repositorio) y su clase |
+| Series | **Hecho:** `v2_run.py`: series BO3 en Reg M-D, 25 combinaciones por cruce, asientos alternados (en la repetición par manda el desafío *i*, que juega como p1), un reintento por serie, reanudación por serie (`series/w*.jsonl`), un servidor de Showdown por trabajador |
+| Estadística e informe | **Hecho:** `v2_stats.py` (Bradley-Terry por MM con previo débil de 0,5 series, *cluster bootstrap*, Wilson, binomial de un lado, Holm) y `v2_report.py` (ranking, cruces, arquetipos, partidas 1–3, costo, fallos, DQ, etapa 2 y tabla final) |
 | Entrenamiento de E, F, I, J, K | **Hecho (§4.54, rl_env_spec v1.51):** `--agent-team` y la vista previa aceptan una carpeta (pool de equipos propios) |
-| Referencia BC | Jugador `human_bc` en el programa de la Conclusión, con la configuración de §3 tomada de `pipelines.json` (no de variables de entorno sueltas) |
-| Pruebas | Las de la 1.3 (`tests/test_conclusion_eval.py`) más las nuevas |
+| Referencia BC | **Hecho:** jugador `human_bc` con la configuración de §3, escrita en `participants.json` (variables del proceso; ningún otro participante usa las mismas). Equipo, copia por clase y memoria de serie se fijan en cada serie |
+| Memoria de serie en vivo | **Hecho (corrige un defecto):** E, F, I, J y K jugaban en vivo con la memoria de serie vacía; solo el entorno de entrenamiento y el BC la llenaban. `showdown/rl/live_series.py` la lleva igual que el entorno |
+| I, J y K | **Hecho:** juegan con el jugador PPO cargando su élite (son redes PPO). El jugador QD antiguo arma la observación de M-C y con estas redes fallaría en cada decisión. El repertorio por arquetipo cambia la red según la clase del equipo rival |
+| Pruebas | **Hecho:** `tests/test_conclusion_v2.py` (12) y las de la 1.3. La cola corre además un humo en vivo en que juegan los 12 y ninguno puede tener excepciones al decidir |
 
 ---
 
-## 14. Decisiones abiertas (del usuario)
+## 14. Decisiones (cerradas el 14-12-2026 con las recomendaciones; usuario)
 
 | Decisión | Recomendación | Motivo |
 |---|---|---|
@@ -239,7 +241,11 @@ BC agrega ~15 % y decide rápido (una pasada de red, sin búsqueda).
 - Los agentes con red se entrenaron con estos equipos; los heurísticos, G y H no necesitan hacerlo. Es lo justo para cada
   método, pero conviene decirlo.
 - Las partidas espejo (mismo equipo en los dos lados) están incluidas: 5 de 25 por cruce.
-- G y H corren con presupuesto fijo de búsqueda; con más tiempo podrían rendir más.
+- G y H corren con presupuesto fijo de búsqueda; con más tiempo podrían rendir más. Usan G 8 y H 2.3 tal cual: si §4.49 confirma
+  H-P1 o H-P2, adoptarlo es otra decisión y no entra en esta corrida.
+- La semilla de cada batalla no se fija: el orden de las series y los asientos sí. Repetir la corrida da otras partidas.
+- La máscara del Protect consecutivo es una variable del proceso: la activan las redes que la usan y alcanza al BC (igual
+  que en las evaluaciones del corte).
 - **Referencia BC.** Los 5 equipos del pool salen de partidas M-D reales, y el BC aprendió de partidas humanas que pueden
   incluir esas mismas. Puede tener ventaja con esos equipos porque imitó a quienes los usaban. Separarlo exige
   reentrenar el BC sin esas partidas: queda para después del corte. Además, «BC» aquí es BC + regla de plan TR, no
@@ -249,7 +255,7 @@ BC agrega ~15 % y decide rápido (una pasada de red, sin búsqueda).
 
 | Versión | Notas |
 |---------|--------|
-| **2.0 (borrador)** | **14-12-2026 (usuario):** entra la **referencia BC** al todos contra todos, fuera de A–K: combate m3, jugada más probable, regla de plan TR y vista previa BC de md1 (§3). Pasa a 66 cruces, 13 200 series en la etapa 1, 11 pares contiguos con Holm m = 11 y 8 800 series en la etapa 2; se declara el posible solapamiento entre sus datos y el pool (§15). **12-12-2026:** pool de 5 fijado en protocolo §4.54 (regla modificada, aprobado por el usuario); el detector no necesitaba corrección; entrenamiento con varios equipos propios implementado; los veredictos del FODA (`foda_agentes.md`) salen también de esta evaluación. **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
+| **2.0** | **14-12-2026, fijada (usuario, antes de medir):** implementada y en cola tras I/J/K; el piloto cuenta como repetición 0; regla de repeticiones con plazo 19-12 18:00; prior de SP `standard` para todos; memoria de serie en vivo para E, F, I, J y K (defecto corregido); I/J/K con el jugador PPO y repertorio; G 8 y H 2.3 con la configuración de la cola de G/H. **14-12-2026 (usuario):** entra la **referencia BC** al todos contra todos, fuera de A–K: combate m3, jugada más probable, regla de plan TR y vista previa BC de md1 (§3). Pasa a 66 cruces, 13 200 series en la etapa 1, 11 pares contiguos con Holm m = 11 y 8 800 series en la etapa 2; se declara el posible solapamiento entre sus datos y el pool (§15). **12-12-2026:** pool de 5 fijado en protocolo §4.54 (regla modificada, aprobado por el usuario); el detector no necesitaba corrección; entrenamiento con varios equipos propios implementado; los veredictos del FODA (`foda_agentes.md`) salen también de esta evaluación. **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
 
 | Versión | Notas |
 |---------|--------|
