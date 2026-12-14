@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|--------|
 | **Documento** | Contrato de la evaluación final de la tesis (vista previa + combate) |
-| **Versión** | **2.0 (BORRADOR del 11-12-2026, no fijado; no hay nada encolado)** |
+| **Versión** | **2.0 (BORRADOR del 11-12-2026, actualizado el 14-12; no fijado; no hay nada encolado)** |
 | **Estado** | Diseño. Reemplaza a la 1.3 (Reg M-C, BO1, equipos sorteados). El programa `run_conclusion_e2e` todavía implementa la 1.3 |
 | **Formato** | Champions **Reg M-D**, series **BO3**, Mega sí, Tera no, hojas de equipo abiertas (OTS) para los dos lados |
 | **Código** | `showdown/inference_sim/conclusion_eval/`, `run_conclusion_e2e.py` (hay que adaptarlos, ver §13) |
@@ -22,7 +22,7 @@
 | Formato | Reg M-C, BO1 | **Reg M-D, BO3** | La línea final de la tesis es M-D, y los agentes se entrenaron en series con memoria de serie |
 | Equipos | 78 equipos de `eval` sorteados en pares | **Pool común de 5 equipos, uno por arquetipo** | Los agentes con red se especializan en sus equipos propios (cola 19: 17–34 % con equipos al azar); sortear equipos los castigaba de antemano |
 | Cruce | 100 pares de equipos × 2 lados | **Las 25 combinaciones de equipos (5 × 5)** | Cada agente usa cada equipo contra cada equipo: la ventaja de un equipo fuerte se cancela |
-| Ranking | Puntos por cruce, con empate entre 95 y 105 de 200 | **Bradley-Terry con intervalo**, y confirmación con Holm de los puestos contiguos | Con 200 partidas por cruce, los puntos por mayoría no distinguen diferencias de 2–4 puntos y no corrigen por 55 comparaciones |
+| Ranking | Puntos por cruce, con empate entre 95 y 105 de 200 | **Bradley-Terry con intervalo**, y confirmación con Holm de los puestos contiguos | Con 200 partidas por cruce, los puntos por mayoría no distinguen diferencias de 2–4 puntos y no corrigen por las comparaciones múltiples |
 | Arquetipos | No | **Matriz por arquetipo propio y rival** | Responde qué agente maneja mejor cada plan; es el eje de la tesis (BC, niveles 3 y 4, md1–md3) |
 
 Propuesta del usuario (11-12-2026): cada agente juega con un pool de un equipo por arquetipo y, en cada cruce, se juegan
@@ -45,7 +45,7 @@ agente, el ranking volvería a mezclar la fuerza del agente con la de sus equipo
 
 ---
 
-## 3. Participantes (11)
+## 3. Participantes (11 agentes + la referencia BC)
 
 | Letra | Pipeline | Vista previa | Combate | Versión a congelar |
 |---|---|---|---|---|
@@ -60,12 +60,24 @@ agente, el ranking volvería a mezclar la fuerza del agente con la de sus equipo
 | I | QD-PPO | `team_preview_qd_pga` | QD-PPO | la de §4.50, con el pool de la Conclusión |
 | J | QD-PGA | `team_preview_qd_pga` | QD-PGA | la de §4.50, con el pool de la Conclusión |
 | K | QD-PPGA | `team_preview_qd_pga` | QD-PPGA | la de §4.50, con el pool de la Conclusión |
+| **BC** (referencia, fuera de A–K) | `human_bc` | vista previa BC de md1, modo por arquetipo | BC **m3** + regla de plan TR | ver abajo |
 
 - La lista canónica (orden para asientos y semillas) y los checkpoints se congelan en
   `logs/conclusion_eval/pipelines.json` **antes** de jugar la primera serie. Reentrenar a mitad invalida el ranking.
 - G y H corren con su presupuesto de búsqueda de siempre (simulaciones por decisión fijas, no por tiempo), para que la
   carga del servidor no cambie sus decisiones.
-- El BC humano no participa: es un rival de entrenamiento y evaluación, no un pipeline de la tesis.
+- **Referencia BC (decisión del usuario, 14-12-2026).** Juega el todos contra todos como un participante más y entra
+  al ranking. No es un agente de la tesis: es un ancla de la escala, «un jugador humano imitado». Configuración fija:
+
+  | Pieza | Valor |
+  |---|---|
+  | Combate | **m3** de mdbase (§5.49 del protocolo, `MDBASE_BC`), el compañero de entrenamiento vigente |
+  | Elección de jugada | La más probable: `HUMAN_BC_TEMPERATURE=0`, `HUMAN_BC_TOP_P=1`. Reproducible y rinde más que el sorteo |
+  | Regla de plan | `HUMAN_BC_PLAN=tr` (el híbrido de §5.34); el apoyo al TR como quedó en `md1/decision.json`. Se informa como «BC + regla de plan», no como BC puro |
+  | Vista previa | La vista previa BC de md1 (`MDBASE_BC_PREVIEW`), `HUMAN_BC_PREVIEW_MODE=arq` |
+  | Equipos | Los 5 del pool, como todos |
+
+- Las fichas FODA (`foda_agentes.md`) siguen siendo de A–K. La referencia BC no tiene FODA propio.
 
 ---
 
@@ -113,10 +125,10 @@ Los heurísticos, G y H juegan con cualquier equipo sin cambios.
 
 | Parámetro | Valor | Propósito |
 |---|---|---|
-| Cruces | C(11, 2) = 55 | Todos contra todos |
+| Cruces | C(12, 2) = 66 (11 agentes + la referencia BC) | Todos contra todos |
 | Combinaciones por cruce | 25 (5 equipos de *i* × 5 de *j*, espejos incluidos) | Diseño balanceado: cada equipo aparece igual en los dos agentes |
-| Series por combinación | **8** (4 con *i* como p1 y 4 con *j* como p1) | 200 series por cruce; ±6,9 puntos por cruce, pero el ranking usa las 11 000 series juntas |
-| Total etapa 1 | 55 × 200 = **11 000 series BO3** (~27 000 partidas) | Ver costo en §12 |
+| Series por combinación | **8** (4 con *i* como p1 y 4 con *j* como p1) | 200 series por cruce; ±6,9 puntos por cruce, pero el ranking usa las 13 200 series juntas |
+| Total etapa 1 | 66 × 200 = **13 200 series BO3** (~32 000 partidas) | Ver costo en §12 |
 | Semillas | Una semilla permanente fija equipos, asientos y orden; cada serie tiene su semilla derivada | Reproducible y reanudable |
 | Memoria de serie | Se borra entre series; dentro de la serie, cada agente ve lo que el rival trajo | Como en el entrenamiento |
 | Información | OTS de los dos lados; el prior de SP y los mundos de expectimax salen de `train` | Como en el resto de la tesis |
@@ -142,17 +154,17 @@ Los heurísticos, G y H juegan con cualquier equipo sin cambios.
 | Elo equivalente | 400 · log₁₀(e) · θ, con A (random) = 0 | Lectura intuitiva |
 | % de victoria por cruce | 200 series, con IC de Wilson | Descriptivo: la etapa 2 confirma |
 | Matriz por arquetipo | Victoria de cada agente por (su arquetipo, arquetipo rival): 5 × 5 | Qué plan maneja mejor cada agente y contra cuál sufre |
-| % por arquetipo propio | Promedio sobre los 10 rivales | "Con qué equipo es más fuerte" |
+| % por arquetipo propio | Promedio sobre los 11 rivales | "Con qué equipo es más fuerte" |
 | Partida 1, 2 y 3 de la serie | Victoria por partida | Si la memoria de serie ayuda en la Conclusión |
 | Puntos por cruce (1 / 0,5 / 0) | Como la 1.3, empate entre 47,5 % y 52,5 % | Solo descriptivo, para continuidad |
 | Tiempo por serie | Por agente | Costo de cada método |
 
 **Etapa 2: confirmación de los puestos contiguos.** Con el ranking de la etapa 1, para cada par de agentes **contiguos**
-(10 pares) se juega un bloque nuevo de **800 series** (las 25 combinaciones × 32), con semillas que no se usaron.
+(11 pares) se juega un bloque nuevo de **800 series** (las 25 combinaciones × 32), con semillas que no se usaron.
 
 | Regla | Criterio |
 |---|---|
-| "*i* está por encima de *j*" | Binomial exacta sobre el bloque nuevo, **Holm m = 10**, IC 95 % por *cluster bootstrap* que excluye 50 %, y la misma dirección que en la etapa 1 |
+| "*i* está por encima de *j*" | Binomial exacta sobre el bloque nuevo, **Holm m = 11**, IC 95 % por *cluster bootstrap* que excluye 50 %, y la misma dirección que en la etapa 1 |
 | Superioridad práctica | Lo anterior y el límite inferior del IC ≥ 55 % (umbral provisional del protocolo, §3b) |
 | Sin confirmar | Los dos agentes comparten puesto ("sin diferencia demostrada") |
 
@@ -165,7 +177,7 @@ los 4 heurísticos → orden canónico.
 
 ## 10. Orden de los cruces
 
-Las 55 × 25 combinaciones se barajan con la semilla permanente y se reparten en tandas. Así, si la corrida se corta,
+Las 66 × 25 combinaciones se barajan con la semilla permanente y se reparten en tandas. Así, si la corrida se corta,
 lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 ---
@@ -186,9 +198,12 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 
 | Etapa | Qué | Costo |
 |---|---|---|
-| 0. Piloto | 1 serie por combinación en los 55 cruces (1 375 series): mide el tiempo por serie de cada agente y prueba el programa de punta a punta | Por medir; G y H son los lentos |
-| 1. Todos contra todos | 11 000 series | Se estima con la etapa 0. Si supera el presupuesto, se reducen las series por combinación (mínimo 4) y se declara antes de jugar |
-| 2. Confirmación | 10 × 800 = 8 000 series | Ídem |
+| 0. Piloto | 1 serie por combinación en los 66 cruces (1 650 series): mide el tiempo por serie de cada agente y prueba el programa de punta a punta | Por medir; G y H son los lentos |
+| 1. Todos contra todos | 13 200 series | Se estima con la etapa 0. Si supera el presupuesto, se reducen las series por combinación (mínimo 4) y se declara antes de jugar |
+| 2. Confirmación | 11 × 800 = 8 800 series | Ídem |
+
+Estimación previa al piloto (sin medir, extrapolada): ~23 650 series en total, unas 9,5–16 h de cómputo. La referencia
+BC agrega ~15 % y decide rápido (una pasada de red, sin búsqueda).
 
 ---
 
@@ -201,6 +216,7 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
 | `run_conclusion_e2e.py` | Series BO3 con memoria, formato M-D, 25 combinaciones por cruce, asientos alternados, reanudación |
 | `conclusion_eval/stats.py` / `report.py` | Bradley-Terry con *cluster bootstrap*, matrices por arquetipo y etapa 2 con Holm |
 | Entrenamiento de E, F, I, J, K | **Hecho (§4.54, rl_env_spec v1.51):** `--agent-team` y la vista previa aceptan una carpeta (pool de equipos propios) |
+| Referencia BC | Jugador `human_bc` en el programa de la Conclusión, con la configuración de §3 tomada de `pipelines.json` (no de variables de entorno sueltas) |
 | Pruebas | Las de la 1.3 (`tests/test_conclusion_eval.py`) más las nuevas |
 
 ---
@@ -224,12 +240,16 @@ lo jugado está balanceado y se reanuda donde quedó (`progress.json`).
   método, pero conviene decirlo.
 - Las partidas espejo (mismo equipo en los dos lados) están incluidas: 5 de 25 por cruce.
 - G y H corren con presupuesto fijo de búsqueda; con más tiempo podrían rendir más.
+- **Referencia BC.** Los 5 equipos del pool salen de partidas M-D reales, y el BC aprendió de partidas humanas que pueden
+  incluir esas mismas. Puede tener ventaja con esos equipos porque imitó a quienes los usaban. Separarlo exige
+  reentrenar el BC sin esas partidas: queda para después del corte. Además, «BC» aquí es BC + regla de plan TR, no
+  imitación pura.
 
 ## Changelog
 
 | Versión | Notas |
 |---------|--------|
-| **2.0 (borrador)** | **12-12-2026:** pool de 5 fijado en protocolo §4.54 (regla modificada, aprobado por el usuario); el detector no necesitaba corrección; entrenamiento con varios equipos propios implementado; los veredictos del FODA (`foda_agentes.md`) salen también de esta evaluación. **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
+| **2.0 (borrador)** | **14-12-2026 (usuario):** entra la **referencia BC** al todos contra todos, fuera de A–K: combate m3, jugada más probable, regla de plan TR y vista previa BC de md1 (§3). Pasa a 66 cruces, 13 200 series en la etapa 1, 11 pares contiguos con Holm m = 11 y 8 800 series en la etapa 2; se declara el posible solapamiento entre sus datos y el pool (§15). **12-12-2026:** pool de 5 fijado en protocolo §4.54 (regla modificada, aprobado por el usuario); el detector no necesitaba corrección; entrenamiento con varios equipos propios implementado; los veredictos del FODA (`foda_agentes.md`) salen también de esta evaluación. **11-12-2026:** Reg M-D con series BO3; pool común de 5 equipos, uno por arquetipo (propuesta del usuario), con las 25 combinaciones en cada cruce; ranking de Bradley-Terry y confirmación con Holm de los puestos contiguos; matriz por arquetipo; requisito de entrenar a E, F, I, J y K con el pool; corrección del detector de arquetipos para las Megas. Sin implementar ni encolar. |
 
 | Versión | Notas |
 |---------|--------|
