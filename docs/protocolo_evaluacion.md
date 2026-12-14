@@ -3405,6 +3405,48 @@ antes de medir).
 - Las hojas elegidas tienen muestras chicas (11 a 34 partidas, casi siempre de un jugador). Representan el meta joven
   de M-D de diciembre.
 
+### 4.55 Corte del 20-12, fase I/J/K: etapa 1 de §4.50 desde el F del corte (FIJADO el 14-12-2026, antes de medir)
+
+**Decisión del usuario (13 y 14-12-2026).** I, J y K parten del F del corte, aunque quedó debajo del F anterior en
+`eval` (§5.50). La cadena es E → G/H → I/J/K → Conclusión 2.0, y la propuesta de abajo se aprobó tal cual.
+
+| Pieza | Valor |
+|---|---|
+| Base | El F del corte elegido por `val` (combate `ppo_Fmd_s2`, vista previa pv2; se leen de `corte_ef/val/pick_ppo.json`) |
+| Brazos | I (QD-PPO), J (QD-PGA), K (QD-PPGA) y **control** (el mismo PPO que sigue entrenando, sin archivo). 1 semilla (0), **+1M pasos** cada uno, en serie |
+| Equipo propio | El pool de 5 (sorteo por serie, como E y F) |
+| Vista previa | pv2 del F del corte, congelada e igual en los 4 brazos |
+| Rivales de entrenamiento | Mosaico `bcmd` de la etapa 0 (BC 25 %; random, solo, joint, nivel 3 y nivel 4 al 14 %; expectimax 5 %). BC compañero = m3, con el currículo de TR (0,6) y el apoyo al TR de md1, como el F del corte |
+| Desplegado | Como en la etapa 0: 10 mejores élites, 400 partidas generales (`val`) y 200 por arquetipo (`train`). Repertorio por arquetipo solo si la especialista supera al mejor agente único con partidas nuevas |
+| A la Conclusión entra | La élite desplegada de cada QD (`best_elite.pt`), con su repertorio si tiene especialistas. El control no entra |
+
+**Evaluación (análisis, sin regla de adopción).** Los 4 brazos juegan las mismas partidas (semilla base 70 000):
+
+- N2a en `eval_md` y en `eval` (clima, trick room y tailwind; rivales H 2.3 y BC `htr_md`; 160 por clase y rival).
+- N2b en `eval` (las 3 heurísticas y el nivel 3; 240 por rival).
+- Clases descriptivas en `eval_md` (sin plan y terreno; 80).
+
+Cada QD se compara con el control en las mismas partidas: diferencia con IC 95 % por bootstrap, McNemar en `eval_md` y
+cota de no retroceso en N2a y N2b (−1,5), todo **descriptivo**. Llena los puntos del FODA de la familia QD
+(`foda_agentes.md`): Q-F1 (celdas del archivo), Q-D1 (QD − control en `eval`), Q-D2 (brecha entre `val` y `eval`) y
+Q-O2 (repertorio por arquetipo). Q-O1 (frente a los I/J/K de M-C) no se mide: aquellos se midieron en otra regulación y
+con otros equipos.
+
+**Qué no corre.** La etapa 2 de §4.50 (réplica con 2 semillas más) queda fuera: §4.54 la pide solo con 2 días de margen
+el 15-12, y el calendario no lo da.
+
+**Cola:** `scripts/server/ijk_corte_queue.sh` → `~/iapsvgc_runs/ijk_corte`, marca IJK_DONE. Espera `EF_DONE ok` y
+GH_MD_DONE (un método a la vez). Antes de entrenar: pruebas, y un humo en vivo de los 4 brazos con una evaluación corta,
+que comprueba combate `md2`, contadores de turnos y equipo propio del pool. Al final escribe `ijk.md`, `ijk.json` y
+`ijk.env` (checkpoints para la Conclusión). Estimación: ~16–20 h de entrenamiento + ~2–3 h de evaluación.
+
+**Límites declarados**
+
+- Una sola semilla: el efecto de un QD frente al control varía entre semillas (−4,2 a +7,2 en md1 y md2).
+- La parte por arquetipo de la elección usa el grupo `train`, que el F del corte ya vio. Afecta a todas las élites por
+  igual.
+- La élite desplegada se elige con `val`, así que su resultado en `val` está inflado (es lo que mide Q-D2).
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6433,3 +6475,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-12 | **Enmienda A a §4.49** (usuario, antes de medir): una sola fuente de SP para los dos jugadores (modo `standard` = la conversión de repeticiones; 2 046 / 2 046 Pokémon coinciden). Resuelve los «fallos de inferencia» de Regidrago (157 / 552 Pokémon de `eval_md` con SP asumidos distintos). `META_SP_PRIOR_POOL` apagado. Ventaja de información declarada |
 | 2026-12-12 | §4.49, lanzamiento: `gh_md_queue.sh` guarda el commit congelado (d743d9d) en `$OUT/FROZEN` para que los relanzamientos (reinicio del servidor, vigía de caché) no fallen por falta de `FROZEN`; no toca el código congelado. Cola lanzada desde `_v9` (espera EF_DONE ok) y registrada en `colas_activas.txt` |
 | 2026-12-13 | **§5.50** (corte, fase 1, F): Fmd no cumple R-FM1 (−1,4, p = 0,876) ni R-FM2 (N2a −3,0, N2b −8,9); el entrenamiento aporta +22,4 sobre BCMD sin reentrenar; elegido pv2 + s2 por `val`. Sin regla de adopción (§4.54): F del corte entra igual. Veredictos FODA de F en `foda_agentes.md` v0.1.2 |
+| 2026-12-14 | **§4.55 fijado** (usuario, antes de medir): I/J/K del corte desde el F del corte (pv2 + s2), pool de 5, mosaico `bcmd` con BC m3, 4 brazos con control, +1M pasos, 1 semilla; evaluación pareada como análisis (N2a `eval_md`/`eval`, N2b, clases descriptivas) para el FODA; sin etapa 2. Cola `ijk_corte_queue.sh` (espera EF_DONE ok y GH_MD_DONE) e informe `ijk_corte_report.py` con pruebas |
