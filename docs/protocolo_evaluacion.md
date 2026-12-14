@@ -4464,10 +4464,10 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
-### 5.50 Corte, fase 1: F con el pool de 5 no supera al F anterior y retrocede en `eval` (R-FM1 ❌, R-FM2 ❌); el entrenamiento aporta +22,4 (12-12-2026, código `2666685`)
+### 5.50 Corte, fase 1: F con el pool de 5 no supera al F anterior y retrocede en `eval` (R-FM1 ❌, R-FM2 ❌); el entrenamiento aporta +22,4 (13-12-2026, código `2666685`)
 
 Pre-registro §4.54 (fase 1, F). Sin regla de adopción: F del corte (`Fmd`) entra al corte igual; las reglas de §4.53
-se informan como análisis. La cola corrió en `_v8` del 12-12 13:22 al 12-12 21:26 (informe rc = 0). La caché llegó a
+se informan como análisis. La cola corrió en `_v8` del 12-12 13:22 al 13-12 21:26 (~32 h; informe rc = 0). La caché llegó a
 144 GB y 181 GB y se borró entre trabajos; nunca pasó de 250 GB.
 
 **Entrenamiento**
