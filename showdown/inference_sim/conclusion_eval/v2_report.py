@@ -159,7 +159,7 @@ def build(out: Path, parts: Sequence[Dict[str, Any]], *, boot: int = 1000) -> tu
             fails[x][0] += int(r.get('status') != 'ok')
             if r.get('status') == 'ok':
                 secs[x].append(float(r.get('sec') or 0))
-    exc = defaultdict(lambda: [0, 0])
+    exc = defaultdict(lambda: [0, 0, 0])
     bf = out / 'blocks.jsonl'
     if bf.is_file():
         for line in bf.read_text(encoding='utf-8').splitlines():
@@ -170,15 +170,16 @@ def build(out: Path, parts: Sequence[Dict[str, Any]], *, boot: int = 1000) -> tu
             for x, st in (b.get('stats') or {}).items():
                 exc[x][0] += int(st.get('excepciones') or 0)
                 exc[x][1] += int(st.get('decisiones') or 0)
+                exc[x][2] += int(st.get('tiempos_agotados') or 0)
     L += ['', '## Costo y fallos', '',
-          '| Participante | Segundos por serie (media) | Series fallidas | DQ (> 2 %) | Excepciones al decidir |', '|---|---|---|---|---|']
+          '| Participante | Segundos por serie (media) | Series fallidas | DQ (> 2 %) | Excepciones al decidir | Tiempo agotado (D) |', '|---|---|---|---|---|---|']
     dq = {}
     for k in order:
         x = ids[k]
         f, n = fails[x]
         dq[x] = bool(n and f / n > DQ_RATE)
         m = sum(secs[x]) / len(secs[x]) if secs[x] else float('nan')
-        L.append(f'| {names[x]} | {m:.0f} | {f} de {n} | {"**sí**" if dq[x] else "no"} | {exc[x][0]} de {exc[x][1]} |')
+        L.append(f'| {names[x]} | {m:.0f} | {f} de {n} | {"**sí**" if dq[x] else "no"} | {exc[x][0]} de {exc[x][1]} | {exc[x][2]} |')
 
     # Etapa 2
     data: Dict[str, Any] = {'ranking': table, 'spread': spread, 'dq': dq, 'n_stage1': len(s1)}

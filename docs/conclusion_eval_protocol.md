@@ -219,7 +219,8 @@ BC agrega ~15 % y decide rápido (una pasada de red, sin búsqueda).
 | Referencia BC | **Hecho:** jugador `human_bc` con la configuración de §3, escrita en `participants.json` (variables del proceso; ningún otro participante usa las mismas). Equipo, copia por clase y memoria de serie se fijan en cada serie |
 | Memoria de serie en vivo | **Hecho (corrige un defecto):** E, F, I, J y K jugaban en vivo con la memoria de serie vacía; solo el entorno de entrenamiento y el BC la llenaban. `showdown/rl/live_series.py` la lleva igual que el entorno |
 | I, J y K | **Hecho:** juegan con el jugador PPO cargando su élite (son redes PPO). El jugador QD antiguo arma la observación de M-C y con estas redes fallaría en cada decisión. El repertorio por arquetipo cambia la red según la clase del equipo rival |
-| Pruebas | **Hecho:** `tests/test_conclusion_v2.py` (12) y las de la 1.3. La cola corre además un humo en vivo en que juegan los 12 y ninguno puede tener excepciones al decidir |
+| Contadores de D | **Hecho (14-12, tras el primer humo):** expectimax convertía cualquier error en la jugada por defecto sin dejar rastro. Ahora cuenta decisiones, errores y tiempos agotados; el humo falla con un error o con más de 5 % de tiempos agotados, y el informe los muestra |
+| Pruebas | **Hecho:** `tests/test_conclusion_v2.py` (13) y las de la 1.3. La cola corre además un humo en vivo en que juegan los 12 y ninguno puede tener excepciones al decidir |
 
 ---
 

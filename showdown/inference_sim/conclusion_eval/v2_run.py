@@ -208,6 +208,10 @@ def player_stats(p, spec: Dict[str, Any]) -> Dict[str, Any]:
     ms = getattr(p, 'mcts_stats', None)
     if isinstance(ms, dict):
         out.update({'decisiones': ms.get('decisions'), 'excepciones': ms.get('exceptions')})
+    xs = getattr(p, 'xm_stats', None)  # expectimax (D): jugada por defecto por error o por tiempo
+    if isinstance(xs, dict):
+        out.update({'decisiones': xs.get('decisions'), 'excepciones': xs.get('exceptions'),
+                    'tiempos_agotados': xs.get('timeouts'), 'error': xs.get('last_error')})
     out['errores_memoria'] = getattr(p, 'live_series_errors', 0)
     return out
 

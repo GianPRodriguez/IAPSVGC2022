@@ -211,12 +211,23 @@ class ExpectimaxBayesianPlayer(GreedyJointPlayer):
         """Wall-clock duro: un turno lento no debe tumbar el BO3 (fail_timeout)."""
         cfg = getattr(self, 'expectimax_config', None) or load_expectimax_config()
         budget_s = max(2.5, float(cfg.deadline_ms) / 1000.0 + 2.0)
+        # Contadores para las evaluaciones (Conclusión 2.0): la jugada por defecto no debe pasar en silencio.
+        st = getattr(self, 'xm_stats', None)
+        if st is None:
+            st = {'decisions': 0, 'exceptions': 0, 'timeouts': 0, 'last_error': ''}
+            self.xm_stats = st
+        st['decisions'] += 1
         try:
             return await asyncio.wait_for(
                 self._choose_move_async(battle),
                 timeout=budget_s,
             )
-        except Exception:
+        except asyncio.TimeoutError:
+            st['timeouts'] += 1
+            return DefaultBattleOrder()
+        except Exception as exc:  # noqa: BLE001
+            st['exceptions'] += 1
+            st['last_error'] = f'{type(exc).__name__}: {exc}'[:200]
             return DefaultBattleOrder()
 
     async def _choose_move_async(self, battle: DoubleBattle) -> BattleOrder:

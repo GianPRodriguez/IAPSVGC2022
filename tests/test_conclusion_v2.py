@@ -191,3 +191,33 @@ def test_live_series_memory(monkeypatch):
     b3 = SimpleNamespace(battle_tag='g3', won=None)
     p.choose_move(b3)
     assert p.seen[-1] == 0                   # serie nueva: memoria vacía
+
+
+def test_expectimax_cuenta_jugadas_por_defecto():
+    """D no debe caer en la jugada por defecto en silencio: se cuentan errores y tiempos agotados."""
+    import asyncio
+    import types
+
+    from showdown.battle_bots.expectimax_bayesian.pokeenv_player import ExpectimaxBayesianPlayer
+    from showdown.inference_sim.conclusion_eval import v2_run
+
+    p = object.__new__(ExpectimaxBayesianPlayer)
+    p.expectimax_config = types.SimpleNamespace(deadline_ms=10)
+
+    async def falla(battle):
+        raise ValueError('roto')
+
+    async def lento(battle):
+        await asyncio.sleep(5)
+
+    async def bien(battle):
+        return 'orden'
+
+    for f in (falla, bien):
+        p._choose_move_async = f
+        asyncio.run(p._choose_move_guarded(None))
+    st = v2_run.player_stats(p, {'kind': 'expectimax_bayesian'})
+    assert st['decisiones'] == 2 and st['excepciones'] == 1 and 'ValueError' in st['error']
+    p.xm_stats['timeouts'] = 3
+    assert v2_run.player_stats(p, {})['tiempos_agotados'] == 3
+    _ = lento

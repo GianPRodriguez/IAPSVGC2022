@@ -164,7 +164,7 @@ for r in recs:
 for p, n in played.items():
     if n == 0:
         bad.append(f'{p}: no jugó ninguna serie')
-exc = {}
+exc, dec, tmo = {}, {}, {}
 for b in blocks:
     if b['block'][0] != 'smoke':
         continue
@@ -172,11 +172,17 @@ for b in blocks:
         bad.append(f"bloque {b['block']}: {b['error']}")
     for x, st in (b.get('stats') or {}).items():
         exc[x] = exc.get(x, 0) + int(st.get('excepciones') or 0) + int(st.get('errores_memoria') or 0)
+        dec[x] = dec.get(x, 0) + int(st.get('decisiones') or 0)
+        tmo[x] = tmo.get(x, 0) + int(st.get('tiempos_agotados') or 0)
 for x, n in exc.items():
     if n:
         bad.append(f'{x}: {n} excepciones al decidir o en la memoria de serie')
+for x, n in tmo.items():
+    if n > 0.05 * max(dec.get(x, 0), 1):
+        bad.append(f'{x}: {n} de {dec.get(x, 0)} decisiones con tiempo agotado (jugada por defecto)')
 seats = {r['p1'] for r in recs}
 notes.append(f'series {len(recs)}, jugadas por participante {played}, asientos p1 {sorted(seats)}')
+notes.append(f'decisiones contadas {dec}; tiempos agotados {tmo}')
 notes.append('segundos por serie: ' + ', '.join(f"{r['id_i']}-{r['id_j']} {r['sec']:.0f}" for r in recs if r['status'] == 'ok'))
 (out / 'humo.txt').write_text('\n'.join(notes + ['FALLOS:'] + bad) + '\n', encoding='utf-8')
 sys.exit(1 if bad else 0)
