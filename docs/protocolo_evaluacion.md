@@ -4464,6 +4464,59 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.50 Corte, fase 1: F con el pool de 5 no supera al F anterior y retrocede en `eval` (R-FM1 ❌, R-FM2 ❌); el entrenamiento aporta +22,4 (12-12-2026, código `2666685`)
+
+Pre-registro §4.54 (fase 1, F). Sin regla de adopción: F del corte (`Fmd`) entra al corte igual; las reglas de §4.53
+se informan como análisis. La cola corrió en `_v8` del 12-12 13:22 al 12-12 21:26 (informe rc = 0). La caché llegó a
+144 GB y 181 GB y se borró entre trabajos; nunca pasó de 250 GB.
+
+**Entrenamiento**
+
+| Paso | Resultado |
+|---|---|
+| Vista previa pv1 (200 actualizaciones, piloto greedy_joint) | 83,8 % frente a 51,8 % de la base (+32,0, EE 2,4) |
+| Combate, 3 semillas × 1,5M pasos (~340–356 min y ~203 000 partidas cada una) | Victoria en la evaluación interna, de 250k a 1,5M pasos: s0 73 → 84,5 %; s1 74 → 82 % |
+| Vista previa pv2 (100 actualizaciones, piloto = mejor semilla) | Ventaja sobre la base: +18,4 en la actualización 19, +19,1 en la 39 |
+| Elección por `val` | **pv2 + s2**: 81,5 % frente a las 3 heurísticas y 78,0 % frente al nivel 3 (pv1 + s2: 78,5 / 73,0) |
+
+**Reglas de §4.53, como análisis** (2 880 pares, las mismas partidas en los dos brazos)
+
+| Regla | BCMD (F anterior) | Fmd (F del corte) | Diferencia | Cumple |
+|---|---|---|---|---|
+| R-FM1: mejora en `eval_md` | 68,3 % | 66,9 % | −1,4 [−3,8, +0,9], p = 0,876 | ❌ |
+| R-FM2: N2a en `eval` sin retroceso | 72,5 % | 69,4 % | −3,0 (cota −5,0) | ❌ |
+| R-FM2: N2b en `eval` sin retroceso | 87,5 % | 78,6 % | −8,9 (cota −10,5) | ❌ |
+| Series BO3 (descriptivo, 216 pares) | 75,9 % | 70,4 % | −5,5 (cota −12,5) | — |
+
+- **Lo que aporta el entrenamiento** (descriptivo, `eval_md`, 1 440 pares). BCMD con el equipo y la vista previa nuevos,
+  sin reentrenar, gana 45,3 %; Fmd gana 67,7 %: **+22,4 [+19,4, +25,4]**. La ganancia es pareja entre clases: clima
+  +20,8, trick room +25,0, tailwind +21,2. El retroceso frente a BCMD no viene de un entrenamiento que no aprende. Viene
+  de que BCMD jugaba siempre con un solo equipo y Fmd reparte lo aprendido entre 5. El límite de §4.54 ya lo decía: la
+  comparación no separa equipo, pasos y vista previa.
+- **Dónde pierde.** Contra las heurísticas (N2b) pierde en todas las clases: «sin plan» −19,9, clima −9,6, tailwind
+  −8,8, terreno −5,9, trick room −4,9. En `eval_md` las pérdidas más grandes son contra mcts_h con clima (−20,8) y
+  contra la clase «sin plan» (−7,3). Contra tailwind en `eval_md` es el único cambio favorable (+3,1 [−0,8, +7,1]).
+- **Hábitos.** Comparado con BCMD, Fmd usa menos Protect (6,7–8,9 % frente a 9,3–13,1 %), cambia menos y usa 2 a 3
+  veces más ataques de área (15–21 % frente a 5–15 %). Las formaciones cambian en 98–100 % de los pares, porque el equipo
+  es otro.
+- **Matriz arquetipo propio × rival** (Fmd, todas las evaluaciones). Por equipo propio: «sin plan» 72,5 %, terreno
+  70,0 %, clima 69,0 %, tailwind 66,1 %, trick room 60,1 %. Con el equipo de trick room gana 43,8 % contra «sin plan» y
+  49,0 % contra terreno. Es la debilidad más clara de F en el corte.
+- **Curvas por clase propia en el combate** (tramo 1 → tramo 5). Clima +1 a +3 pts y trick room −4 a 0 en las 3
+  semillas. La vista previa sí aprende a pilotar trick room: en pv1, de 41 % a 72 %. Ojo: en el combate, los rivales
+  fuertes entran después, así que la curva por clase propia mezcla aprendizaje y dificultad.
+- **Rivales más difíciles para Fmd:** equipos con Sneasler, Kingambit y Rillaboom aparecen en 9 de los 15. Contra el de
+  arena (Tyranitar y Excadrill), BCMD ganaba 98,3 % y Fmd gana 35,0 % (120 pares).
+
+**Veredictos del FODA** (`docs/foda_agentes.md` §4): F-F2 sin evidencia, F-D1 refutada, F-D2 validada, F-O1 sin
+evidencia y F-A1 validada. El detalle está en el FODA.
+
+**Consecuencia para las fases siguientes.** §4.54 dice que I, J y K parten «del F del corte». Ese F es más débil que el
+anterior en `eval`. Se mantiene lo pre-registrado: el control de I/J/K es el mismo F con los mismos pasos, así que la
+comparación sigue siendo justa. Cambiar el punto de partida pide el OK del usuario y una desviación declarada.
+
+Informe completo en el servidor: `~/iapsvgc_runs/corte_ef/ef.md`. Sigue E.
+
 ### 5.49 Base M-D v3 (mdbase): pool v3 con cuotas por arquetipo y BC m3 nuevo adoptado (R-B ✅); la vista previa BC se queda la de md1 (12-12-2026, código `b966949`)
 
 Pre-registro §4.51. Son 13 pasos y todos dieron rc = 0. La cola esperó a md3, arrancó a las 05:09 y terminó a las 05:37
@@ -6379,3 +6432,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-12 | **§4.49 fijado:** G y H en Reg M-D (H-P1 y H-P2 en una corrida), los dos jugadores con `eval_md`, prior de SP del pool v3 con Mega bajo la especie base, C21 = 11401–11451 (51 semillas, ~92 series cada una), P1 sobre clima **y terreno**, P2 con menos potencia (declarado). Corrige G3 (la cola de §4.22 no apagaba la serie). Cola `gh_md_queue.sh` (espera EF_DONE ok), no encolada |
 | 2026-12-12 | **Enmienda A a §4.49** (usuario, antes de medir): una sola fuente de SP para los dos jugadores (modo `standard` = la conversión de repeticiones; 2 046 / 2 046 Pokémon coinciden). Resuelve los «fallos de inferencia» de Regidrago (157 / 552 Pokémon de `eval_md` con SP asumidos distintos). `META_SP_PRIOR_POOL` apagado. Ventaja de información declarada |
 | 2026-12-12 | §4.49, lanzamiento: `gh_md_queue.sh` guarda el commit congelado (d743d9d) en `$OUT/FROZEN` para que los relanzamientos (reinicio del servidor, vigía de caché) no fallen por falta de `FROZEN`; no toca el código congelado. Cola lanzada desde `_v9` (espera EF_DONE ok) y registrada en `colas_activas.txt` |
+| 2026-12-13 | **§5.50** (corte, fase 1, F): Fmd no cumple R-FM1 (−1,4, p = 0,876) ni R-FM2 (N2a −3,0, N2b −8,9); el entrenamiento aporta +22,4 sobre BCMD sin reentrenar; elegido pv2 + s2 por `val`. Sin regla de adopción (§4.54): F del corte entra igual. Veredictos FODA de F en `foda_agentes.md` v0.1.2 |

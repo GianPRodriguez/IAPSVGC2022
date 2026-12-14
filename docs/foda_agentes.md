@@ -91,11 +91,11 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
 | F-F1 | Fortaleza | El mejor agente de RL y el que mejor generaliza | BT F > BT E, I, J, K (descriptivo) | P4 | |
-| F-F2 | Fortaleza | Con el pool sigue siendo bueno con su equipo anterior de arquetipo tailwind | Fila propia tailwind ≥ media de las otras filas | P1 | |
-| F-D1 | Debilidad | La brecha de arquetipo: pierde más contra TR que contra el resto | Victoria contra rivales TR < victoria contra «sin plan» (n2amd + descmd) | P1 | |
-| F-D2 | Debilidad | No corta el plan del rival (Fake Out al que pone TR bajo) | Fake Out en t1 al que pone el plan < 35 % (§5.43 llegó a 35 %) | P1 | |
-| F-O1 | Oportunidad | Pilotar equipos de plan propios (TR, clima) se aprende con el pool | Curva por clase propia: TR y clima suben ≥ 5 pts entre tramo 1 y tramo 5 | P1 | |
-| F-A1 | Amenaza | Cambiar a 5 equipos le cuesta frente al F anterior en `eval` | F del corte − F anterior en n2b (heurísticos, `eval`) < −1,5 | P1 | |
+| F-F2 | Fortaleza | Con el pool sigue siendo bueno con su equipo anterior de arquetipo tailwind | Fila propia tailwind ≥ media de las otras filas | P1 | **Sin evidencia** (§5.50): tailwind 66,1 % frente a 67,9 % de media de las otras 4 filas, −1,8 [≈ −4,6, +1,0]* |
+| F-D1 | Debilidad | La brecha de arquetipo: pierde más contra TR que contra el resto | Victoria contra rivales TR < victoria contra «sin plan» (n2amd + descmd) | P1 | **Refutada** (§5.50): en `eval_md` gana 68,3 % contra TR y 61,2 % contra «sin plan», +7,1 [≈ +1,8, +12,4]*. La brecha de TR está en su **propio** equipo TR (60,1 %), no en el rival |
+| F-D2 | Debilidad | No corta el plan del rival (Fake Out al que pone TR bajo) | Fake Out en t1 al que pone el plan < 35 % (§5.43 llegó a 35 %) | P1 | **Validada** (§5.50): 0 % contra TR en las 3 celdas medibles; 13–31 % contra clima y tailwind (las 8 celdas < 35 %) |
+| F-O1 | Oportunidad | Pilotar equipos de plan propios (TR, clima) se aprende con el pool | Curva por clase propia: TR y clima suben ≥ 5 pts entre tramo 1 y tramo 5 | P1 | **Sin evidencia** (§5.50): no llega a +5 en ninguna semilla de combate (clima +1 a +3, TR −4 a 0), pero la curva mezcla rivales que se endurecen; la vista previa sí sube (TR propio 41 → 72 % en pv1) |
+| F-A1 | Amenaza | Cambiar a 5 equipos le cuesta frente al F anterior en `eval` | F del corte − F anterior en n2b (heurísticos, `eval`) < −1,5 | P1 | **Validada** (§5.50): −8,9 (cota −10,5); también N2a −3,0 y `eval_md` −1,4 (ns) |
 
 ### G. MCTS-PUCT
 
@@ -128,6 +128,9 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 | Q-O1 | Oportunidad | Partir de un F mejor sube a los tres por igual | I, J, K del corte − I, J, K anteriores > 0 en `eval` | P2 | |
 | Q-O2 | Oportunidad | Alguna élite es mejor contra un arquetipo rival (repertorio por rival) | Mejor élite por clase rival − élite desplegada > 3 pts en alguna clase | P2 | |
 | Q-A1 | Amenaza | El orden entre I, J y K es ruido | Ningún par contiguo entre I, J y K confirmado en la etapa 2 | P4 | |
+
+\* IC aproximado binomial (partidas independientes). Los informes no traen IC por grupos para estas celdas: es más
+angosto que el bootstrap por grupos de §2, así que un veredicto cerca del borde se lee con cuidado.
 
 ## 5. Plan de mejoramiento por agente (se llena al cerrar el corte)
 
@@ -167,9 +170,16 @@ Reglas del plan:
   contra arquetipos humanos en el corte, el cambio de BC es una de las causas posibles, junto con el pool y los pasos
   (límite ya declarado en §4.54).
 
+- **F del corte (§5.50).** El entrenamiento aporta +22,4 pts sobre BCMD sin reentrenar con el mismo equipo y vista
+  previa, pero Fmd queda debajo del F anterior sobre todo contra heurísticas con equipos «sin plan» (−19,9). Su peor
+  equipo propio es el de trick room (60,1 %; 43,8 % contra «sin plan»). Fake Out al que pone TR queda en 0 % también en
+  BCMD: puede ser que ningún equipo traiga Fake Out en esas partidas o un problema de medición; se revisa antes de
+  usarlo en el plan.
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 0.1 | 2026-12-12 | Primera versión: hipótesis FODA de A–K, indicadores, criterios y formato del plan de mejoramiento. Pre-registrada antes de medir el corte (protocolo §4.54). |
 | 0.1.1 | 2026-12-12 | §6: observaciones post hoc de md3 (§5.48) y mdbase (§5.49) sobre F. Sin cambios en las hipótesis. |
+| 0.1.2 | 2026-12-13 | §4: veredictos de F de la fase P1 (§5.50 del protocolo), con nota sobre el IC aproximado; §6: observaciones post hoc de F. Sin cambios en las hipótesis. |
