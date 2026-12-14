@@ -158,6 +158,12 @@ Reglas del plan:
 
 *(se llena al cerrar el corte)*
 
+**Acción ya aprobada por el usuario (13-12-2026), para después del corte.** Para F se pondrá a prueba, con el mismo
+cómputo por equipo, si conviene especializar. Se comparan contra el F del corte, en la fila de su equipo propio de trick
+room: (a) un especialista de TR entrenado desde cero con 300k pasos, el presupuesto por equipo que tuvo F; (b) el F del
+corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validada y la curva plana del equipo propio TR
+(§5.50). Costo estimado: 6–8 h de cola. Se pre-registra (reglas y semillas) antes de medir y no corre antes del 20-12.
+
 ## 6. Observaciones post hoc
 
 *(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
@@ -183,3 +189,4 @@ Reglas del plan:
 | 0.1 | 2026-12-12 | Primera versión: hipótesis FODA de A–K, indicadores, criterios y formato del plan de mejoramiento. Pre-registrada antes de medir el corte (protocolo §4.54). |
 | 0.1.1 | 2026-12-12 | §6: observaciones post hoc de md3 (§5.48) y mdbase (§5.49) sobre F. Sin cambios en las hipótesis. |
 | 0.1.2 | 2026-12-13 | §4: veredictos de F de la fase P1 (§5.50 del protocolo), con nota sobre el IC aproximado; §6: observaciones post hoc de F. Sin cambios en las hipótesis. |
+| 0.1.3 | 2026-12-13 | §5: acción aprobada después del corte (especialista TR frente a ajuste fino de F). Sin cambios en las hipótesis. |
