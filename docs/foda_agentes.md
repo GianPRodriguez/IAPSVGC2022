@@ -79,12 +79,12 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| E-F1 | Fortaleza | Aprende rápido y reutiliza experiencia: mejora con el pool frente al E anterior | E del corte − E anterior en `eval_md` (n2amd) > 0 | P1 | |
-| E-D1 | Debilidad | Generaliza mal a equipos propios nuevos: gran dispersión entre los 5 | Dispersión propia de E > dispersión propia de F | P1 y P4 | |
+| E-F1 | Fortaleza | Aprende rápido y reutiliza experiencia: mejora con el pool frente al E anterior | E del corte − E anterior en `eval_md` (n2amd) > 0 | P1 | **Refutada** (§5.51): −2,6 [−5,2, −0,3]. El entrenamiento aporta +7,8 sobre L4 sin reentrenar, frente a +22,4 en F |
+| E-D1 | Debilidad | Generaliza mal a equipos propios nuevos: gran dispersión entre los 5 | Dispersión propia de E > dispersión propia de F | P1 y P4 | **Validada en P1** (§5.51): E 18,8 pts (tailwind 43,5 % − trick room 24,7 %) frente a F 12,4; +6,4 [≈ +1,4, +11,4]*. P4 pendiente |
 | E-D2 | Debilidad | Queda debajo de F | BT E < BT F | P4 | |
-| E-D3 | Debilidad | Abusa de Protect sin plan (stalling) | Protect de E > Protect de F en la misma clase rival | P1 | |
-| E-O1 | Oportunidad | La vista previa aporta más a E que a F (cola 20: +23 frente a +11) | pv2 elegida por `val` y mejora a pv1 en `val` | P1 | |
-| E-A1 | Amenaza | Con 5 equipos propios el aprendizaje por equipo se diluye | Curva de E por clase propia: alguna clase sin subir entre el tramo 1 y el 5 | P1 | |
+| E-D3 | Debilidad | Abusa de Protect sin plan (stalling) | Protect de E > Protect de F en la misma clase rival | P1 | **Validada, efecto pequeño** (§5.51): más alto que F en las 8 celdas (+0,2 a +2,3 pts; 8,1–9,4 % frente a 6,7–8,9 %). No es abuso: E usa menos Protect que el E anterior (9,9–11,4 %) |
+| E-O1 | Oportunidad | La vista previa aporta más a E que a F (cola 20: +23 frente a +11) | pv2 elegida por `val` y mejora a pv1 en `val` | P1 | **Sin evidencia** (§5.51): pv2 fue elegida y gana a pv1 en la media de las 3 semillas (+2,1 heurísticas, +1,8 nivel 3), pero dentro del ruido y mezclado por semilla (s0: −3,5 en nivel 3). En el entrenamiento, pv2 aporta +27,1 a E y +20,3 a F |
+| E-A1 | Amenaza | Con 5 equipos propios el aprendizaje por equipo se diluye | Curva de E por clase propia: alguna clase sin subir entre el tramo 1 y el 5 | P1 | **Sin evidencia** (§5.51): las 5 clases bajan en las 3 semillas, pero el tramo 1 es casi todo contra random (mismo problema que F-O1). El equipo TR baja más (−24 frente a −16 a −18) |
 
 ### F. Vista previa PPO + PPO
 
@@ -182,6 +182,10 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
   BCMD: puede ser que ningún equipo traiga Fake Out en esas partidas o un problema de medición; se revisa antes de
   usarlo en el plan.
 
+- **E del corte (§5.51).** DDQN aprovecha el pool mucho peor que PPO (+7,8 frente a +22,4 con los mismos pasos). Su
+  peor equipo propio también es el de trick room (24,7 %). Contra arena y sol (Tyranitar y Excadrill) cae a 5,6–11,7 %,
+  igual que F. La vista previa pv2 aporta más a E que a F en el entrenamiento (+27,1 frente a +20,3).
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
@@ -190,3 +194,4 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 | 0.1.1 | 2026-12-12 | §6: observaciones post hoc de md3 (§5.48) y mdbase (§5.49) sobre F. Sin cambios en las hipótesis. |
 | 0.1.2 | 2026-12-13 | §4: veredictos de F de la fase P1 (§5.50 del protocolo), con nota sobre el IC aproximado; §6: observaciones post hoc de F. Sin cambios en las hipótesis. |
 | 0.1.3 | 2026-12-13 | §5: acción aprobada después del corte (especialista TR frente a ajuste fino de F). Sin cambios en las hipótesis. |
+| 0.1.4 | 2026-12-14 | §4: veredictos de E de la fase P1 (§5.51 del protocolo); §6: observación post hoc de E. Sin cambios en las hipótesis. |

@@ -4506,6 +4506,60 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.51 Corte, fase 1: E con el pool de 5 no supera al E anterior (R-EM1 ❌, R-EM2 ❌); el entrenamiento aporta +7,8, un tercio de lo que aporta a F (14-12-2026, código `2666685`)
+
+Pre-registro §4.54 (fase 1, E). Sin regla de adopción: E del corte (`Emd`) entra al corte igual; las reglas de §4.53 se
+informan como análisis. La parte de E corrió del 13-12 21:27 al 14-12 21:49 (~24,4 h; la cola completa de E y F, ~56,5 h).
+La caché llegó a 129, 162 y 207 GB y se borró entre trabajos. Para pv2 el usuario subió el límite del vigía a 350 GB
+(14-12 18:05, excepción declarada), pero la caché no pasó de 250 GB.
+
+**Entrenamiento**
+
+| Paso | Resultado |
+|---|---|
+| Vista previa pv1 (200 actualizaciones, piloto greedy_joint) | +30,1 sobre la base (EE 2,5); F: +32,0 |
+| Combate DDQN, 3 semillas × 1,5M pasos (264–279 min y ~188 000 partidas cada una, 0 reinicios) | Al final, contra greedy conjunto 58–60 %, nivel 3 51–52 %, nivel 4 49–51 %, expectimax 51–55 % |
+| Vista previa pv2 (100 actualizaciones, 160 min, piloto s0 = mejor semilla con pv1) | +27,1 sobre la base (EE 2,7); F: +20,3 (EE 2,3) |
+| Elección por `val` | **pv2 + s2**: 49,8 % frente a las 3 heurísticas y 41,0 % frente al nivel 3 (pv1 + s0: 46,0 / 42,5) |
+
+**Reglas de §4.53, como análisis** (2 880 pares, las mismas partidas en los dos brazos)
+
+| Regla | L4 (E anterior) | Emd (E del corte) | Diferencia | Cumple |
+|---|---|---|---|---|
+| R-EM1: mejora en `eval_md` | 37,0 % | 34,4 % | −2,6 [−5,2, −0,3], p = 0,983 | ❌ |
+| R-EM2: N2a en `eval` sin retroceso | 38,6 % | 37,8 % | −0,8 (cota −2,9) | ❌ |
+| R-EM2: N2b en `eval` sin retroceso | 59,4 % | 50,2 % | −9,2 (cota −11,3) | ❌ |
+| Series BO3 (descriptivo, 216 pares) | 33,3 % | 37,5 % | +4,2 (cota −3,0) | — |
+
+- **Lo que aporta el entrenamiento** (descriptivo, `eval_md`, 1 440 pares). L4 con el equipo y la vista previa nuevos,
+  sin reentrenar, gana 25,7 %; Emd gana 33,5 %: **+7,8 [+4,8, +10,7]**. Por clase: clima +12,7, trick room +6,7,
+  tailwind +4,0 (IC incluye 0). Con los mismos pasos, a F el entrenamiento le aporta +22,4: DDQN aprovecha el pool
+  mucho peor que PPO.
+- **Dónde pierde.** Contra las heurísticas (N2b) pierde en 4 de 5 clases: «sin plan» −19,5, trick room −15,1, terreno
+  −11,3, tailwind −11,0; gana contra clima +6,5 [+0,8, +12,1]. En `eval_md` pierde contra terreno −12,5 y contra clima
+  −5,8, sobre todo con mcts_h (−22,5). Con human_bc gana en clima (+10,8) y en «sin plan» (+11,2).
+- **Nivel absoluto.** E queda lejos de F en todo: 34,4 % frente a 66,9 % en `eval_md`, 50,2 % frente a 78,6 % en N2b.
+- **Hábitos.** Comparado con L4, Emd usa menos Protect (8,1–9,4 % frente a 9,9–11,4 %), cambia un poco más y usa más
+  ataques de área (10–13 % frente a 5–12 %). Las partidas duran más (7,1–8,2 turnos frente a 5,9–7,5).
+- **Matriz arquetipo propio × rival** (Emd, todas las evaluaciones). Por equipo propio: tailwind 43,5 %, «sin plan»
+  40,5 %, terreno 37,9 %, clima 31,2 %, trick room 24,7 %. Con el equipo de trick room gana 17,8–22,2 % contra «sin
+  plan», terreno y tailwind, y 18,0 % contra clima. Como en F, el equipo propio TR es el peor, aquí con más distancia.
+- **Curvas por clase propia en el combate** (tramo 1 → tramo 5, las 3 semillas). Todas bajan (de ~80 % a 62–66 %)
+  porque el tramo 1 es casi todo contra random y los rivales fuertes entran después. El equipo TR baja más: de 77–78 %
+  a 53–54 %, frente a −16 a −18 pts del resto. Contra el mismo rival, E sí mejora: greedy conjunto 51 → 58–60 %, nivel 3
+  42–46 → 51–52 %.
+- **Rivales más difíciles para Emd:** contra el de arena de `eval` (Sceptile, Rotom-Heat, Tyranitar y Excadrill) gana
+  5,6 % (L4 44,4 %); contra el de arena de `eval_md` (Tyranitar y Excadrill), 11,7 % (L4 80,0 %, 120 pares). El sol y la
+  arena de ese tipo son el peor caso, igual que en F.
+
+**Veredictos del FODA** (`docs/foda_agentes.md` §4): E-F1 refutada, E-D1 validada en P1 (falta P4), E-D3 validada con
+efecto pequeño, E-O1 sin evidencia y E-A1 sin evidencia. E-D2 se mide en la Conclusión. El detalle está en el FODA.
+
+**Consecuencia para las fases siguientes.** Nada cambia: E entra a la Conclusión con pv2 + s2 (`ef.env`). G/H arrancó
+sola a las 21:50 tras `EF_DONE ok`.
+
+Informe completo en el servidor: `~/iapsvgc_runs/corte_ef/ef.md`. Sigue G/H (§4.49).
+
 ### 5.50 Corte, fase 1: F con el pool de 5 no supera al F anterior y retrocede en `eval` (R-FM1 ❌, R-FM2 ❌); el entrenamiento aporta +22,4 (13-12-2026, código `2666685`)
 
 Pre-registro §4.54 (fase 1, F). Sin regla de adopción: F del corte (`Fmd`) entra al corte igual; las reglas de §4.53
@@ -6477,3 +6531,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-13 | **§5.50** (corte, fase 1, F): Fmd no cumple R-FM1 (−1,4, p = 0,876) ni R-FM2 (N2a −3,0, N2b −8,9); el entrenamiento aporta +22,4 sobre BCMD sin reentrenar; elegido pv2 + s2 por `val`. Sin regla de adopción (§4.54): F del corte entra igual. Veredictos FODA de F en `foda_agentes.md` v0.1.2 |
 | 2026-12-14 | **§4.55 fijado** (usuario, antes de medir): I/J/K del corte desde el F del corte (pv2 + s2), pool de 5, mosaico `bcmd` con BC m3, 4 brazos con control, +1M pasos, 1 semilla; evaluación pareada como análisis (N2a `eval_md`/`eval`, N2b, clases descriptivas) para el FODA; sin etapa 2. Cola `ijk_corte_queue.sh` (espera EF_DONE ok y GH_MD_DONE) e informe `ijk_corte_report.py` con pruebas |
 | 2026-12-14 | **Conclusión 2.0 fijada** (usuario: "Encolalo", reglas del borrador, encadenada tras I/J/K): `conclusion_eval/v2_run.py`, `v2_stats.py`, `v2_report.py` y `scripts/server/conclusion_queue.sh` (espera IJK_DONE ok). El piloto es la repetición 0 de la etapa 1; R ∈ {8, 6, 4} según el plazo 19-12 18:00. **Defecto corregido:** PPO y DDQN no llenaban la memoria de serie BO3 en vivo; `showdown/rl/live_series.py` la lleva como el entorno (solo la usa la Conclusión; las evaluaciones con `policy_diag` ya la tenían por el entorno). I/J/K juegan con el jugador PPO, porque el jugador QD antiguo arma la observación de M-C. Detalle en `docs/conclusion_eval_protocol.md` |
+| 2026-12-14 | **§5.51**: fase E del corte. E con el pool de 5 no cumple R-EM1 (−2,6 [−5,2, −0,3]) ni R-EM2 (N2a −0,8, N2b −9,2); el entrenamiento aporta +7,8 (F: +22,4); elegido pv2 + s2 por `val`. Veredictos FODA de E (v0.1.4). El límite del vigía subió a 350 GB solo para pv2 (usuario); la caché no pasó de 207 GB |
