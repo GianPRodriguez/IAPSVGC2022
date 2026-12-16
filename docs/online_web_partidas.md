@@ -48,6 +48,49 @@ anota la versión.
 | 2026-11-29 22:20 | Deep1ODDQN | PPO v3 s0 | 2–0 | **Prueba técnica local** (aleatorio; el bot reta) |
 | 2026-11-29 22:22 | Deep1ODDQN | DDQN v2 s0 | 2–0 | **Prueba técnica local** (aleatorio; modo `--inbound-only`) |
 
+## 2026-12-16: F del corte en Reg M-D, retado desde el laptop (2–1)
+
+Serie de prueba pedida por el usuario contra su propia cuenta, fuera de la web. Script
+`scripts/online/corte_online_bo3.py` (cuenta `PS_USERNAME`, laptop, CPU), con la misma configuración que F tiene en la
+Conclusión 2.0: vista previa pv2 + combate s2 (§5.50), acción más probable, memoria de serie en vivo, Reg M-D BO3 con
+hojas de equipo abiertas. Equipo del bot: el de trick room del pool del corte. Los checkpoints, el equipo y las
+repeticiones quedan fuera del repositorio (`~/iapsvgc_online/corte/`).
+
+| Partida | Ganador | Turnos |
+|---|---|---|
+| 1 | rival | 9 |
+| 2 | bot | 4 |
+| 3 | bot | 4 |
+
+20 decisiones, 0 excepciones, 0 jugadas por defecto; la memoria de serie anotó las 3 partidas sin errores. Equipo
+rival: Raichu (Raichunite Y, Lightning Rod), Rillaboom, Gholdengo, Arcanine-Hisui, Salamence y Primarina.
+
+### Hallazgo: un Pokémon con su megapiedra se ve con la habilidad de la Mega antes de megaevolucionar
+
+En el turno 1 el Raichu-Mega-Y del bot usó Zap Cannon contra el Raichu rival, que tenía Lightning Rod (el ataque fue
+atraído y lo frenó Protect). La red tiene rasgos para esto: daño 0 contra una inmunidad por habilidad y la marca de
+«movimiento atraído» (`observation._redirected`). Se reconstruyó el turno 1 desde el registro de la conexión:
+
+| Dónde | Habilidad del Raichu rival |
+|---|---|
+| poke-env, después de leer la hoja de equipo (`showteam`) | `lightningrod` |
+| Perfil de la observación (`team_preview_obs._profile_cached`) | **`noguard`** (la de Raichu-Mega-Y) |
+
+**Causa.** El perfil toma la forma Mega (stats, tipos y habilidad) apenas el Pokémon lleva su piedra
+(`eff_ability = habilidad de la Mega si mega_species_id(...)`). En la vista previa era una simplificación declarada; en
+el combate es un error mientras el Pokémon no megaevolucionó, y para siempre si nunca lo hace (en Reg M-D solo uno por
+equipo puede). `obs_calc.calc_species_name` hace lo mismo para la calculadora de daño. Con eso, contra un Raichu con
+su piedra la marca de «atraído» y la inmunidad eléctrica quedan apagadas.
+
+**Alcance.** Toca la observación de todos los agentes con red (E, F, I, J, K) en entrenamiento, evaluación, corte y
+Conclusión, y a los dos lados (el Raichu propio del bot también se ve como No Guard antes de megaevolucionar). Es
+sistemático, así que no sesga la comparación entre agentes, pero es un error de información. No se corrige antes del
+corte: cambiar la observación obliga a reentrenar y el código del corte está congelado.
+
+**Para después del corte (plan de mejoramiento, sin evaluar).** En el combate, usar la forma base hasta ver
+`-mega`/`detailschange`, con un rasgo aparte de «puede megaevolucionar a X», y la calculadora con la forma actual.
+Reentrenar y medir con una regla pre-registrada.
+
 ## 2026-11-27: PPO v2 contra adojs (0–2)
 
 **Rival:** lluvia con Trick Room: Pelipper (Drizzle, Focus Sash), Basculegion (Swift Swim, Wave Crash,

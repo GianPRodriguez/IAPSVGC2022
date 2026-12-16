@@ -186,6 +186,11 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
   peor equipo propio también es el de trick room (24,7 %). Contra arena y sol (Tyranitar y Excadrill) cae a 5,6–11,7 %,
   igual que F. La vista previa pv2 aporta más a E que a F en el entrenamiento (+27,1 frente a +20,3).
 
+- **Megapiedra en la observación (partida online del 16-12, `docs/online_web_partidas.md`).** Un Pokémon que lleva su
+  megapiedra se ve con la habilidad, tipos y stats de la Mega antes de megaevolucionar (Raichu con Lightning Rod se ve
+  como No Guard). Afecta a E, F, I, J y K por igual. Entra al plan de mejoramiento como corrección de la observación,
+  con reentrenamiento.
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
@@ -195,3 +200,4 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 | 0.1.2 | 2026-12-13 | §4: veredictos de F de la fase P1 (§5.50 del protocolo), con nota sobre el IC aproximado; §6: observaciones post hoc de F. Sin cambios en las hipótesis. |
 | 0.1.3 | 2026-12-13 | §5: acción aprobada después del corte (especialista TR frente a ajuste fino de F). Sin cambios en las hipótesis. |
 | 0.1.4 | 2026-12-14 | §4: veredictos de E de la fase P1 (§5.51 del protocolo); §6: observación post hoc de E. Sin cambios en las hipótesis. |
+| 0.1.5 | 2026-12-16 | §6: observación post hoc de la megapiedra en la observación (partida online). Sin cambios en las hipótesis. |
