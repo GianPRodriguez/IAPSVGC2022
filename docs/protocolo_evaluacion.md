@@ -3492,7 +3492,7 @@ v3; la base nueva entra por el mosaico de rivales y la evaluación.
 **Cola:** `scripts/server/mega_fix_queue.sh` → `~/iapsvgc_runs/mega_fix`, marca MEGA_DONE. Espera `CONC_DONE ok` (la
 Conclusión 2.0 es la última cola de la cadena) y después refresca la base. Antes de entrenar: pruebas y humo en vivo de los 2 brazos. El humo
 comprueba `obs_mega_live` en el checkpoint y en los workers, `md2` y los contadores de turnos. Al final escribe
-`mega.md` y `mega.json` (`showdown/rl/mega_fix_report.py`). Registrada en el servidor el 16-12 (ver changelog).
+`mega.md` y `mega.json` (`showdown/rl/mega_fix_report.py`). Registrada y lanzada el 16-12 a las 17:42 en `_v12`; ensayo previo ok (ver changelog). Equipo propio: el pool de 5, como pide el usuario para toda mejora de E y F.
 
 ## 5. Plantilla de reporte
 
@@ -6581,3 +6581,5 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-14 | **§5.51**: fase E del corte. E con el pool de 5 no cumple R-EM1 (−2,6 [−5,2, −0,3]) ni R-EM2 (N2a −0,8, N2b −9,2); el entrenamiento aporta +7,8 (F: +22,4); elegido pv2 + s2 por `val`. Veredictos FODA de E (v0.1.4). El límite del vigía subió a 350 GB solo para pv2 (usuario); la caché no pasó de 207 GB |
 | 2026-12-16 | **§4.56 borrador**: arreglo de la Mega en F (`obs_mega_live`, rl_env_spec v1.52: forma actual en el perfil y la calculadora, potencial Mega en paralelo). Dos brazos desde el F del corte (control y mega, +1M, optimizador nuevo), evaluación pareada como §4.55; R-MG1 no inferioridad (adopción), R-MG2 mejora en `eval_md`. Cola `mega_fix_queue.sh` preparada (espera CONC_DONE), sin lanzar. |
 | 2026-12-16 | **§4.56 fijado** (usuario: «fija §4.56 solo con F», con la memoria de serie y todo el repositorio de equipos y partidas al terminar lo encolado): R-MG1 no inferioridad (adopción), R-MG2 mejora, **R-MG3 memoria de serie en Reg M-D** (series con memoria frente a memoria en blanco, `RL_SERIES_MEMORY_BLANK`), **paso 0b de refresco de la base** (mdbase4: descarga, robot, pool v4, BC con R-B frente al vigente). |
+| 2026-12-16 | **Cola de §4.56 registrada y lanzada** (17:42) en `_v12` (2c58e58): `mega_fix_queue.sh` → `~/iapsvgc_runs/mega_fix` con vigía de caché, registrada en `colas_activas.txt`; espera CONC_DONE. Ensayo previo `mega_ensayo` (solo pruebas y humo): 102 pruebas, humo de los 2 brazos sin fallos (`obs_mega_live` en el checkpoint y en los workers; arranque en caliente `fc1` 1341 → 2223 con columnas en 0). No ensayados: el refresco de la base (paso 0b, el mismo flujo que §4.51) y las series con la memoria en blanco. |
+| 2026-12-16 | **Decisión del usuario:** toda mejora futura de E y F usa como equipo propio los 5 equipos fijados de Reg M-D (pool de §4.54, `--agent-team $POOL5`), excluidos de los rivales (`PS_TEAM_EXCLUDE_DIR`), también con pools refrescados. §4.56 ya cumple. |
