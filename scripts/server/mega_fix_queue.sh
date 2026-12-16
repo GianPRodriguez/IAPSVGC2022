@@ -1,14 +1,16 @@
 #!/bin/bash
-# Arreglo de la Mega en F (protocolo §4.56, BORRADOR del 16-12-2026: NO lanzar hasta que el usuario fije las reglas).
+# Arreglo de la Mega en F (protocolo §4.56, FIJADO el 16-12-2026 antes de medir).
 #
 #   Hallazgo de la partida online del 16-12: con su megapiedra, el perfil de la observación usaba la forma Mega antes de
 #   megaevolucionar. Arreglo: obs_mega_live (forma actual + potencial Mega en paralelo; rl_env_spec v1.52).
 #   Dos brazos desde el F del corte (combate y vista previa elegidos por val en corte_ef), con la receta del control de
 #   §4.55 (train2 --control, mosaico bcmd, pool de 5, +1M pasos, semilla 0) y optimizador nuevo en los dos:
 #     ctl  = sin la bandera;  mega = con --obs-mega-live 1 (la primera capa recibe las columnas nuevas en 0).
-#   Evaluación pareada como §4.55 (N2a eval_md y eval, N2b, descmd) e informe mega_fix_report (R-MG1 / R-MG2).
+#   Evaluación pareada como §4.55 (N2a eval_md y eval, N2b, descmd), series BO3 con la memoria y en blanco (R-MG3) e
+#   informe mega_fix_report (R-MG1 / R-MG2 / R-MG3).
 #
-#   0. Espera CONC_DONE ok (Conclusión 2.0, la última cola de la cadena).  1. Pruebas.  2. Humo de los 2 brazos.
+#   0. Espera CONC_DONE ok (Conclusión 2.0, la última cola de la cadena).  0b. Refresco de la base con todo lo guardado
+#   (md_base_v3_queue.sh → mdbase4: descarga, robot, pool v4, BC).  1. Pruebas.  2. Humo de los 2 brazos.
 #   3. ctl y mega (en serie).  4. Evaluación pareada.  5. Informe (mega.md / mega.json).
 #   Marca: MEGA_DONE. Reanudable (se salta lo hecho; registrar en colas_activas.txt).
 #
@@ -23,7 +25,10 @@ EF=${EF:-$HOME/iapsvgc_runs/corte_ef}
 GH=${GH:-$HOME/iapsvgc_runs/gh_md}
 POOL5=${POOL5:-$HOME/iapsvgc_data/pool5}
 MD1=${MD1:-$HOME/iapsvgc_runs/md1}
-MDBASE=${MDBASE:-$HOME/iapsvgc_runs/mdbase}
+MDBASE_OLD=${MDBASE_OLD:-$HOME/iapsvgc_runs/mdbase}   # base vigente (v3)
+MDBASE=${MDBASE:-$HOME/iapsvgc_runs/mdbase4}           # base refrescada con todo lo guardado al arrancar (paso 0b)
+REFRESH=${REFRESH:-1}   # 0 = sin refresco (ensayo): usa la base vigente
+G_SER=${G_SER:-40}      # R-MG3: series BO3 por clase y rival, con memoria y en blanco
 WAIT=${WAIT:-1}
 SMOKE_ONLY=${SMOKE_ONLY:-0}
 JOBS=${JOBS:-6}
@@ -79,6 +84,27 @@ if [ "$WAIT" = 1 ]; then
   grep -q "CONC_DONE ok" "$CONC/queue.log" || finish 1 "ERROR: la Conclusión no terminó bien"
   log "Conclusión terminó; arranca (un método a la vez)"
 fi
+# 0b. Refresco de la base con TODO lo guardado al terminar la cadena (decisión del usuario, 16-12): última descarga,
+#     partidas del robot espectador, pool v4 (mismo constructor que v3, nuevo grupo eval_md), conjunto M-C + M-D y BC
+#     m1/m2/m3 + vista previa con la regla R-B frente al BC vigente. Lo corre md_base_v3_queue.sh con carpetas nuevas.
+if [ "$REFRESH" = 1 ] && [ "$SMOKE_ONLY" != 1 ]; then
+  if [ ! -e "$MDBASE/MDBASE_DONE" ]; then
+    [ -s "$MDBASE_OLD/base_v3.env" ] || finish 1 "ERROR: falta $MDBASE_OLD/base_v3.env"
+    OLD_BC_PT=$(grep '^MDBASE_BC=' "$MDBASE_OLD/base_v3.env" | cut -d= -f2-)
+    OLD_PV_PT=$(grep '^MDBASE_BC_PREVIEW=' "$MDBASE_OLD/base_v3.env" | cut -d= -f2-)
+    log "refresco de la base → $MDBASE (BC vigente $OLD_BC_PT)"
+    t0=$SECONDS
+    OUT="$MDBASE" POOL="$HOME/iapsvgc_data/pool_v4" SNAP="$HOME/iapsvgc_data/human_replays/md_snapshot_v4" \
+      DATA_MD="$HOME/iapsvgc_data/human_bc_dataset_plan_md_v4" DATA="$HOME/iapsvgc_data/human_bc_dataset_mcmd_v4" \
+      WAIT_MARK="$CONC/CONC_DONE" OLD_BC="$(dirname "$(dirname "$OLD_BC_PT")")" FALLBACK_BC="$OLD_BC_PT" \
+      FALLBACK_PV="$OLD_PV_PT" CALC_PORT="$CALC_PORT" bash scripts/server/md_base_v3_queue.sh
+    log "refresco rc=$? $(( (SECONDS - t0) / 60 )) min"
+  fi
+  grep -q "MDBASE_DONE ok" "$MDBASE/queue.log" 2>/dev/null || finish 1 "ERROR: el refresco de la base no terminó bien"
+  log "base refrescada: $(grep -E '^(MDBASE_BC|MDBASE_BC_NUEVO|export PS_POOL_V3_DIR)' "$MDBASE/base_v3.env" | tr '\n' ' ')"
+elif [ ! -s "$MDBASE/base_v3.env" ]; then
+  MDBASE=$MDBASE_OLD
+fi
 [ -s "$MDBASE/base_v3.env" ] || finish 1 "ERROR: falta base_v3.env"
 # shellcheck disable=SC1091
 source "$MDBASE/base_v3.env"
@@ -109,6 +135,7 @@ k_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_BC" HUMAN_BC_TEMPERATURE=1.0 HUMAN_B
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
 htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_TOP_P=1 HUMAN_BC_PLAN=tr \
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW"; }
+htr_blank_env() { echo "$(htr_env)" RL_SERIES_MEMORY_BLANK=1; }   # R-MG3: memoria de serie en blanco
 
 # ---- entrenamientos ---------------------------------------------------------------------------------------------
 train_arm() {  # brazo carpeta pasos [extra...]
@@ -174,6 +201,12 @@ arm_eval() {  # brazo checkpoint
     [[ " $CL_MD " == *" $c="* ]] || continue
     launch "$OUT/diag/descmd_${arm}_$c" "$fam" "$ck" eval_md "$SEED_BASE" htr_env mcts_h,human_bc \
       --foe-class "${c/_/ }" --paired --games "$G_DESC"
+  done
+  for c in clima trick_room tailwind; do   # R-MG3: series BO3 con memoria y con la memoria en blanco
+    launch "$OUT/diag/ser_${arm}_mem_$c" "$fam" "$ck" eval_md "$SEED_BASE" htr_env mcts_h,human_bc \
+      --foe-class "$c" --series --games "$G_SER"
+    launch "$OUT/diag/ser_${arm}_blank_$c" "$fam" "$ck" eval_md "$SEED_BASE" htr_blank_env mcts_h,human_bc \
+      --foe-class "$c" --series --games "$G_SER"
   done
 }
 finish_eval() {  # se corre, se reintenta una vez lo que falte y se comprueba
@@ -259,6 +292,6 @@ finish_eval
 
 # 5. Informe.
 python -m showdown.rl.mega_fix_report "$OUT" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
-log "$(python -c "import json; d=json.load(open('$OUT/mega.json')); print('R-MG1', d.get('R-MG1'), 'R-MG2', d.get('R-MG2'))")"
+log "$(python -c "import json; d=json.load(open('$OUT/mega.json')); print('R-MG1', d.get('R-MG1'), 'R-MG2', d.get('R-MG2'), 'R-MG3', d.get('R-MG3'))")"
 cache_guard
 finish 0 ok

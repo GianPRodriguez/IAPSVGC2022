@@ -27,6 +27,10 @@ WAIT_MARK=${WAIT_MARK:-$HOME/iapsvgc_runs/md3/MD3_DONE}
 PV=${PV:-$HOME/iapsvgc_runs/preview_v21b/preview_s0/best.pt}
 V4=${V4:-$HOME/iapsvgc_runs/mem/ppo_M_s0/final.pt}
 PVMD=${PVMD:-$MD1/preview_pvMD/final.pt}
+# §4.56 (refresco v4): BC de referencia para R-B y respaldos si no se adopta el nuevo (por defecto, los de md1 como en v3).
+OLD_BC=${OLD_BC:-$MD1/bc}
+FALLBACK_BC=${FALLBACK_BC:-$MD1/bc/m3/bc.pt}
+FALLBACK_PV=${FALLBACK_PV:-$MD1/bc/preview/preview_bc.pt}
 PROCS=${PROCS:-24}
 CACHE_GB=${CACHE_GB:-120}
 EPOCHS=${EPOCHS:-40}
@@ -156,7 +160,7 @@ done
 
 # 6. Comparación y regla R-B.
 if [ ! -s "$OUT/bc_compare.json" ]; then
-  python -m showdown.human_bc.bc_compare --data "$DATA" --old "$MD1/bc" --new s10="$OUT/bc_s10" s25="$OUT/bc_s25" s50="$OUT/bc_s50" --out "$OUT" \
+  python -m showdown.human_bc.bc_compare --data "$DATA" --old "$OLD_BC" --new s10="$OUT/bc_s10" s25="$OUT/bc_s25" s50="$OUT/bc_s50" --out "$OUT" \
     > "$OUT/bc_compare.log" 2>&1
   rc=$?; [ $rc = 0 ] || finish 1 "ERROR: comparación (ver bc_compare.log)"
 fi
@@ -164,12 +168,12 @@ grep '^\[bc_compare\]' "$OUT/bc_compare.log" >> "$LOG"
 unset CUDA_VISIBLE_DEVICES RL_OBS_SERIES_MEMORY RL_OBS_ABILITIES HUMAN_BC_CLASS_BALANCE HUMAN_BC_VAL
 
 # 8. Configuración para lo que sigue (antes del humo: el humo la usa).
-python - "$OUT" "$MD1" "$PS_POOL_V3_DIR" <<'PY' || finish 1 "ERROR: base_v3.env"
+python - "$OUT" "$MD1" "$PS_POOL_V3_DIR" "$FALLBACK_BC" "$FALLBACK_PV" <<'PY' || finish 1 "ERROR: base_v3.env"
 import json, sys
-out, md1, pool = sys.argv[1:]
+out, md1, pool, fb_bc, fb_pv = sys.argv[1:]
 r = json.load(open(f'{out}/bc_compare.json', encoding='utf-8'))
-m3 = r['m3']['ruta'] if r['m3']['adoptar'] else f'{md1}/bc/m3/bc.pt'
-pv = r['vista previa']['ruta'] if r['vista previa']['adoptar'] else f'{md1}/bc/preview/preview_bc.pt'
+m3 = r['m3']['ruta'] if r['m3']['adoptar'] else fb_bc
+pv = r['vista previa']['ruta'] if r['vista previa']['adoptar'] else fb_pv
 L = ['# Base Reg M-D v3 (protocolo 4.51). Rival de evaluacion htr_md: sigue el m1 y la vista previa de md1.',
      'export PS_TEAM_POOL=v3', f'export PS_POOL_V3_DIR={pool}', 'export PS_TEAM_MD_PROB=0.5', 'export CHAMPIONS_DEX=md',
      'export PREVIEW_VOCAB=md', 'export INFERENCE_SIM_FORMAT=gen9championsvgc2026regmd',

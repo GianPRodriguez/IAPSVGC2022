@@ -223,6 +223,35 @@ def test_mega_fix_report_rules(tmp_path):
             write('n2amd', arm, c, ('mcts_h', 'human_bc'), p)
             write('n2a', arm, c, ('mcts_h', 'human_bc'), p)
         write('n2b', arm, '', ('greedy_solo', 'greedy_joint', 'expectimax_bayesian', 'greedy_joint_arq3'), p)
+    for arm in ('ctl', 'mega'):
+        for mode, p in (('mem', 0.7), ('blank', 0.4)):
+            for c in MR.SER_CLASSES:
+                games = []
+                for f in ('mcts_h', 'human_bc'):
+                    for g in range(40):
+                        for k in (1, 2, 3):
+                            games.append({'rival': f, 'serie': g, 'partida': k,
+                                          'res': 'win' if rng.random() < p else 'loss'})
+                (d / f'ser_{arm}_{mode}_{c}.json').write_text(json.dumps({'partidas': games}), encoding='utf-8')
     md, data = MR.build(tmp_path)
-    assert 'R-MG1' in md and set(data) >= {'R-MG1', 'R-MG2', 'adopta'}
+    assert 'R-MG1' in md and set(data) >= {'R-MG1', 'R-MG2', 'adopta', 'R-MG3'}
+    assert data['memoria']['series'] == 480 and data['R-MG3']
     assert data['celdas']['n2amd']['n'] == 1200
+
+
+def test_series_memory_blank_ablation(monkeypatch):
+    from showdown.rl import observation as O
+    from showdown.rl.constants import MEM_DIM
+    from showdown.rl.series_memory import EMPTY
+    s = _snap()
+    foes = O._foe_slots(s.foe)
+
+    class _Mem:
+        def vector(self, names):
+            return np.ones(MEM_DIM, dtype=np.float32)
+
+    s.series_memory = _Mem()
+    assert O.memory_block(s, foes).sum() == MEM_DIM
+    monkeypatch.setenv('RL_SERIES_MEMORY_BLANK', '1')
+    blank = O.memory_block(s, foes)
+    assert np.array_equal(blank, EMPTY.vector([m.display_species() if m is not None else None for m in foes]))

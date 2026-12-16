@@ -731,6 +731,8 @@ _LAST: Tuple[Optional[BattleSnapshot], Optional[np.ndarray], Optional[tuple]] = 
 # memoria adjunta (partida suelta) va el bloque de "partida 1 sin historial".
 # --------------------------------------------------------------------------- #
 SERIES_MEMORY_ENV = 'RL_OBS_SERIES_MEMORY'
+# §4.56: con 1, el bloque de memoria va siempre como "partida 1 sin historial" (misma dimensión; solo evaluación).
+SERIES_MEMORY_BLANK_ENV = 'RL_SERIES_MEMORY_BLANK'
 _OBS_MEMORY: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_series_memory', default=None)
 
 
@@ -782,6 +784,8 @@ def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> n
     """float32[MEM_DIM] alineado con los bloques rivales ``foes`` (orden de ``_foe_slots``)."""
     from showdown.rl.series_memory import EMPTY
     mem = getattr(battle, 'series_memory', None) or EMPTY
+    if _os.environ.get(SERIES_MEMORY_BLANK_ENV, '').strip().lower() in ('1', 'true', 'yes', 'on'):
+        mem = EMPTY  # §4.56 (R-MG3): ablación en evaluación, cada partida se ve como la 1 de la serie
     return mem.vector([m.display_species() if m is not None else None for m in foes])
 
 
