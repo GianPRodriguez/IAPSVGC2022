@@ -91,6 +91,60 @@ corte: cambiar la observación obliga a reentrenar y el código del corte está 
 `-mega`/`detailschange`, con un rasgo aparte de «puede megaevolucionar a X», y la calculadora con la forma actual.
 Reentrenar y medir con una regla pre-registrada.
 
+**Implementado el 16-12-2026, apagado por defecto** (`obs_mega_live`, rl_env_spec v1.52, decisión del usuario: «versión en
+paralelo»). El perfil y la calculadora usan la forma actual. Un bloque aparte (`showdown/rl/mega_obs.py`, 882 entradas)
+describe la Mega que todavía puede aparecer: habilidad, tipos y stats, y el daño y la velocidad contra las dos formas.
+Hace falta porque la megaevolución ocurre antes de los ataques del mismo turno. El reentrenamiento y su regla son el
+borrador §4.56 del protocolo; la cola `scripts/server/mega_fix_queue.sh` está preparada, sin lanzar.
+
+## 2026-12-16: segunda serie del F del corte, mismo rival y mismo equipo del bot (1–2)
+
+Misma configuración que la serie anterior (equipo de trick room del bot, vista previa pv2 + combate s2, acción más
+probable, memoria de serie). El rival cambió de equipo: Salamence (Salamencite), Rillaboom, Sneasler, Arcanine-Hisui,
+Kingambit y Basculegion, todos atacantes físicos salvo Basculegion.
+
+| Partida | Ganador | Turnos |
+|---|---|---|
+| 1 | bot | 7 |
+| 2 | rival | 5 |
+| 3 | rival | 5 |
+
+El bot trajo los mismos 4 en las 3 partidas (Primarina, Rillaboom, Farigiraf y Camerupt; Primarina + Rillaboom
+delante). Incineroar y Raichu se quedaron fuera.
+
+### Qué decidió la serie
+
+| # | Jugada del bot | Partidas | Efecto |
+|---|---|---|---|
+| 1 | Rillaboom usa **Grassy Glide contra Arcanine-Hisui** (resistido, ~43 %) y Flare Blitz lo deja KO | 1 (turno 2), 2 y 3 (turno 1) | Pierde a Rillaboom gratis cada vez. En las partidas 2 y 3 tenía Fake Out contra Arcanine, y Hyper Voice de Primarina lo remataba igual |
+| 2 | La vista previa no cambia entre partidas y deja fuera a Incineroar | 1–3 | Contra un equipo físico, Intimidate y Fake Out de Incineroar eran lo que faltaba |
+| 3 | Farigiraf intenta Trick Room el turno en que Dire Claw + Kowtow Cleave lo dejan KO (TR va último) | 2 | Sin TR en toda la partida; el Protect de Primarina ese turno se pierde |
+| 4 | Camerupt usa Protect contra Salamence-Mega, que es más rápido y deja KO de un golpe | 2 (turno 4), 3 (turno 3) | Turnos regalados; en la 3 además Primarina se queda frente a Sneasler (veneno contra hada) |
+
+El rival no tuvo suerte a favor: el único golpe crítico fue del bot (Heat Wave en la partida 2). Lo que sí funcionó:
+Camerupt-Mega con Heat Wave (doble KO en la 2, KO a Kingambit en la 3).
+
+### ¿Falta de información o de política? Turno 1 de la partida 2, reconstruido
+
+Se reconstruyó el estado desde el registro de la conexión (sin la memoria de la partida 1, que no se guarda) y se leyó
+la observación con la calculadora real, como en partida:
+
+| Rasgo de la observación | Valor | Realidad |
+|---|---|---|
+| Hyper Voice de Primarina contra Arcanine-Hisui | 150 % esperado (KO) | KO |
+| Flare Blitz de Arcanine contra Rillaboom | 93 % esperado, 107 % en el máximo (KO posible) | KO |
+
+La información estaba. La política de Rillaboom en ese estado está **indecisa**: Fake Out a Kingambit 32 %, Wood Hammer
+a Arcanine 13 %, Fake Out a Arcanine 13 %, Grassy Glide a Arcanine 11 %, Grassy Glide a Kingambit 11 %. Con la
+acción más probable, esa indecisión se vuelve una jugada fija; en la partida real, con la memoria de la partida 1, la
+más probable fue Grassy Glide a Arcanine. El error 1 es de la **política aprendida** (entrenamiento), no de la
+observación ni del error de la Mega. El Salamence rival se veía con Aerilate antes de megaevolucionar (el error de la
+Mega), pero megaevolucionó en su primer turno y no cambió el resultado.
+
+Ideas para el plan de mejoramiento de F (sin evaluar): rivales de entrenamiento que castiguen más; muestreo suave en
+lugar de la acción más probable; revalidar la memoria de serie en Reg M-D (se confirmó solo en M-C, §5.23). La vista
+previa condicionada a la serie no es candidata: se refutó en §5.15 y §5.16.
+
 ## 2026-11-27: PPO v2 contra adojs (0–2)
 
 **Rival:** lluvia con Trick Room: Pelipper (Drizzle, Focus Sash), Basculegion (Swift Swim, Wave Crash,

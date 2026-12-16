@@ -137,6 +137,12 @@ def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
         for p, i, j in zip(out, (0, N_OUR_MONS, 2), (1, N_OUR_MONS + 1, 3)):
             _swap(p, b + i * NAMES_PER_MON, b + j * NAMES_PER_MON, NAMES_PER_MON)
         return tuple(out)
+    from showdown.rl.constants import MEGA_DIM, has_mega
+    if has_mega(dim):  # §4.56: potencial Mega (antes de los nombres), alineado con nuestros / rivales y los movimientos
+        b = dim - MEGA_DIM
+        out = [np.concatenate([p, np.arange(b, dim, dtype=np.int64)]) for p in _extend_perms(pm, pf, pb, b)]
+        _mega_perms(*out, b)
+        return tuple(out)
     # §4.37 (BC6): bloque de plan del RIVAL al final (PLAN_DIM); σ_f intercambia sus rasgos por hueco rival (6 ↔ 7).
     plan = dim in (OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM)
     base = dim - PLAN_DIM if plan else dim
@@ -153,11 +159,34 @@ def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
     return pm2, pf2, pb2
 
 
+def _mega_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, b: int) -> None:
+    """Permutaciones dentro del bloque de potencial Mega que empieza en ``b`` (``showdown/rl/mega_obs.py``)."""
+    from showdown.rl.constants import MEGA_MOVE_DIM, MEGA_PAIR_N, MEGA_PER_MON
+    from showdown.rl.mega_obs import MOVE_FOE_PAIRS, N_CELL, OFF_MOVES, OFF_PAIRS
+    per = MEGA_PER_MON
+    _swap(pm, b, b + per, per)  # σ_o: nuestros 0 ↔ 1
+    _swap(pf, b + N_OUR_MONS * per, b + (N_OUR_MONS + 1) * per, per)  # σ_f: rivales 0 ↔ 1
+    _swap(pb, b + 2 * per, b + 3 * per, per)  # σ_b: reservas 2 ↔ 3
+    for m in range(MEGA_PAIR_N):
+        base = b + OFF_PAIRS + m * N_CELL
+        _swap(pm, base, base + N_FOE_MONS, N_FOE_MONS)
+        _swap(pb, base + 2 * N_FOE_MONS, base + 3 * N_FOE_MONS, N_FOE_MONS)
+        for i in range(N_OUR_MONS):
+            _swap(pf, base + i * N_FOE_MONS, base + i * N_FOE_MONS + 1)
+    mo = b + OFF_MOVES
+    _swap(pm, mo, mo + 4 * MEGA_MOVE_DIM, 4 * MEGA_MOVE_DIM)
+    for k in range(8):
+        o = mo + k * MEGA_MOVE_DIM
+        for i, j in MOVE_FOE_PAIRS:
+            _swap(pf, o + i, o + j)
+
+
 def trainable_dim(dim: int) -> bool:
     """Tamaños de obs con los que los entrenadores aplican la simetría: la obs con o sin memoria, con o sin nombres. El
     bloque de plan del rival queda fuera, como en las corridas BC6 / BC6P (rl_env_spec v1.50 §3.h)."""
-    from showdown.rl.constants import NAMES_DIM
-    return int(dim) in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + NAMES_DIM, OBS_DIM_MEMORY + NAMES_DIM)
+    from showdown.rl.constants import MEGA_DIM, NAMES_DIM
+    base = (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + NAMES_DIM, OBS_DIM_MEMORY + NAMES_DIM)
+    return int(dim) in base + tuple(d + MEGA_DIM for d in base)  # §4.56: también con el potencial Mega
 
 
 @lru_cache(maxsize=8)

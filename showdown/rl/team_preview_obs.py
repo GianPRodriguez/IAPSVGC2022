@@ -291,6 +291,22 @@ class obs_abilities_scope:
         return False
 
 
+# Forma actual en combate (protocolo §4.56; rl_env_spec v1.52). Hallazgo de la partida online del 16-12-2026: con su
+# megapiedra, el perfil usaba la habilidad, los tipos y los stats de la Mega ANTES de megaevolucionar (Raichu con
+# Raichunite Y se veía con No Guard y no con Lightning Rod). Con la bandera, el perfil de combate es el de la forma
+# actual (``PreviewMonFeat.mega_now``) y la forma Mega posible va en paralelo en ``showdown/rl/mega_obs.py``. APAGADA por
+# defecto: los checkpoints anteriores y la vista previa no cambian. La fija ``cfg.obs_mega_live`` o RL_OBS_MEGA_LIVE=1.
+MEGA_LIVE_ENV = 'RL_OBS_MEGA_LIVE'
+_MEGA_LIVE: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('rl_obs_mega_live', default=None)
+
+
+def obs_mega_live_on() -> bool:
+    v = _MEGA_LIVE.get()
+    if v is not None:
+        return bool(v)
+    return _os.environ.get(MEGA_LIVE_ENV, '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
 # Efectos de campo cruzados en las matrices de pares (opción 2, protocolo §4.48; rl_env_spec v1.46). Apagado por
 # defecto: las vistas previas anteriores no cambian. Cada checkpoint de vista previa guarda ``obs_field``.
 _OBS_FIELD: '_cv.ContextVar[Optional[bool]]' = _cv.ContextVar('preview_obs_field', default=None)
@@ -552,6 +568,8 @@ class PreviewMonFeat:
     # Rival en combate: SP aún posibles por stat según la inferencia (min, max).
     # None = sin inferencia → rango completo [0, SP_MAX].
     sp_bounds: Optional[Dict[str, Tuple[int, int]]] = None
+    # Combate (§4.56): ¿ya megaevolucionó? None = sin dato (vista previa): con piedra se ve la Mega, como antes.
+    mega_now: Optional[bool] = None
 
     def key(self) -> Tuple:
         st = tuple(int(self.stats[k]) for k in STAT_KEYS) if self.stats else None
@@ -1015,7 +1033,8 @@ def _move_infos(moves: Sequence[str], ability: str, types: Sequence[str], abilit
 
 @lru_cache(maxsize=8192)
 def _profile_cached(key: Tuple) -> _Profile:
-    species, item, ability, nature, moves, exact, sp_bounds, p5 = key
+    species, item, ability, nature, moves, exact, sp_bounds, p5 = key[:8]
+    base_form = bool(key[8]) if len(key) > 8 else False  # §4.56: aún sin megaevolucionar → forma base
     ent = species_entry(species)
     if ent is None:
         return _Profile(
@@ -1026,7 +1045,7 @@ def _profile_cached(key: Tuple) -> _Profile:
     sid, sp = ent
     base0 = sp['baseStats']
     types0 = tuple(sp.get('types') or ())
-    mid = mega_species_id(sid, item) if item else None
+    mid = mega_species_id(sid, item) if (item and not base_form) else None
     eff = _dex()['species'][mid] if mid else sp
     base1 = eff['baseStats']
     types1 = tuple(eff.get('types') or ())
@@ -1085,7 +1104,10 @@ def _profile_cached(key: Tuple) -> _Profile:
 def mon_profile(mon: Optional[PreviewMonFeat]) -> Optional[_Profile]:
     if mon is None:
         return None
-    return _profile_cached(tuple(mon.key()) + (obs_abilities_on(),))
+    key = tuple(mon.key()) + (obs_abilities_on(),)
+    if mon.mega_now is False and obs_mega_live_on():
+        key = key + (True,)  # §4.56: forma base hasta que megaevolucione
+    return _profile_cached(key)
 
 
 _OFF_CAN_MEGA = 2 + 18 + N_TYPES

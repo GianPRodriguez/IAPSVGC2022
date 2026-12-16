@@ -56,6 +56,9 @@ class PPOConfig:
     obs_foe_plan: bool = False
     # §4.53: 'md2' = la obs lleva los nombres que el vocabulario M-C no tiene (combat_names.py). Anteriores: 'mc'.
     combat_vocab: str = 'mc'
+    # §4.56: perfil con la forma actual (no la Mega antes de megaevolucionar) + potencial Mega en paralelo (MEGA_DIM).
+    # Anteriores: False.
+    obs_mega_live: bool = False
 
 
 class PPOAgent:
@@ -109,7 +112,7 @@ class PPOAgent:
             raise ValueError('combat_vocab y plan_obs (BC) no se combinan: los dos van al final de la obs')
         return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)),
                            bool(getattr(self.cfg, 'plan_obs', False)) or bool(getattr(self.cfg, 'obs_foe_plan', False)),
-                           names)
+                           names, mega=bool(getattr(self.cfg, 'obs_mega_live', False)))
 
     def set_lr(self, lr: float) -> None:
         self._ensure_torch()
@@ -515,6 +518,7 @@ class PPOAgent:
             self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
             self.cfg.obs_foe_plan = False
             self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
+            self.cfg.obs_mega_live = False  # anteriores a §4.56
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

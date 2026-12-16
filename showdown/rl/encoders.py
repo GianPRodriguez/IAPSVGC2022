@@ -136,7 +136,8 @@ def combat_encoder(obs_dim: Optional[int] = None, kind: Optional[str] = None) ->
         raise ValueError(f'combat_vocab=md2 necesita el codificador estructurado ({ENCODER_ENV}=shared): son índices')
     base = d - NAMES_DIM if names else d
     # El bloque de plan del BC (protocolo §4.32) también va al final, dentro del segmento crudo.
-    if encoder_kind(kind) == 'flat' or base not in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM):
+    from showdown.rl.constants import _bases  # §4.56: también con el bloque de potencial Mega (crudo, antes de los nombres)
+    if encoder_kind(kind) == 'flat' or base not in _bases():
         return FlatEncoder(d)
     n_mon = N_OUR_MONS + N_FOE_MONS
     o_moves = n_mon * MON_BLOCK_DIM

@@ -41,6 +41,8 @@ def add_series_cli_args(p) -> None:
                    help='§4.37: turnos restantes del campo en la obs (calculados en vivo)')
     g.add_argument('--obs-foe-plan', type=int, choices=(0, 1), default=None,
                    help='§4.37: bloque de plan del rival al final de la obs (PLAN_DIM)')
+    g.add_argument('--obs-mega-live', type=int, choices=(0, 1), default=None,
+                   help='§4.56: perfil con la forma actual y potencial Mega en paralelo (MEGA_DIM antes de los nombres)')
     g.add_argument('--combat-vocab', choices=('mc', 'md2'), default=None,
                    help='§4.53: md2 = la red de combate identifica los nombres nuevos de Reg M-D')
     g.add_argument('--init-from', default='',
@@ -58,6 +60,7 @@ def series_opts_from_args(args) -> Dict[str, Any]:
         'reward_hp_self': getattr(args, 'reward_hp_self', None),
         'obs_field_turns': getattr(args, 'obs_field_turns', None),
         'obs_foe_plan': getattr(args, 'obs_foe_plan', None),
+        'obs_mega_live': getattr(args, 'obs_mega_live', None),
         'combat_vocab': getattr(args, 'combat_vocab', None),
     }
 
@@ -82,7 +85,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             cfg.mask_protect_streak = bool(o['mask_protect_streak'])
         if o.get('aux_coef') is not None and hasattr(cfg, 'aux_coef'):
             cfg.aux_coef = float(o['aux_coef'])
-        for k in ('obs_field_turns', 'obs_foe_plan'):
+        for k in ('obs_field_turns', 'obs_foe_plan', 'obs_mega_live'):
             if o.get(k) is not None and hasattr(cfg, k):
                 setattr(cfg, k, bool(o[k]))
         if o.get('combat_vocab') is not None:
@@ -116,6 +119,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_OBS_FIELD_TURNS'] = '1' if bool(getattr(cfg, 'obs_field_turns', False)) else '0'
     os.environ['RL_OBS_FOE_PLAN'] = '1' if bool(getattr(cfg, 'obs_foe_plan', False)) else '0'
     os.environ['RL_COMBAT_VOCAB'] = str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')
+    os.environ['RL_OBS_MEGA_LIVE'] = '1' if bool(getattr(cfg, 'obs_mega_live', False)) else '0'
     if o.get('reward_hp_self') is not None:
         os.environ['RL_REWARD_HP_SELF'] = str(max(0.0, float(o['reward_hp_self'])))
     from showdown.rl.reward import _hp_self_weight
@@ -126,6 +130,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             'aux_coef': float(getattr(cfg, 'aux_coef', 0.0) or 0.0), 'reward_hp_self': hp_self,
             'obs_field_turns': bool(getattr(cfg, 'obs_field_turns', False)),
             'obs_foe_plan': bool(getattr(cfg, 'obs_foe_plan', False)),
+            'obs_mega_live': bool(getattr(cfg, 'obs_mega_live', False)),
             'combat_vocab': str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '

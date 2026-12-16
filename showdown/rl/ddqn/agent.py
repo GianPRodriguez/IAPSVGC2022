@@ -78,6 +78,9 @@ class DDQNConfig:
     obs_foe_plan: bool = False
     # §4.53: 'md2' = la obs lleva los nombres que el vocabulario M-C no tiene (combat_names.py). Anteriores: 'mc'.
     combat_vocab: str = 'mc'
+    # §4.56: perfil con la forma actual (no la Mega antes de megaevolucionar) + potencial Mega en paralelo (MEGA_DIM).
+    # Anteriores: False.
+    obs_mega_live: bool = False
     mask_protect_streak: bool = False
     # Fase 3 (§4.24): peso de la tarea auxiliar de modelado del rival (0 = sin cabeza auxiliar).
     aux_coef: float = 0.0
@@ -138,7 +141,8 @@ class DDQNAgent:
     def obs_dim(self) -> int:
         """OBS_DIM, u OBS_DIM + MEM_DIM con memoria de serie (DDQN v2)."""
         return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)), bool(getattr(self.cfg, 'obs_foe_plan', False)),
-                           str(getattr(self.cfg, 'combat_vocab', 'mc') or 'mc') != 'mc')
+                           str(getattr(self.cfg, 'combat_vocab', 'mc') or 'mc') != 'mc',
+                           mega=bool(getattr(self.cfg, 'obs_mega_live', False)))
 
     def _replay_device(self, device) -> str:
         import os
@@ -437,6 +441,7 @@ class DDQNAgent:
             self.cfg.obs_field_turns = False  # anteriores a BC6 (§4.37)
             self.cfg.obs_foe_plan = False
             self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
+            self.cfg.obs_mega_live = False  # anteriores a §4.56
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

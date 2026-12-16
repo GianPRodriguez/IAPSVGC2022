@@ -44,15 +44,41 @@ NAMES_PER_MON = 4
 NAMES_DIM = (N_OUR_MONS + N_FOE_MONS) * NAMES_PER_MON
 
 
+# Potencial Mega (protocolo §4.56, ``showdown/rl/mega_obs.py``; ``obs_mega_live``): con la bandera, el perfil de cada
+# Pokémon es el de su forma ACTUAL y este bloque describe en paralelo la forma Mega que todavía puede aparecer (habilidad,
+# tipos, stats) con el daño y la velocidad contra ambas formas. Va después del plan y antes de los nombres.
+MEGA_PER_MON = 1 + 6 + 18 + 22 + 18  # potencial, stats, tipos, banderas de habilidad, tipo de la habilidad
+MEGA_PAIR_N = 6  # matrices nuestros(4) × rival(6) con la forma Mega de uno de los dos
+MEGA_MOVE_DIM = 11  # por movimiento propio (8)
+MEGA_DIM = (N_OUR_MONS + N_FOE_MONS) * MEGA_PER_MON + MEGA_PAIR_N * N_OUR_MONS * N_FOE_MONS + 8 * MEGA_MOVE_DIM
+
+
+def _bases(mega=None):
+    """Tamaños sin el bloque de nombres (memoria × plan × potencial Mega)."""
+    out = []
+    for m in (False, True):
+        for p in (False, True):
+            for g in ((False, True) if mega is None else (bool(mega),)):
+                out.append((OBS_DIM_MEMORY if m else OBS_DIM) + (PLAN_DIM if p else 0) + (MEGA_DIM if g else 0))
+    return tuple(out)
+
+
 def has_names(obs_dim: int) -> bool:
     """¿La obs de este tamaño termina con el bloque de nombres? (los tamaños de las combinaciones no se repiten)."""
-    return int(obs_dim) - NAMES_DIM in (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + PLAN_DIM, OBS_DIM_MEMORY + PLAN_DIM)
+    return int(obs_dim) - NAMES_DIM in _bases()
 
 
-def obs_dim_for(series_memory: bool = False, plan: bool = False, names: bool = False) -> int:
-    """Dimensión de la obs de combate: ``OBS_DIM`` o ``OBS_DIM + MEM_DIM`` con memoria de serie (+ ``PLAN_DIM``) (+ ``NAMES_DIM``)."""
+def has_mega(obs_dim: int) -> bool:
+    """¿La obs lleva el bloque de potencial Mega (§4.56)?"""
+    d = int(obs_dim) - (NAMES_DIM if has_names(obs_dim) else 0)
+    return d in _bases(True)
+
+
+def obs_dim_for(series_memory: bool = False, plan: bool = False, names: bool = False, mega: bool = False) -> int:
+    """Dimensión de la obs de combate: ``OBS_DIM`` o ``OBS_DIM + MEM_DIM`` con memoria de serie (+ ``PLAN_DIM``)
+    (+ ``MEGA_DIM``) (+ ``NAMES_DIM``)."""
     return ((OBS_DIM_MEMORY if series_memory else OBS_DIM) + (PLAN_DIM if plan else 0)
-            + (NAMES_DIM if names else 0))
+            + (MEGA_DIM if mega else 0) + (NAMES_DIM if names else 0))
 
 # Canonical party slots
 PARTY_ORDER = (

@@ -3447,6 +3447,40 @@ que comprueba combate `md2`, contadores de turnos y equipo propio del pool. Al f
   igual.
 - La élite desplegada se elige con `val`, así que su resultado en `val` está inflado (es lo que mide Q-D2).
 
+### 4.56 Arreglo de la Mega en F: forma actual + potencial Mega en paralelo (BORRADOR del 16-12-2026, no fijado)
+
+**Origen.** Partida online del 16-12 (`online_web_partidas.md`): con su megapiedra, el perfil de la observación usaba la
+forma Mega (habilidad, tipos, stats, especie en la calculadora) antes de megaevolucionar. El Raichu rival con Raichunite Y
+se veía con No Guard y no con Lightning Rod. El usuario pidió la versión en paralelo (16-12).
+
+**Arreglo** (`obs_mega_live`, rl_env_spec v1.52, apagado por defecto). El perfil sigue la forma actual. El bloque
+`MEGA_DIM` = 882 describe la Mega posible: habilidad, tipos y stats; daño y velocidad contra las dos formas; y por
+movimiento propio, el daño y la atracción si el rival megaevoluciona. Lo leen PPO, DDQN, el BC y los I/J/K.
+
+| Pieza | Valor propuesto |
+|---|---|
+| Agente | **F** (PPO): es la base de I/J/K. E (DDQN) queda fuera: su entrenador no tiene el brazo de control de §4.55 y su corte ya quedó debajo del E anterior (§5.51) |
+| Brazos | `ctl` = F del corte + 1M pasos, sin la bandera; `mega` = lo mismo con `--obs-mega-live 1`. Receta del control de §4.55: `train2 --control`, mosaico `bcmd`, pool de 5, vista previa pv2 congelada, semilla 0. **Optimizador nuevo en los dos** (`--reset-optim`), porque el brazo Mega no puede reutilizar el estado de Adam de su primera capa |
+| Arranque | Desde `ppo_Fmd_s2` (elección por `val`). En `mega`, la primera capa recibe las 882 columnas en 0 |
+| Evaluación | Pareada, semilla base 70 000, como §4.55: N2a en `eval_md` y en `eval` (clima, TR, tailwind; H 2.3 y BC `htr_md`; 160 por clase y rival), N2b en `eval` (3 heurísticas + nivel 3; 240), `descmd` (80) |
+
+**Reglas propuestas.**
+- **R-MG1 (adopción, no inferioridad).** Cota inferior pareada de mega − ctl > −1,5 pts en N2a (`eval_md` y `eval`
+  juntos) **y** en N2b. Es un arreglo de un error de información, así que basta con que no empeore.
+- **R-MG2 (mejora, secundaria).** mega > ctl en N2a `eval_md` (McNemar de un lado, α = 0,05). Es descriptiva para la
+  adopción.
+- Se adopta `obs_mega_live` en F (y en lo que parta de F) si R-MG1 se cumple.
+
+**Expectativa (antes de medir).** Efecto pequeño. Solo cambian las partidas con un Pokémon con megapiedra cuya
+habilidad o tipos cambien al megaevolucionar, y el bloque nuevo parte en 0. Probable: R-MG1 ✅, R-MG2 sin confirmar
+(+0 a +1,5 pts).
+
+**Cola:** `scripts/server/mega_fix_queue.sh` → `~/iapsvgc_runs/mega_fix`, marca MEGA_DONE. Espera `CONC_DONE ok` (la
+Conclusión 2.0 es la última cola de la cadena). Antes de entrenar: pruebas y humo en vivo de los 2 brazos. El humo
+comprueba `obs_mega_live` en el checkpoint y en los workers, `md2` y los contadores de turnos. Al final escribe
+`mega.md` y `mega.json` (`showdown/rl/mega_fix_report.py`). **Preparada, sin lanzar:** falta el OK del usuario a las reglas y
+al alcance.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6532,3 +6566,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-14 | **§4.55 fijado** (usuario, antes de medir): I/J/K del corte desde el F del corte (pv2 + s2), pool de 5, mosaico `bcmd` con BC m3, 4 brazos con control, +1M pasos, 1 semilla; evaluación pareada como análisis (N2a `eval_md`/`eval`, N2b, clases descriptivas) para el FODA; sin etapa 2. Cola `ijk_corte_queue.sh` (espera EF_DONE ok y GH_MD_DONE) e informe `ijk_corte_report.py` con pruebas |
 | 2026-12-14 | **Conclusión 2.0 fijada** (usuario: "Encolalo", reglas del borrador, encadenada tras I/J/K): `conclusion_eval/v2_run.py`, `v2_stats.py`, `v2_report.py` y `scripts/server/conclusion_queue.sh` (espera IJK_DONE ok). El piloto es la repetición 0 de la etapa 1; R ∈ {8, 6, 4} según el plazo 19-12 18:00. **Defecto corregido:** PPO y DDQN no llenaban la memoria de serie BO3 en vivo; `showdown/rl/live_series.py` la lleva como el entorno (solo la usa la Conclusión; las evaluaciones con `policy_diag` ya la tenían por el entorno). I/J/K juegan con el jugador PPO, porque el jugador QD antiguo arma la observación de M-C. Detalle en `docs/conclusion_eval_protocol.md` |
 | 2026-12-14 | **§5.51**: fase E del corte. E con el pool de 5 no cumple R-EM1 (−2,6 [−5,2, −0,3]) ni R-EM2 (N2a −0,8, N2b −9,2); el entrenamiento aporta +7,8 (F: +22,4); elegido pv2 + s2 por `val`. Veredictos FODA de E (v0.1.4). El límite del vigía subió a 350 GB solo para pv2 (usuario); la caché no pasó de 207 GB |
+| 2026-12-16 | **§4.56 borrador**: arreglo de la Mega en F (`obs_mega_live`, rl_env_spec v1.52: forma actual en el perfil y la calculadora, potencial Mega en paralelo). Dos brazos desde el F del corte (control y mega, +1M, optimizador nuevo), evaluación pareada como §4.55; R-MG1 no inferioridad (adopción), R-MG2 mejora en `eval_md`. Cola `mega_fix_queue.sh` preparada (espera CONC_DONE), sin lanzar. |

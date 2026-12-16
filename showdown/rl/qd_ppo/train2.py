@@ -141,6 +141,8 @@ def run_training(
     base_port: Optional[int] = None,
     log_every: int = 10_000,
     log_every_sec: float = 120.0,
+    mega_live: bool = False,
+    reset_optim: bool = False,
 ) -> Dict[str, Any]:
     from showdown.rl.parallel import describe_resources, raise_nofile_limit, resolve_device
 
@@ -158,8 +160,21 @@ def run_training(
     # ---------------------------------------------------------------- arranque
     agent = PPOAgent(PPOConfig(seed=seed, device=device, rollout_steps=rollout))
     agent._ensure_torch()
+    mega_info = None
     if init_checkpoint:
         agent.load(init_checkpoint)
+        if mega_live and not agent.cfg.obs_mega_live:
+            # §4.56: forma actual + potencial Mega; la primera capa recibe las columnas del bloque nuevo en 0.
+            agent.cfg.obs_mega_live = True
+            agent._rebuild_net()
+            mega_info = agent.init_from_previous(init_checkpoint)
+            print(f'[qd_ppo2] obs_mega_live: arranque en caliente {mega_info}', flush=True)
+        elif reset_optim:
+            agent._rebuild_net()  # §4.56: control con optimizador nuevo, como el brazo con el bloque Mega
+            agent.init_from_previous(init_checkpoint)
+    elif mega_live:
+        agent.cfg.obs_mega_live = True
+        agent._rebuild_net()
     agent.cfg.seed, agent.cfg.device, agent.cfg.rollout_steps = int(seed), str(device), int(rollout)
     # La observación del checkpoint (P5) también en los workers, que heredan el entorno.
     base_meta = prepare_base(agent, tag='qd_ppo2')
@@ -179,7 +194,9 @@ def run_training(
     hb = TrainHeartbeat(tag='qd_ppo2', t_total=max(1, int(t_extra)), log_every=int(log_every),
                         log_every_sec=float(log_every_sec))
     summary: Dict[str, Any] = {'seed': seed, 'init_checkpoint': init_checkpoint, 'control': control,
-                               'mosaic': mosaic, 'regulation': regulation, 'base': base_meta, 't_extra': t_extra, 'smoke': smoke}
+                               'mosaic': mosaic, 'regulation': regulation, 'base': base_meta, 't_extra': t_extra, 'smoke': smoke,
+                               'obs_mega_live': bool(cfg.obs_mega_live), 'reset_optim': bool(reset_optim or mega_info),
+                               'mega_warm_start': mega_info}
     try:
         if control:
             summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir))
@@ -305,6 +322,10 @@ def main(argv: Optional[list] = None) -> int:
     add_md_cli_args(p)
     p.add_argument('--control', action='store_true', help='PPO v2 sigue entrenando sin archivo')
     p.add_argument('--smoke', action='store_true')
+    p.add_argument('--obs-mega-live', type=int, choices=(0, 1), default=0,
+                   help='§4.56: forma actual + potencial Mega (amplía la primera capa desde --init-checkpoint)')
+    p.add_argument('--reset-optim', action='store_true',
+                   help='§4.56: optimizador nuevo al partir del checkpoint (el brazo Mega no puede reutilizarlo)')
     p.add_argument('--start-ps', action='store_true')
     p.add_argument('--agent-team', default=DEFAULT_TEAM, help='"pool" = sorteo por reinicio')
     p.add_argument('--num-envs', type=int, default=1)
@@ -337,6 +358,7 @@ def main(argv: Optional[list] = None) -> int:
             control=args.control, smoke=args.smoke, start_ps=args.start_ps,
             agent_team='' if str(args.agent_team).lower() in ('pool', 'none', '') else args.agent_team,
             num_envs=args.num_envs, envs_per_server=args.envs_per_server, base_port=args.base_port,
+            mega_live=bool(args.obs_mega_live), reset_optim=bool(args.reset_optim),
         )
     return 0
 

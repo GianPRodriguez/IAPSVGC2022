@@ -138,6 +138,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
     # PPO v3 / DDQN v2: la máscara del Protect consecutivo y la memoria de serie siguen al checkpoint.
     mem_on = bool(getattr(agent.cfg, 'series_memory', False))
     turns_on = bool(getattr(agent.cfg, 'obs_field_turns', False))  # §4.37 (BC6)
+    mega_on = bool(getattr(agent.cfg, 'obs_mega_live', False))  # §4.56
     foe_plan_on = bool(getattr(agent.cfg, 'obs_foe_plan', False))
     vocab = str(getattr(agent.cfg, 'combat_vocab', 'mc') or 'mc')  # §4.53
     # mask_protect: 'auto' = la del checkpoint; '1' / '0' la fuerza (P1 de §4.16: máscara sin reentrenar).
@@ -207,7 +208,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                     battle = env.backend._battle
                     if agent_kind == 'ppo':
                         obs = build_observation_ppo(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                    memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab)
+                                                    memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab,
+                                                    mega_live=mega_on)
                         p1, _ = pe_autoregressive_masks(battle, slot1_action_id=None)
                         m2f = (lambda x, _b=battle: pe_autoregressive_masks(_b, slot1_action_id=int(x))[1])
                         a1, a2, _lp, _v = agent.act(obs, p1, m2f, greedy=not sample, temperature=temperature)
@@ -225,7 +227,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                                 game_div = True
                     else:
                         obs = build_observation_ddqn(env._snap, abilities=bool(agent.cfg.obs_abilities),
-                                                     memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab)
+                                                     memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab,
+                                                    mega_live=mega_on)
                         a = agent.act(obs, _joint_masks(env), epsilon=0.0)
                         a1, a2 = decode_joint_action(int(a))
                     if probe is not None:

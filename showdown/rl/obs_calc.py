@@ -24,13 +24,15 @@ _RUIN = {'swordofruin': 'isSwordOfRuin', 'beadsofruin': 'isBeadsOfRuin',
 
 
 def calc_species_name(mon: MonSnapshot, prof) -> str:
-    """Nombre de la forma efectiva (la Mega si lleva su piedra, igual que el perfil de la obs)."""
+    """Nombre de la forma efectiva, igual que el perfil de la obs: la Mega si lleva su piedra; con ``obs_mega_live``
+    (§4.56), la Mega solo si ya megaevolucionó."""
     ent = P.species_entry(mon.ots_species or mon.species)
     if ent is None:
         return mon.species
     sid, sp = ent
     item = P.to_id(getattr(prof, 'item', '') or mon.item)
-    mid = P.mega_species_id(sid, item) if item else None
+    base_form = P.obs_mega_live_on() and not getattr(mon, 'mega_evolved', False)
+    mid = P.mega_species_id(sid, item) if (item and not base_form) else None
     if mid and mid in P._dex()['species']:
         return P._dex()['species'][mid].get('name') or mon.species
     return sp.get('name') or mon.species
@@ -148,7 +150,8 @@ def fainted_count(side) -> int:
 
 
 def requests_for_snapshot(snap: BattleSnapshot, profile_fn, our_slots: Sequence[Optional[MonSnapshot]],
-                          foe_slots: Sequence[Optional[MonSnapshot]]) -> Dict[tuple, tuple]:
+                          foe_slots: Sequence[Optional[MonSnapshot]], *, extra: Optional[Sequence[tuple]] = None,
+                          alias: Optional[Dict[int, MonSnapshot]] = None) -> Dict[tuple, tuple]:
     """Todos los cálculos que usa una observación, sin repetir: ``clave → (pedido, perfil defensor, modo, precisión)``.
 
     Clave: ``(id(atacante), id(defensor), movimiento, modo)``, la misma que consulta
@@ -156,6 +159,9 @@ def requests_for_snapshot(snap: BattleSnapshot, profile_fn, our_slots: Sequence[
     contra el aliado (área); los del rival activo contra cada uno de los nuestros (medio y máximo); y la
     matriz de pares (``_pair_block``: 4 nuestros × 6 rivales en ambos sentidos, modo medio).
     ``profile_fn(mon)`` es ``observation._profile``.
+
+    §4.56: ``extra`` = pares ``(atacante, defensor, atacante_es_nuestro)`` del bloque de potencial Mega (copias ya
+    megaevolucionadas, modo medio); ``alias`` = id(copia) → original, para encontrar su aliado en campo.
     """
     out: Dict[tuple, tuple] = {}
     actives_ours = list(snap.our.active[:2])
@@ -167,6 +173,7 @@ def requests_for_snapshot(snap: BattleSnapshot, profile_fn, our_slots: Sequence[
     def ally_of(mon, actives):
         if mon is None:
             return None
+        mon = (alias or {}).get(id(mon), mon)
         for i, m in enumerate(actives):
             if m is mon:
                 other = actives[1 - i]
@@ -228,6 +235,11 @@ def requests_for_snapshot(snap: BattleSnapshot, profile_fn, our_slots: Sequence[
             if pb is not None:
                 for mv in pb.damaging:
                     add(b, a, mv, 'mid', False)
+    for att, dfn, att_ours in (extra or ()):
+        pa = profile_fn(att)
+        if pa is not None:
+            for mv in pa.damaging:
+                add(att, dfn, mv, 'mid', att_ours)
     return out
 
 

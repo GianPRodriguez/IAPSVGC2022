@@ -87,7 +87,9 @@ class ObsCheck:
         if self.foe_plan and self.foe_class:
             # §4.37: bloque de plan del rival (últimos PLAN_DIM) frente a la clase del equipo rival de la partida.
             from showdown.rl.foe_plan_obs import CLASSES
+            from showdown.rl.constants import MEGA_DIM, has_mega
             o1 = o.shape[-1] - (NAMES_DIM if has_names(o.shape[-1]) else 0)  # los nombres van después del plan
+            o1 -= MEGA_DIM if has_mega(o.shape[-1]) else 0  # §4.56: y el potencial Mega también
             blk = o[o1 - PLAN_DIM:o1]
             if self.foe_class in CLASSES and float(blk[:len(CLASSES)].sum()) > 0.5:
                 c['plan_rival_total'] += 1

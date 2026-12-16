@@ -72,6 +72,7 @@ def _feat(mon: MonSnapshot) -> P.PreviewMonFeat:
         moves=tuple(mon.moves or ()),
         stats=dict(mon.stats) if mon.stats else None,
         sp_bounds=dict(mon.sp_bounds) if (mon.sp_bounds and not mon.stats) else None,
+        mega_now=bool(mon.mega_evolved),  # §4.56: solo cuenta con obs_mega_live (si no, con piedra = Mega)
     )
 
 
@@ -773,6 +774,10 @@ def obs_foe_plan_on() -> bool:
     return _flag(_OBS_FOE_PLAN, FOE_PLAN_ENV)
 
 
+# §4.56: forma actual en el perfil + potencial Mega en paralelo (MEGA_DIM antes de los nombres; ``mega_obs.py``).
+from showdown.rl.team_preview_obs import MEGA_LIVE_ENV, _MEGA_LIVE, obs_mega_live_on  # noqa: E402,F401
+
+
 def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> np.ndarray:
     """float32[MEM_DIM] alineado con los bloques rivales ``foes`` (orden de ``_foe_slots``)."""
     from showdown.rl.series_memory import EMPTY
@@ -782,12 +787,21 @@ def memory_block(battle: BattleSnapshot, foes: List[Optional[MonSnapshot]]) -> n
 
 def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                       memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                      foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
+                      foe_plan: Optional[bool] = None, vocab: Optional[str] = None,
+                      mega_live: Optional[bool] = None) -> np.ndarray:
     """float32[OBS_DIM] (o OBS_DIM + MEM_DIM con memoria de serie). Memo del último snapshot.
 
     ``abilities``: corrección de habilidades en el daño (P5); None = RL_OBS_ABILITIES / contexto.
     ``memory``: bloque de memoria de serie BO3; None = RL_OBS_SERIES_MEMORY / contexto.
+    ``mega_live``: forma actual + potencial Mega (§4.56); None = RL_OBS_MEGA_LIVE / contexto.
     """
+    if mega_live is not None and bool(mega_live) != obs_mega_live_on():
+        tok_g = _MEGA_LIVE.set(bool(mega_live))
+        try:
+            return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns,
+                                     foe_plan=foe_plan, vocab=vocab)
+        finally:
+            _MEGA_LIVE.reset(tok_g)
     if vocab is not None and vocab != combat_vocab():
         tok_v = _COMBAT_VOCAB.set(str(vocab))
         try:
@@ -820,19 +834,28 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
         finally:
             _OBS_ABILITIES.reset(tok)
     global _LAST
-    flag = (obs_abilities_on(), obs_memory_on(), obs_field_turns_on(), obs_foe_plan_on(), combat_vocab())
+    flag = (obs_abilities_on(), obs_memory_on(), obs_field_turns_on(), obs_foe_plan_on(), combat_vocab(),
+            obs_mega_live_on())
     if _LAST[0] is battle and _LAST[1] is not None and _LAST[2] == flag:
         return _LAST[1].copy()
     ours = _our_slots(battle.our)
     foes = _foe_slots(battle.foe)
+    views = None
+    if flag[5]:
+        from showdown.rl.mega_obs import mega_views
+        views = mega_views(battle, ours, foes)
     tok = None
     if obs_calc_enabled():
-        tok = _CALC_TABLE.set(_calc_table_for(battle, ours, foes))
+        tok = _CALC_TABLE.set(_calc_table_for(battle, ours, foes, views))
     elif flag[0]:
         CALC_STATS['obs'] += 1
         CALC_STATS['fallback_obs'] += 1
     try:
         obs = _assemble(battle, ours, foes)
+        mega = None
+        if views is not None:
+            from showdown.rl.mega_obs import mega_block
+            mega = mega_block(battle, ours, foes, views)
     finally:
         if tok is not None:
             _CALC_TABLE.reset(tok)
@@ -841,6 +864,8 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
     if flag[3]:
         from showdown.rl.foe_plan_obs import foe_plan_block
         obs = np.concatenate([obs, foe_plan_block(battle)]).astype(np.float32)
+    if mega is not None:
+        obs = np.concatenate([obs, mega]).astype(np.float32)
     if flag[4] != 'mc':
         from showdown.rl.combat_names import names_block
         obs = np.concatenate([obs, names_block(ours, foes)]).astype(np.float32)
@@ -848,12 +873,18 @@ def build_observation(battle: BattleSnapshot, *, abilities: Optional[bool] = Non
     return obs.copy()
 
 
-def _calc_table_for(battle: BattleSnapshot, ours, foes) -> Optional[Dict[tuple, float]]:
+def _calc_table_for(battle: BattleSnapshot, ours, foes, views=None) -> Optional[Dict[tuple, float]]:
     """Un lote a la calculadora real por observación; None si falla (respaldo: aproximación)."""
     from showdown.rl import obs_calc as C
     CALC_STATS['obs'] += 1
     try:
-        reqs = C.requests_for_snapshot(battle, _profile, ours, foes)
+        extra = None
+        if views:
+            from showdown.rl.mega_obs import calc_extra
+            extra = calc_extra(battle, ours, foes, views)
+        reqs = C.requests_for_snapshot(battle, _profile, ours, foes, extra=extra,
+                                       alias={id(v): m for m in list(ours) + list(foes) if m is not None
+                                              for v in [views.get(id(m))] if v is not None} if views else None)
         table, missing = C.damage_table(reqs)
     except Exception:
         import time as _time
@@ -887,17 +918,19 @@ def _assemble(battle: BattleSnapshot, ours, foes) -> np.ndarray:
 
 def build_observation_ddqn(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                            memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                           foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
+                           foe_plan: Optional[bool] = None, vocab: Optional[str] = None,
+                           mega_live: Optional[bool] = None) -> np.ndarray:
     """v2: igual para todos los agentes (ya no hay segmento belief que anular)."""
     return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan,
-                             vocab=vocab)
+                             vocab=vocab, mega_live=mega_live)
 
 
 def build_observation_ppo(battle: BattleSnapshot, *, abilities: Optional[bool] = None,
                           memory: Optional[bool] = None, field_turns: Optional[bool] = None,
-                          foe_plan: Optional[bool] = None, vocab: Optional[str] = None) -> np.ndarray:
+                          foe_plan: Optional[bool] = None, vocab: Optional[str] = None,
+                          mega_live: Optional[bool] = None) -> np.ndarray:
     return build_observation(battle, abilities=abilities, memory=memory, field_turns=field_turns, foe_plan=foe_plan,
-                             vocab=vocab)
+                             vocab=vocab, mega_live=mega_live)
 
 
 def obs_layout(memory: bool = False) -> Dict[str, Tuple[int, int]]:
