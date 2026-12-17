@@ -3494,6 +3494,18 @@ Conclusión 2.0 es la última cola de la cadena) y después refresca la base. An
 comprueba `obs_mega_live` en el checkpoint y en los workers, `md2` y los contadores de turnos. Al final escribe
 `mega.md` y `mega.json` (`showdown/rl/mega_fix_report.py`). Registrada y lanzada el 16-12 a las 17:42 en `_v12`; ensayo previo ok (ver changelog). Equipo propio: el pool de 5, como pide el usuario para toda mejora de E y F.
 
+**Enmienda B (17-12-2026, antes de medir): entrada condicional en el corte.** Pedido del usuario: que el arreglo entre en
+el corte del 20-12 si alcanza el tiempo. Regla fija, sin mirar resultados:
+- **Plazo:** `MEGA_DONE ok` escrito en `~/iapsvgc_runs/mega_fix/queue.log` antes del **20-12-2026 a las 14:00** (hora de
+  Perú). Así quedan 4 h para documentar antes del corte (18:00).
+- **Si se cumple:** §5.x de §4.56 (R-MG1, R-MG2, R-MG3, refresco de la base) entra en el documento del corte, y el FODA
+  de F se actualiza con esos veredictos. Si R-MG1 ✅, F con `obs_mega_live` pasa a ser el F vigente después del corte. Los
+  cruces de la Conclusión 2.0 **no se rehacen**: ya están medidos con el F del corte, así que el corte lo declara.
+- **Si no se cumple** (cola sin terminar, `MEGA_DONE` con error o escrito después de las 14:00): §4.56 queda como
+  resultado posterior al corte. El corte menciona solo el diseño fijado y el estado de la cola. La cola **no se corta ni
+  se acorta** para llegar: sigue hasta terminar y se documenta después.
+- Pase lo que pase, la cola no cambia. Esta enmienda solo decide si el resultado entra en el documento del corte.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6583,3 +6595,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-16 | **§4.56 fijado** (usuario: «fija §4.56 solo con F», con la memoria de serie y todo el repositorio de equipos y partidas al terminar lo encolado): R-MG1 no inferioridad (adopción), R-MG2 mejora, **R-MG3 memoria de serie en Reg M-D** (series con memoria frente a memoria en blanco, `RL_SERIES_MEMORY_BLANK`), **paso 0b de refresco de la base** (mdbase4: descarga, robot, pool v4, BC con R-B frente al vigente). |
 | 2026-12-16 | **Cola de §4.56 registrada y lanzada** (17:42) en `_v12` (2c58e58): `mega_fix_queue.sh` → `~/iapsvgc_runs/mega_fix` con vigía de caché, registrada en `colas_activas.txt`; espera CONC_DONE. Ensayo previo `mega_ensayo` (solo pruebas y humo): 102 pruebas, humo de los 2 brazos sin fallos (`obs_mega_live` en el checkpoint y en los workers; arranque en caliente `fc1` 1341 → 2223 con columnas en 0). No ensayados: el refresco de la base (paso 0b, el mismo flujo que §4.51) y las series con la memoria en blanco. |
 | 2026-12-16 | **Decisión del usuario:** toda mejora futura de E y F usa como equipo propio los 5 equipos fijados de Reg M-D (pool de §4.54, `--agent-team $POOL5`), excluidos de los rivales (`PS_TEAM_EXCLUDE_DIR`), también con pools refrescados. §4.56 ya cumple. |
+| 2026-12-17 | **§4.56 enmienda B** (usuario: «que se considere el arreglo de la Mega en el corte si alcanza el tiempo»): entra en el corte solo si `MEGA_DONE ok` se escribe antes del 20-12 a las 14:00; si no, queda como resultado posterior al corte; los cruces de la Conclusión no se rehacen; la cola no se cambia. |
