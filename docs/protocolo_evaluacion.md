@@ -4565,6 +4565,82 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.52 Corte, fase 3: G y H en Reg M-D; el plan propio no mejora a ninguno (P1_G y P1_H ❌), no daña (NI ✅); la memoria de serie no ayuda más con Trick Room (P2_G ❌) (17-12-2026, código `d743d9d`)
+
+Pre-registro §4.49 (con la enmienda A). La cola corrió del 14-12 21:50 al 17-12 08:08: unas 58 h, contra las 18–24 h
+estimadas, por la carga del servidor y una parada. Los 9 brazos tienen las 51 semillas de C21 (11401–11451), con 46 pares
+de `eval_md` con ida y vuelta por semilla y 0 errores de serie. Rivales: `greedy_joint` de nivel 3 (sufijo 3) y nivel 0
+(sufijo 0).
+
+**Decisión pre-registrada: G se queda en 8; H se queda en 2.3; H-P2 no confirmada.** Las versiones que entran a la
+Conclusión 2.0 son G 8 y H 2.3, sin P.
+
+**Pruebas** (Holm m = 5, p unilaterales, `scripts/server/gh_md_stats.py`)
+
+| Id | Prueba | Efecto (pts) | Cota inferior | Discordantes | p | p Holm | Resultado |
+|---|---|---|---|---|---|---|---|
+| P1_G | GSP3 > GS3 con equipo propio de clima o terreno | +1,05 | −0,16 | 71/55 de 1 530 | 0,077 | 0,231 | ❌ no rechaza |
+| P1_H | HASP3 > HAS3, ídem | +0,33 | −0,71 | 49/44 de 1 530 | 0,302 | 0,604 | ❌ no rechaza |
+| NI_G | GSP0 no inferior a GS0 (margen −1,5) | +0,00 | −0,43 | 74/74 de 4 692 | 3,6·10⁻⁹ | 1,5·10⁻⁸ | ✅ |
+| NI_H | HASP0 no inferior a HAS0 (margen −1,5) | +0,30 | −0,10 | 70/56 de 4 689 | 2,9·10⁻¹⁴ | 1,4·10⁻¹³ | ✅ |
+| P2_G | (GS3 − G3) con Trick Room propio > (GS3 − G3) con el resto | −3,32 | −6,19 | TR +0,60 (663 series); resto +3,92 (4 028) | 0,971 | 0,971 | ❌ no rechaza |
+
+- **P1.** El plan propio sube +1,05 pts en G y +0,33 en H con clima o terreno. Va en la dirección esperada, pero no llega
+  a la significancia. Estaba dentro del rango esperado (~50 % para +2 a +5): fue menor. Por clase, P ayuda algo con clima
+  (+0,4 en G, +1,1 en H) y con terreno (+1,3 en G, +0,0 en H). Con Trick Room resta un poco (−0,6 en G, −1,2 en H); P no
+  actúa ahí, así que eso es ruido.
+- **NI.** Con P, ninguno de los dos pierde contra el nivel 0. Se podría activar sin costo, pero la regla pide P1 y NI.
+- **P2.** La memoria de serie ayuda a G sobre todo **sin** Trick Room (+3,9 pts) y casi nada con Trick Room (+0,6). Es lo
+  contrario de lo esperado. La potencia pre-registrada era ~45 %, así que no se descarta un efecto chico. El signo
+  contrario sugiere que el beneficio de la memoria no depende del arquetipo propio.
+
+**Victoria en series por brazo y clase del equipo propio** (descriptivo; por brazo, 4 692 series de 92 equipos × 51
+semillas)
+
+| Brazo | Total | Sin plan | Clima | Trick Room | Tailwind | Terreno |
+|---|---|---|---|---|---|---|
+| G3 (G 5.2, nivel 3) | 64,95 % | 63,8 | 64,5 | 64,0 | 67,1 | 64,1 |
+| GS3 (G 8) | 68,39 % | 70,0 | 70,8 | 64,6 | 68,5 | 68,0 |
+| GSP3 (G 8 + P) | 68,63 % | 70,0 | 71,2 | 64,0 | 68,4 | 69,3 |
+| HAS3 (H 2.3) | 65,49 % | 66,1 | 67,1 | 61,7 | 64,9 | 67,3 |
+| HASP3 (H 2.3 + P) | 65,35 % | 66,1 | 68,2 | 60,5 | 64,6 | 67,3 |
+| GS0 (G 8, nivel 0) | 69,88 % | 69,7 | 71,7 | 66,1 | 70,4 | 71,0 |
+| GSP0 | 69,88 % | 69,7 | 70,6 | 65,8 | 70,4 | 71,6 |
+| HAS0 (H 2.3, nivel 0) | 67,48 % | 68,3 | 66,2 | 64,7 | 67,8 | 68,5 |
+| HASP0 | 67,75 % | 68,3 | 67,3 | 63,6 | 68,3 | 69,3 |
+
+**Lectura (descriptiva, sin prueba).**
+- **La memoria de serie de G 8 se sostiene en M-D.** GS3 − G3 = +3,4 pts en total; en M-C fue +1,78 (§5.20). No es una
+  prueba pre-registrada en M-D (P2 solo mide la interacción).
+- **H queda debajo de G en M-D:** −2,9 pts contra el nivel 3 (HAS3 − GS3) y −2,4 contra el nivel 0. Adelanta H-D1, que se
+  decide en la Conclusión.
+- **Trick Room es el peor arquetipo propio de G y H** en 8 de los 9 brazos (60,5–66,1 %). En G3 el peor es «sin plan» (63,8). El nivel 3, que juega su plan, apenas
+  baja a G y H (−1,5 en G 8, −2,0 en H 2.3).
+- **Fallos de inferencia de SP: ninguno** en las muestras. La enmienda A resolvió los 196 falsos fallos de Regidrago del
+  humo.
+
+**Desviaciones y límites declarados**
+- **Parada y PROCS = 16.** El 16-12 a las 16:00 el usuario detuvo la cola por series colgadas con la carga del servidor.
+  Se relanzó con `PROCS=16` (antes 28). Los brazos ya completos no se rehicieron. La semilla s11432 de HASP0 se rehizo
+  entera. Con 16 procesos corrieron HASP0 desde s11432 y G3 entero. El número de procesos no cambia la partida (misma
+  semilla y mismos equipos), solo el reparto y la carga.
+- **Series perdidas por tiempo: 4 de 42 228.** HASP0 s11431 (2) y s11441 (1); G3 s11419 (1). Quedan 4 689 series en
+  HASP0 y 4 691 en G3. Las pruebas emparejan por serie, así que esos pares quedan fuera. Ninguna serie terminó con error.
+- **Semillas trabadas.** En algunas semillas las 2 últimas series se quedan esperando en salas que el servidor ya cerró,
+  hasta que vence el plazo por serie (3 600 s en H, 2 400 en G). La cola no tiene plazo por semilla, así que no se cortó
+  ninguna; todas terminaron solas. Duraciones: HASP0 s11431 10 853 s y s11441 10 147 s; G3 s11419 5 817 s, s11440 4 400 s,
+  s11443 2 304 s y s11420 1 468 s. Lo normal es 100–500 s. Para colas futuras: plazo por semilla y relanzar solo las
+  series que falten.
+- 1 decisión de vista previa usó el respaldo greedy por plazo (25 s) en HASP0.
+- La cabecera del resumen dice «C21 = 11401–11434», pero es un texto viejo del script: las semillas medidas son
+  11401–11451 (51 por brazo, contadas en `reports/`).
+- Siguen los límites de §4.49: SP conocidos de más por la enmienda A, solo rivales heurísticos, P de Charizard-Mega-Y
+  como si pusiera el sol al entrar.
+
+**FODA (v0.1.6).** G-O1 y H-O2 sin evidencia (P1 no confirmada). H-O1: sin evidencia (se midió en G con P2_G y salió
+contrario, −3,3). H-A1: no medida (la cola no registra la cobertura de la raíz). El resto se decide en la Conclusión
+2.0 (P4).
+
 ### 5.51 Corte, fase 1: E con el pool de 5 no supera al E anterior (R-EM1 ❌, R-EM2 ❌); el entrenamiento aporta +7,8, un tercio de lo que aporta a F (14-12-2026, código `2666685`)
 
 Pre-registro §4.54 (fase 1, E). Sin regla de adopción: E del corte (`Emd`) entra al corte igual; las reglas de §4.53 se
@@ -6596,3 +6672,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-16 | **Cola de §4.56 registrada y lanzada** (17:42) en `_v12` (2c58e58): `mega_fix_queue.sh` → `~/iapsvgc_runs/mega_fix` con vigía de caché, registrada en `colas_activas.txt`; espera CONC_DONE. Ensayo previo `mega_ensayo` (solo pruebas y humo): 102 pruebas, humo de los 2 brazos sin fallos (`obs_mega_live` en el checkpoint y en los workers; arranque en caliente `fc1` 1341 → 2223 con columnas en 0). No ensayados: el refresco de la base (paso 0b, el mismo flujo que §4.51) y las series con la memoria en blanco. |
 | 2026-12-16 | **Decisión del usuario:** toda mejora futura de E y F usa como equipo propio los 5 equipos fijados de Reg M-D (pool de §4.54, `--agent-team $POOL5`), excluidos de los rivales (`PS_TEAM_EXCLUDE_DIR`), también con pools refrescados. §4.56 ya cumple. |
 | 2026-12-17 | **§4.56 enmienda B** (usuario: «que se considere el arreglo de la Mega en el corte si alcanza el tiempo»): entra en el corte solo si `MEGA_DONE ok` se escribe antes del 20-12 a las 14:00; si no, queda como resultado posterior al corte; los cruces de la Conclusión no se rehacen; la cola no se cambia. |
+| 2026-12-17 | **§5.52 G/H en Reg M-D** (§4.49, `GH_MD_DONE ok` 17-12 08:08): P1_G ❌ (+1,05), P1_H ❌ (+0,33), NI_G ✅, NI_H ✅, P2_G ❌ (−3,32) → G sigue en 8 y H en 2.3. Se declaran: PROCS = 16 desde el 16-12 16:00, 4 series perdidas por tiempo y las semillas trabadas. |

@@ -105,7 +105,7 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 | G-F2 | Fortaleza | Pilota cualquier arquetipo (sin depender de entrenamiento) | Dispersión propia de G < dispersión propia de F | P4 | |
 | G-D1 | Debilidad | Sus equipos más débiles son TR y terreno | Peores dos filas propias de G = TR y terreno | P4 | |
 | G-D2 | Debilidad | Costo: el agente más lento después de H | Tiempo por decisión de G > todos menos H | P4 | |
-| G-O1 | Oportunidad | El plan propio en la vista previa y en los cambios forzados ayuda con clima (H-P1) | Prueba P1_G de §4.49 | P3 | |
+| G-O1 | Oportunidad | El plan propio en la vista previa y en los cambios forzados ayuda con clima (H-P1) | Prueba P1_G de §4.49 | P3 | **Sin evidencia** (§5.52: +1,05 pts, p Holm 0,231; con clima +0,4 descriptivo) |
 | G-A1 | Amenaza | Fuera del laboratorio el reloj del ladder limita las simulaciones | Fracción de decisiones que tocan el plazo > 1 % | P4 | |
 
 ### H. MCTS-PUCT con equilibrio de Nash
@@ -114,9 +114,9 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 |---|---|---|---|---|---|
 | H-F1 | Fortaleza | Segundo agente de búsqueda, por encima de todo el RL | BT H > BT F | P4 | |
 | H-D1 | Debilidad | Queda debajo de G a mayor costo | BT H < BT G y tiempo H > tiempo G | P4 | |
-| H-O1 | Oportunidad | La memoria de serie ayuda más con TR (H-P2) | Prueba P2 de §4.49 | P3 | |
-| H-O2 | Oportunidad | El plan propio ayuda con clima (H-P1) | Prueba P1_H de §4.49 | P3 | |
-| H-A1 | Amenaza | La matriz de celdas queda rala en M-D (más opciones con Mega) | Celdas sin visitar en la raíz > 16 % (H 2.1 en M-C) | P3 | |
+| H-O1 | Oportunidad | La memoria de serie ayuda más con TR (H-P2) | Prueba P2 de §4.49 | P3 | **Sin evidencia** (§5.52: P2 se midió en G, P2_G −3,32, p 0,971; la memoria ayuda más **sin** TR, +3,9 frente a +0,6; no hay P2 para H) |
+| H-O2 | Oportunidad | El plan propio ayuda con clima (H-P1) | Prueba P1_H de §4.49 | P3 | **Sin evidencia** (§5.52: +0,33 pts, p Holm 0,604) |
+| H-A1 | Amenaza | La matriz de celdas queda rala en M-D (más opciones con Mega) | Celdas sin visitar en la raíz > 16 % (H 2.1 en M-C) | P3 | **No medida** (la cola de §4.49 solo registra anomalías, no la cobertura de la raíz) |
 
 ### I, J y K. Familia QD (desde el F del corte)
 
@@ -191,6 +191,11 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
   como No Guard). Afecta a E, F, I, J y K por igual. Entra al plan de mejoramiento como corrección de la observación,
   con reentrenamiento.
 
+- **G/H en M-D (§5.52, fase P3, post hoc).** La memoria de serie de G 8 da +3,4 pts sobre G 5.2 en M-D (GS3 − G3; en M-C
+  fue +1,78). H queda −2,9 pts debajo de G contra el nivel 3 y −2,4 contra el nivel 0, lo que adelanta H-D1. Trick Room es
+  la peor clase propia de G 8 y H 2.3 en todos sus brazos, lo que adelanta parte de G-D1 (terreno no es de las peores).
+  Las semillas que quedan colgadas en salas cerradas (hasta ~3 h) piden un plazo por semilla en las colas de G/H.
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
@@ -201,3 +206,4 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 | 0.1.3 | 2026-12-13 | §5: acción aprobada después del corte (especialista TR frente a ajuste fino de F). Sin cambios en las hipótesis. |
 | 0.1.4 | 2026-12-14 | §4: veredictos de E de la fase P1 (§5.51 del protocolo); §6: observación post hoc de E. Sin cambios en las hipótesis. |
 | 0.1.5 | 2026-12-16 | §6: observación post hoc de la megapiedra en la observación (partida online). Sin cambios en las hipótesis. |
+| 0.1.6 | 2026-12-17 | §4: veredictos de G y H de la fase P3 (§5.52 del protocolo); §6: observación post hoc de G/H en M-D. Sin cambios en las hipótesis. |
