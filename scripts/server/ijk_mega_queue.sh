@@ -1,15 +1,15 @@
 #!/bin/bash
-# I' y J' con el arreglo de la Mega (protocolo §4.58, fijado el 22-12-2026 antes de medir; decisión del usuario del 22-12).
+# I', J' y K' con el arreglo de la Mega (protocolo §4.58 con la enmienda A, fijados el 22-12-2026 antes de medir).
 #
 #   F' = el brazo `mega` de §4.56 (F del corte + 1M pasos con obs_mega_live; ya entrenado, no se reentrena).
-#   I' (QD-PPO) y J' (QD-PGA) parten de F' con +1M pasos cada uno, como I/J en §4.55 partieron del F del corte:
+#   I' (QD-PPO), J' (QD-PGA) y K' (QD-PPGA) parten de F' con +1M pasos cada uno, como I/J en §4.55 partieron del F del corte:
 #   pool de 5, mosaico `bcmd`, base `mdbase4` (la de F'), vista previa pv2 congelada, 1 semilla. La bandera de la Mega
 #   viaja en el checkpoint (agent.load + prepare_base); el humo comprueba que los dos la tengan.
 #   Evaluación descriptiva como §4.55, con F' en el lugar del control (brazo `ctl` = F' sin entrenar).
-#   Los tres (F', I', J') son los que juegan el ladder de §4.58 (parte B, desde el laptop).
+#   Los cuatro (F', I', J', K': el puesto 1 compartido de la Conclusión) juegan el ladder de §4.58 (parte B, laptop).
 #
-#   0. Espera NOVEL5_DONE ok (§4.57; un método a la vez).  1. Pruebas.  2. Humo de I' y J'.  3. I' y J' (en serie).
-#   4. Evaluación pareada (F', I', J').  5. Informe (ijk.md / ijk.json / ijk.env).  Marca: IJKM_DONE. Reanudable.
+#   0. Espera NOVEL5_DONE ok (§4.57; un método a la vez).  1. Pruebas.  2. Humo de I', J' y K'.  3. I', J' y K' (en serie).
+#   4. Evaluación pareada (F', I', J', K').  5. Informe (ijk.md / ijk.json / ijk.env).  Marca: IJKM_DONE. Reanudable.
 #
 #   (WT=$PWD OUT=~/iapsvgc_runs/ijk_mega nohup bash scripts/server/ijk_mega_queue.sh > /dev/null 2>&1 &)
 set -u
@@ -68,7 +68,7 @@ pick_gpu() {  # con NVML roto nvidia-smi escribe el error en stdout: solo índic
 port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
 jget() { python -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
 
-log "I' y J' con la Mega (§4.58) en $(git rev-parse --short HEAD) ($REPO); WAIT=$WAIT SMOKE_ONLY=$SMOKE_ONLY T_EXTRA=$T_EXTRA NENV=$NENV"
+log "I', J' y K' con la Mega (§4.58, enmienda A) en $(git rev-parse --short HEAD) ($REPO); WAIT=$WAIT SMOKE_ONLY=$SMOKE_ONLY T_EXTRA=$T_EXTRA NENV=$NENV"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 if [ "$WAIT" = 1 ]; then
   while [ ! -e "$NOVEL5/NOVEL5_DONE" ]; do sleep 300; done
@@ -180,7 +180,7 @@ finish_eval() {  # se corre, se reintenta una vez lo que falte y se comprueba
   local o miss
   for _ in 1 2; do
     EXPECT=()
-    for a in ctl i j; do arm_eval "$a" "$(deployed "$a" "$OUT/$a")"; done
+    for a in ctl i j k; do arm_eval "$a" "$(deployed "$a" "$OUT/$a")"; done
     wait; miss=0
     for o in "${EXPECT[@]}"; do [ -s "$o.json" ] || miss=$((miss + 1)); done
     [ $miss = 0 ] && break
@@ -204,8 +204,9 @@ fi
 if [ ! -f "$OUT/HUMO_OK" ]; then
   rm -rf "$OUT/humo"; mkdir -p "$OUT/humo/diag"
   SMALL=(--calibrate-games 8 --paired-games 4 --g-min 1 --reeval-top 2 --reeval-games 8 --reeval-class-games 4)
-  for a in i j; do
+  for a in i j k; do
     ex=("${SMALL[@]}")
+    [ "$a" = k ] && ex+=(--rollout 256)
     NENV=4 train_arm "$a" "$OUT/humo/$a" 4096 "${ex[@]}" || finish 1 "ERROR: humo $a (ver humo/$a.txt)"
     ck=$(deployed "$a" "$OUT/humo/$a")
     [ -f "$ck" ] || finish 1 "ERROR: humo $a sin $ck"
@@ -218,7 +219,7 @@ import json, sys
 import torch
 out = sys.argv[1]
 bad, notes = [], []
-for a in ('i', 'j'):
+for a in ('i', 'j', 'k'):
     s = json.load(open(f'{out}/{a}/summary.json', encoding='utf-8'))
     if s.get('smoke'):
         bad.append(f'{a}: corrió en modo simulado (smoke), no en vivo')
@@ -247,7 +248,7 @@ fi
 [ "$SMOKE_ONLY" = 1 ] && finish 0 "ok (solo pruebas y humo)"
 
 # 3. Entrenamientos, en serie (un método a la vez).
-for a in i j; do
+for a in i j k; do
   train_arm "$a" "$OUT/$a" "$T_EXTRA" || finish 1 "ERROR: entrenamiento $a (ver $a.txt)"
   [ -f "$(deployed "$a" "$OUT/$a")" ] || finish 1 "ERROR: $a sin $(deployed "$a" "$OUT/$a")"
 done

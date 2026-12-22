@@ -1,9 +1,9 @@
-"""Ladder de Reg M-D BO3 en el servidor oficial de Showdown (protocolo §4.58, parte B): F', I' o J' contra personas.
+"""Ladder de Reg M-D BO3 en el servidor oficial de Showdown (protocolo §4.58, parte B): F', I', J' o K' contra personas.
 
 Corre en el laptop (CPU). Cada serie BO3:
 - un equipo del pool de 5 sorteado con un generador propio (semilla fija + número de serie), como en el entrenamiento;
 - memoria de serie BO3 en vivo (``showdown.rl.live_series``) y política determinista (la acción más probable);
-- I' y J' cambian de red según el arquetipo del equipo rival (repertorio), que se ve en la hoja abierta de la partida 1.
+- I', J' y K' cambian de red según el arquetipo del equipo rival (repertorio), que se ve en la hoja abierta de la partida 1.
 
 Lo que se guarda (fuera del repositorio, ``--out``): una línea por serie en ``series.jsonl`` con el rival **anonimizado**
 (hash con sal, nunca el nombre), la clase del equipo propio y del rival, las partidas, el rating del ladder antes y
@@ -230,11 +230,11 @@ async def main_async(args) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--agent', required=True, choices=('F', 'I', 'J'))
+    ap.add_argument('--agent', required=True, choices=('F', 'I', 'J', 'K'))
     ap.add_argument('--account-env', required=True, help='prefijo de las credenciales en .env (p. ej. PS_LADDER_F)')
     ap.add_argument('--checkpoint', required=True)
     ap.add_argument('--preview', required=True)
-    ap.add_argument('--repertorio', default='', help='repertorio.json de I/J (opcional)')
+    ap.add_argument('--repertorio', default='', help='repertorio.json de I/J/K (opcional)')
     ap.add_argument('--pool', required=True, help='carpeta con los 5 equipos del pool')
     ap.add_argument('--series', type=int, default=50)
     ap.add_argument('--format', default=MD_ENV['POKEMON_MODE'])

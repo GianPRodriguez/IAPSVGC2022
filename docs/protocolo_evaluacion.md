@@ -3622,6 +3622,14 @@ ladder público, entre cuentas anónimas.
 - Un agente por cuenta y sin orden aleatorio entre agentes: el meta del ladder puede cambiar entre uno y otro.
 - Las personas no saben que juegan contra un programa.
 
+**Enmienda A (22-12-2026, antes de medir): entra K.** Decisión del usuario: los cuatro que comparten el puesto 1
+(I, F, J y K) juegan el ladder.
+- K' = QD-PPGA + 1M pasos desde F', con la misma receta. Se agrega a la cola, que entrena I', J' y K' en serie y los
+  evalúa junto a F'.
+- La cola de I'/J' se detuvo mientras esperaba, sin haber entrenado nada, y se relanzó con K desde una carpeta nueva.
+- Estimación: +6–7 h de entrenamiento.
+- El ladder usa una cuenta por agente: 4 cuentas.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6991,3 +6999,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§5.55 §4.56, posterior al corte** (enmienda B: `MEGA_DONE ok` 21-12 18:30, después del plazo de las 14:00 del 20-12): R-MG1 ❌ (cotas −2,4 y −3,0, efectos −0,5 y −0,7), R-MG2 ❌, R-MG3 ❌ → `obs_mega_live` no se adopta; F sigue igual. Base `mdbase4`: BC m3 nuevo adoptado (R-B); descarga incremental incompleta declarada. |
 | 2026-12-22 | **§4.57 fijado** (usuario: «ejecuta y agrega al paper»): F, G e I de la Conclusión con el pool de 5 (`p5`) y con 5 equipos nunca vistos de `eval_md` (`n5`, regla fija `novel5.select_novel5`); 800 series por cruce y condición; R-NV1/R-NV2 (ventaja propia de F e I > 0, Holm m = 2). Cola `novel5_queue.sh`. |
 | 2026-12-22 | **§4.58 fijado** (usuario: reentrenar los 3 primeros con la corrección de la Mega y +1M pasos; ladder M-D BO3 desde el laptop con el pool de 5; resultado al paper): F' = brazo `mega` de §4.56; I' y J' desde F' (+1M, cola `ijk_mega_queue.sh`, espera NOVEL5_DONE); ladder con `scripts/online/ladder_md_bo3.py` (rival anonimizado, descriptivo). Desviación declarada: `obs_mega_live` sin R-MG1. |
+| 2026-12-22 | **§4.58 enmienda A** (usuario: «los 4 primeros quedan en el primero y serán los 4 que jugarán el ladder»): entra K' (QD-PPGA desde F', +1M); la cola de I'/J', todavía en espera, se detiene y se relanza con K en `_v15`. |
