@@ -3506,6 +3506,63 @@ el corte del 20-12 si alcanza el tiempo. Regla fija, sin mirar resultados:
   se acorta** para llegar: sigue hasta terminar y se documenta después.
 - Pase lo que pase, la cola no cambia. Esta enmienda solo decide si el resultado entra en el documento del corte.
 
+### 4.57 Equipos nuevos: ¿la ventaja de F e I sobre G viene de pilotar los equipos con los que entrenaron? (FIJADO el 22-12-2026, antes de medir)
+
+**Origen.** En la Conclusión 2.0 (§5.54), F e I quedan por encima de G. F gana a G el 57 % en su cruce, e I el 55 %. Pero F
+e I entrenaron pilotando esos mismos 5 equipos del pool, y G no entrena. El paper (HCII 2027) lo declaraba como
+hipótesis. El usuario pidió medirlo (22-12) y aprobó la ejecución.
+
+| Pieza | Valor |
+|---|---|
+| Participantes | F, G e I **tal como jugaron la Conclusión 2.0** (mismos checkpoints, md5 comprobado, misma configuración y misma base `mdbase`) |
+| Cruces | F–G, I–G (confirmatorios) y F–I (descriptivo). 25 combinaciones × 32 repeticiones = **800 series BO3 por cruce**, con asientos alternados |
+| Condición `p5` | El pool de 5 de la Conclusión (los equipos con que entrenaron F e I) |
+| Condición `n5` | 5 equipos que F e I **nunca vieron** (ni como propios ni como rivales), uno por arquetipo, del grupo `eval_md` del pool v3 con el que entrenaron |
+| Programa | `v2_run` de la Conclusión (etapa 1, repeticiones 1–32), con series nuevas en las dos condiciones |
+
+**Regla de elección de `n5`** (`novel5.select_novel5`, fija, sin mirar resultados; es la del pool de 5 de §4.54 con
+los datos que guarda el pool v3). Por clase, en orden fijo:
+- el equipo de `eval_md` cuya clase (en el pool y según el detector) es esa clase;
+- con la mayor suma de frecuencias de sus 6 especies entre los equipos M-D de esa clase;
+- con a lo sumo 3 especies compartidas con cada equipo del pool de 5 y con cada equipo nuevo ya elegido;
+- con hoja distinta de las del pool de 5.
+- Desempate: hash fijo. Si una clase no tiene candidato, se toma de `reserva.json` (tampoco vistos) y se declara.
+- Los equipos quedan fuera del repositorio (`~/iapsvgc_data/pool_new5`).
+
+**Pruebas** (Holm m = 2, α = 0,05, una cola). Ventaja propia de X = victoria de X contra G en `p5` − victoria de X contra
+G en `n5`.
+- **R-NV1:** la ventaja propia de F es > 0.
+- **R-NV2:** la ventaja propia de I es > 0.
+- p por aproximación normal con el error estándar del bootstrap por grupos (combinación × bloque de 4 repeticiones,
+  como `v2_report`), 2 000 réplicas, independiente por condición.
+
+**Descriptivo.**
+- Victoria de F e I contra G en `n5` con su IC: ¿siguen por encima de G con equipos nuevos?
+- F–I en las dos condiciones.
+- Filas por equipo propio y segundos por serie.
+
+**Cómo se lee (fijado ahora).**
+- R-NV1/R-NV2 ✅ → parte de la ventaja de los agentes que aprenden viene de conocer sus equipos.
+- Si además el IC de F–G en `n5` queda debajo de 50 % → con equipos nuevos, G es más fuerte. El paper recomienda la
+  búsqueda para equipos que el agente no conoce.
+- Si el IC de F–G en `n5` queda encima de 50 % → F sigue por encima de G aun con equipos nuevos.
+- En otro caso → sin diferencia demostrada con equipos nuevos.
+
+**Potencia.** Con 800 series por cruce y condición, el error estándar de la diferencia es ≈ 2,5 pts. Se detecta una
+ventaja propia de ~7 pts con ~80 % de potencia (Holm). Una ventaja de 3–4 pts quedaría sin evidencia.
+
+**Expectativa (antes de medir).** Ventaja propia positiva, de +3 a +10 pts. Con equipos nuevos, F cerca de G (45–55 %).
+
+**Límites declarados.**
+- 5 equipos por condición: un arquetipo = un equipo.
+- `n5` no tiene la misma "fuerza" que el pool de 5. En cada cruce los dos agentes juegan las 25 combinaciones con los
+  mismos equipos, así que la fuerza de los equipos afecta a los dos lados.
+- Una sola versión de cada agente: la del corte, sin el arreglo de la Mega.
+
+**Cola:** `scripts/server/novel5_queue.sh` → `~/iapsvgc_runs/novel5`, marca NOVEL5_DONE. Pasos: elección de `n5`,
+participantes con md5, pruebas, humo en `n5`, `p5`, `n5` e informe (`novel5.md` / `novel5.json`). Estimación:
+~2 h con 16 procesos.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6873,3 +6930,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§5.53 I/J/K del corte** (§4.55, `IJK_DONE ok` 18-12 17:28): ningún QD supera a su control (F + 1M pasos); I −6,1, J −3,6, K −5,2 en `eval`; archivo 14/35/64 celdas. FODA Q-F1 (J, K ✅; I ❌), Q-D1 validada, Q-D2 refutada, Q-O2 sin evidencia. |
 | 2026-12-22 | **§5.54 Conclusión 2.0** (`CONC_DONE ok` 21-12 12:13, después del corte): I, F, J y K comparten el puesto 1; K > G, G > H, BC > D y E > A confirmados; E queda entre las heurísticas. Se declara el apagado del servidor (18-12 18:59 → 21-12 08:42) y la caída del acceso (18-12 ~20:39 → 22-12 ~07:20), el relanzamiento automático con el plan ya fijado y el atraso del corte. FODA v0.2 con los veredictos de P4 y el plan de mejoramiento. |
 | 2026-12-22 | **§5.55 §4.56, posterior al corte** (enmienda B: `MEGA_DONE ok` 21-12 18:30, después del plazo de las 14:00 del 20-12): R-MG1 ❌ (cotas −2,4 y −3,0, efectos −0,5 y −0,7), R-MG2 ❌, R-MG3 ❌ → `obs_mega_live` no se adopta; F sigue igual. Base `mdbase4`: BC m3 nuevo adoptado (R-B); descarga incremental incompleta declarada. |
+| 2026-12-22 | **§4.57 fijado** (usuario: «ejecuta y agrega al paper»): F, G e I de la Conclusión con el pool de 5 (`p5`) y con 5 equipos nunca vistos de `eval_md` (`n5`, regla fija `novel5.select_novel5`); 800 series por cruce y condición; R-NV1/R-NV2 (ventaja propia de F e I > 0, Holm m = 2). Cola `novel5_queue.sh`. |
