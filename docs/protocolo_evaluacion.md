@@ -4689,6 +4689,65 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.56 Equipos nuevos (§4.57): con equipos que nunca vieron, F e I caen muy por debajo de G (R-NV1 ✅, R-NV2 ✅) (22-12-2026, código `63bc46c`)
+
+Cola `novel5_queue.sh` en `_v13`: arranque 07:49, `NOVEL5_DONE ok` a las 10:26 del 22-12. Pruebas, md5 de los
+participantes y humo ok. Series válidas: `p5` 2 400 y `n5` 2 400, **0 fallidas**. Tiempo: `p5` ~2 h y `n5` 84 min con
+16 procesos.
+
+**Elección de `n5`.** Completa desde `eval_md`, sin usar la reserva. Candidatos por clase: clima 6, sin plan 9,
+tailwind 17, terreno 11, trick room 8. Los equipos quedan fuera del repositorio (`~/iapsvgc_data/pool_new5`).
+
+**Cruces** (victoria del primero en series BO3, IC 95 % por bootstrap por grupos):
+
+| Condición | Cruce | Series | Victoria del primero | IC 95 % |
+|---|---|---|---|---|
+| `p5` (pool de 5) | F > G | 800 | 55,4 % | [50,3, 60,5] |
+| `p5` | I > G | 800 | 56,0 % | [50,9, 61,0] |
+| `p5` | F > I | 800 | 47,0 % | [41,5, 52,9] |
+| `n5` (nuevos) | F > G | 800 | **27,1 %** | [23,0, 31,3] |
+| `n5` | I > G | 800 | **23,9 %** | [19,8, 27,9] |
+| `n5` | F > I | 800 | 46,2 % | [40,5, 51,8] |
+
+**Pruebas confirmatorias** (Holm m = 2):
+
+| Prueba | Agente | Ventaja propia (`p5` − `n5`) | IC 95 % | p (Holm) | Resultado |
+|---|---|---|---|---|---|
+| R-NV1 | F | **+28,3 pts** | [21,9, 35,1] | < 0,0001 | ✅ |
+| R-NV2 | I | **+32,1 pts** | [25,7, 38,5] | < 0,0001 | ✅ |
+
+**Victoria por equipo propio** (%, todas las series del agente en la condición):
+
+| Condición | Agente | clima | sin plan | tailwind | terreno | trick room |
+|---|---|---|---|---|---|---|
+| `p5` | F | 37,5 | 57,5 | 45,3 | 57,8 | 57,8 |
+| `p5` | I | 31,6 | 63,1 | 58,8 | 67,2 | 51,9 |
+| `p5` | G | 29,1 | 50,9 | 60,0 | 40,3 | 41,2 |
+| `n5` | F | 35,3 | 56,2 | 50,6 | 15,0 | 26,2 |
+| `n5` | I | 29,4 | 49,1 | 56,6 | 12,2 | 46,9 |
+| `n5` | G | 61,6 | 78,8 | 78,1 | 80,9 | 73,1 |
+
+**Costo** (segundos por serie, media): `p5` F 23,6, I 23,8, G 34,3; `n5` F 27,1, I 27,6, G 39,7. Esta cola corrió con
+16 procesos y el servidor cargado, por eso los tiempos son mayores que los de §5.54.
+
+**Lectura (con la regla fijada en §4.57).**
+- **R-NV1 y R-NV2 ✅.** Una parte grande de la ventaja de F e I sobre G viene de conocer sus equipos. El efecto
+  (+28 y +32 pts) queda muy por encima de la expectativa (+3 a +10).
+- **El IC de F–G en `n5` queda debajo de 50 %** (y el de I–G también). Con equipos nuevos, G es más fuerte que los dos.
+  El paper recomienda la búsqueda para equipos que el agente no conoce.
+- **F–I no cambia** (47,0 % y 46,2 %): la familia QD no generaliza mejor ni peor que PPO a equipos nuevos.
+- **Dónde caen.** Con los equipos nuevos de terreno (F 15 %, I 12 %) y trick room (F 26 %) el RL casi no gana. Con clima,
+  sin plan y tailwind queda parecido a `p5`. G gana con los cinco equipos nuevos (62–81 %).
+
+**Límites declarados.**
+- En `n5` los dos lados juegan con equipos nuevos. La caída del RL y la subida de G (de ~44 % a ~75 % de victoria por
+  equipo) no se pueden separar: la prueba mide la diferencia entre condiciones, no qué lado cambia.
+- Un equipo por arquetipo. Lo de terreno y trick room puede ser de esos dos equipos, no del arquetipo.
+- Una sola versión de cada agente: la del corte, sin el arreglo de la Mega. F', I', J' y K' (§4.58) no se midieron así.
+
+**FODA.** Confirma con evidencia la debilidad "depende de los equipos con que entrena" del RL (F, I) y la fortaleza de
+G "no necesita entrenar con el equipo". Entra en la próxima versión de `docs/foda_agentes.md`.
+
 ### 5.55 Posterior al corte: el arreglo de la Mega no pasa la no inferioridad (R-MG1 ❌, R-MG2 ❌) y la memoria de serie no muestra efecto en Reg M-D (R-MG3 ❌); la base se refresca con un BC m3 nuevo (21-12-2026, código `2c58e58`)
 
 Pre-registro §4.56. **Por la enmienda B, este resultado queda fuera del corte:** `MEGA_DONE ok` se escribió el
@@ -7000,3 +7059,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§4.57 fijado** (usuario: «ejecuta y agrega al paper»): F, G e I de la Conclusión con el pool de 5 (`p5`) y con 5 equipos nunca vistos de `eval_md` (`n5`, regla fija `novel5.select_novel5`); 800 series por cruce y condición; R-NV1/R-NV2 (ventaja propia de F e I > 0, Holm m = 2). Cola `novel5_queue.sh`. |
 | 2026-12-22 | **§4.58 fijado** (usuario: reentrenar los 3 primeros con la corrección de la Mega y +1M pasos; ladder M-D BO3 desde el laptop con el pool de 5; resultado al paper): F' = brazo `mega` de §4.56; I' y J' desde F' (+1M, cola `ijk_mega_queue.sh`, espera NOVEL5_DONE); ladder con `scripts/online/ladder_md_bo3.py` (rival anonimizado, descriptivo). Desviación declarada: `obs_mega_live` sin R-MG1. |
 | 2026-12-22 | **§4.58 enmienda A** (usuario: «los 4 primeros quedan en el primero y serán los 4 que jugarán el ladder»): entra K' (QD-PPGA desde F', +1M); la cola de I'/J', todavía en espera, se detiene y se relanza con K en `_v15`. |
+| 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |
