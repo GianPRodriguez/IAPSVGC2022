@@ -3563,6 +3563,65 @@ ventaja propia de ~7 pts con ~80 % de potencia (Holm). Una ventaja de 3–4 pts 
 participantes con md5, pruebas, humo en `n5`, `p5`, `n5` e informe (`novel5.md` / `novel5.json`). Estimación:
 ~2 h con 16 procesos.
 
+### 4.58 Los tres primeros con el arreglo de la Mega, contra personas en el ladder de Reg M-D BO3 (FIJADO el 22-12-2026, antes de medir)
+
+**Decisión del usuario (22-12).**
+- Se reentrenan los tres primeros de la Conclusión 2.0 con la corrección de la Mega y el millón de pasos extra.
+- Se prueban contra personas en el ladder `gen9championsvgc2026regmdbo3`, jugando desde el laptop, con el pool de 5.
+- El resultado va al paper.
+- El ladder no empieza todavía: se deja implementado.
+
+**Desviación declarada.** `obs_mega_live` no pasó R-MG1 (§5.55): no se adoptó por falta de precisión, con un efecto
+≈ 0. Se usa igual por decisión del usuario: corrige un error de información visto en partidas reales.
+
+**Quiénes.** Los tres primeros por Bradley-Terry: I, F y J. Comparten el puesto 1 con K; ningún par entre ellos se
+confirmó (§5.54).
+
+| Agente | Qué juega | Origen |
+|---|---|---|
+| F' | Brazo `mega` de §4.56: F del corte + 1M pasos con `obs_mega_live` | Ya entrenado (`mega_fix/mega/final.pt`); no se reentrena |
+| I' | QD-PPO + 1M pasos **desde F'** | Parte A |
+| J' | QD-PGA + 1M pasos **desde F'** | Parte A |
+
+Todos usan la vista previa pv2 del corte, congelada.
+
+**Parte A: I' y J'** (`scripts/server/ijk_mega_queue.sh` → `~/iapsvgc_runs/ijk_mega`, marca IJKM_DONE).
+- Receta de §4.55 con F' como base: pool de 5, mosaico `bcmd`, base `mdbase4` (la de F', con el BC m3 nuevo), 1 semilla,
+  y elección del desplegado y del repertorio igual.
+- La bandera de la Mega viaja en el checkpoint. El humo comprueba que I' y J' la tengan, en el checkpoint y en el
+  entorno.
+- Evaluación pareada **descriptiva** como §4.55, con F' en el lugar del control. Sin regla de adopción: los tres van al
+  ladder.
+- Espera `NOVEL5_DONE` (§4.57; un método a la vez). Estimación: 8–16 h de entrenamiento + ~2 h de evaluación.
+
+**Parte B: ladder** (`scripts/online/ladder_md_bo3.py`, laptop, CPU).
+- Una cuenta por agente, para que cada uno tenga su propio rating.
+- N series BO3 por agente; N lo fija el usuario antes de empezar, y la propuesta es 50.
+- Cada serie: equipo del pool de 5 sorteado con semilla fija, memoria de serie en vivo y la acción más probable. I' y
+  J' cambian de red según el arquetipo del equipo rival (hoja abierta).
+- Se guarda por serie, fuera del repositorio:
+  - rival **anonimizado** (hash con sal; nunca el nombre);
+  - clase propia y clase del rival;
+  - partidas y resultado;
+  - rating antes y después;
+  - decisiones y errores.
+- Repeticiones locales, fuera del repositorio.
+
+**Métricas (descriptivas, sin prueba confirmatoria).** El emparejamiento del ladder depende del rating, así que la
+victoria de cada agente tiende al 50 % y no se compara entre agentes como si fueran el mismo experimento.
+- Rating del ladder al final y su máximo.
+- Victoria en series con IC de Wilson, en total y por clase propia y rival.
+- Victoria por partida 1, 2 y 3.
+- Fallos de decisión y series incompletas.
+
+**En el paper.** Solo cifras agregadas: ningún nombre de jugador ni repetición identificable. Las partidas son del
+ladder público, entre cuentas anónimas.
+
+**Límites declarados.**
+- Rivales no controlados: rating, hora y experiencia distintos.
+- Un agente por cuenta y sin orden aleatorio entre agentes: el meta del ladder puede cambiar entre uno y otro.
+- Las personas no saben que juegan contra un programa.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -6931,3 +6990,4 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§5.54 Conclusión 2.0** (`CONC_DONE ok` 21-12 12:13, después del corte): I, F, J y K comparten el puesto 1; K > G, G > H, BC > D y E > A confirmados; E queda entre las heurísticas. Se declara el apagado del servidor (18-12 18:59 → 21-12 08:42) y la caída del acceso (18-12 ~20:39 → 22-12 ~07:20), el relanzamiento automático con el plan ya fijado y el atraso del corte. FODA v0.2 con los veredictos de P4 y el plan de mejoramiento. |
 | 2026-12-22 | **§5.55 §4.56, posterior al corte** (enmienda B: `MEGA_DONE ok` 21-12 18:30, después del plazo de las 14:00 del 20-12): R-MG1 ❌ (cotas −2,4 y −3,0, efectos −0,5 y −0,7), R-MG2 ❌, R-MG3 ❌ → `obs_mega_live` no se adopta; F sigue igual. Base `mdbase4`: BC m3 nuevo adoptado (R-B); descarga incremental incompleta declarada. |
 | 2026-12-22 | **§4.57 fijado** (usuario: «ejecuta y agrega al paper»): F, G e I de la Conclusión con el pool de 5 (`p5`) y con 5 equipos nunca vistos de `eval_md` (`n5`, regla fija `novel5.select_novel5`); 800 series por cruce y condición; R-NV1/R-NV2 (ventaja propia de F e I > 0, Holm m = 2). Cola `novel5_queue.sh`. |
+| 2026-12-22 | **§4.58 fijado** (usuario: reentrenar los 3 primeros con la corrección de la Mega y +1M pasos; ladder M-D BO3 desde el laptop con el pool de 5; resultado al paper): F' = brazo `mega` de §4.56; I' y J' desde F' (+1M, cola `ijk_mega_queue.sh`, espera NOVEL5_DONE); ladder con `scripts/online/ladder_md_bo3.py` (rival anonimizado, descriptivo). Desviación declarada: `obs_mega_live` sin R-MG1. |

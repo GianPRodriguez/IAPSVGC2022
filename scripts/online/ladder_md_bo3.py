@@ -1,0 +1,255 @@
+"""Ladder de Reg M-D BO3 en el servidor oficial de Showdown (protocolo §4.58, parte B): F', I' o J' contra personas.
+
+Corre en el laptop (CPU). Cada serie BO3:
+- un equipo del pool de 5 sorteado con un generador propio (semilla fija + número de serie), como en el entrenamiento;
+- memoria de serie BO3 en vivo (``showdown.rl.live_series``) y política determinista (la acción más probable);
+- I' y J' cambian de red según el arquetipo del equipo rival (repertorio), que se ve en la hoja abierta de la partida 1.
+
+Lo que se guarda (fuera del repositorio, ``--out``): una línea por serie en ``series.jsonl`` con el rival **anonimizado**
+(hash con sal, nunca el nombre), la clase del equipo propio y del rival, las partidas, el rating del ladder antes y
+después si el servidor lo informa, y las estadísticas de decisión. Las repeticiones quedan en ``--out/replays``.
+La corrida se reanuda: cuenta las series ya anotadas. Se detiene al llegar a ``--series`` o si existe ``--out/STOP``.
+
+Credenciales: ``<PREFIJO>_USERNAME`` / ``<PREFIJO>_PASSWORD`` y la sal ``PS_ANON_SALT`` en ``.env`` (no se imprimen).
+
+    python scripts/online/ladder_md_bo3.py --agent F --account-env PS_LADDER_F --checkpoint <F'> --preview <pv2> \
+        --pool <pool5> --series 50 --dry-run
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import random
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Dict, List, Optional
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
+
+MD_ENV = {
+    'CHAMPIONS_DEX': 'md',
+    'PREVIEW_VOCAB': 'md2',
+    'POKEMON_MODE': 'gen9championsvgc2026regmdbo3',
+    'INFERENCE_SIM_FORMAT': 'gen9championsvgc2026regmd',
+    'PPO_DEVICE': 'cpu',
+}
+SEED = 20261222
+IDLE_S = 240.0          # sin partida nueva ni turnos durante este tiempo → la serie se da por cerrada
+SERIES_MAX_S = 3 * 3600.0
+
+
+def read_env(path: Path) -> Dict[str, str]:
+    out: Dict[str, str] = {}
+    if path.is_file():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                k, v = line.split('=', 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+def anon(name: str, salt: str) -> str:
+    """Id anónimo y estable de un jugador (el nombre nunca se guarda)."""
+    norm = ''.join(ch for ch in str(name or '').lower() if ch.isalnum())
+    return hashlib.sha256((salt + '|' + norm).encode('utf-8')).hexdigest()[:12]
+
+
+def pick_team_index(k: int, n: int, seed: int = SEED) -> int:
+    """Equipo propio de la serie ``k``: sorteo propio y reproducible (no depende de la reanudación)."""
+    return random.Random(seed * 1009 + k).randrange(n)
+
+
+def series_decided(results: List[Optional[bool]]) -> bool:
+    return sum(1 for r in results if r is True) >= 2 or sum(1 for r in results if r is False) >= 2
+
+
+def team_class_from_battle(battle) -> str:
+    """Clase del equipo rival con la hoja abierta (detector de arquetipos del pool)."""
+    from showdown.rl.foe_pool import _plan_class
+    mons = []
+    for p in (getattr(battle, 'opponent_team', None) or {}).values():
+        mons.append(SimpleNamespace(species=getattr(p, 'species', '') or '', ability=getattr(p, 'ability', '') or '',
+                                    item=getattr(p, 'item', '') or '', moves=list((getattr(p, 'moves', None) or {}).keys())))
+    try:
+        return _plan_class(SimpleNamespace(mons=mons)) if mons else ''
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+def repertoire_for(rep_path: str, default_ck: str, opp_class: str) -> str:
+    """Checkpoint del repertorio para la clase rival (como ``v2_run.repertoire_file``)."""
+    if not rep_path or not Path(rep_path).is_file() or not opp_class:
+        return default_ck
+    rep = json.loads(Path(rep_path).read_text(encoding='utf-8'))
+    f = (rep.get(opp_class) or {}).get('archivo') or ''
+    return str(Path(rep_path).parent / f) if f and f != 'best_elite.pt' else default_ck
+
+
+def done_series(out: Path) -> int:
+    f = out / 'series.jsonl'
+    return sum(1 for x in f.read_text(encoding='utf-8').splitlines() if x.strip()) if f.is_file() else 0
+
+
+def make_player(args, account, server, team_export: str):
+    from showdown.rl.live_series import enable_live_series_memory
+    from showdown.rl.ppo.player import PPOPlayer
+
+    class LadderPlayer(PPOPlayer):
+        """PPOPlayer con repertorio por arquetipo rival (se fija en la vista previa de la partida 1 de cada serie)."""
+
+        def teampreview(self, battle, *a, **kw):
+            if self._series_class is None:
+                self._series_class = team_class_from_battle(battle)
+                want = repertoire_for(args.repertorio, str(Path(args.checkpoint).resolve()), self._series_class)
+                if want != self._loaded_ck:
+                    self.agent.load(want)
+                    self._loaded_ck = want
+            return super().teampreview(battle, *a, **kw)
+
+    p = LadderPlayer(account_configuration=account, server_configuration=server, battle_format=args.format,
+                     team=team_export, checkpoint=str(Path(args.checkpoint).resolve()),
+                     preview_checkpoint=str(Path(args.preview).resolve()), greedy=True,
+                     save_replays=str(Path(args.out).resolve() / 'replays'), log_level=logging.WARNING)
+    p._series_class = None
+    p._loaded_ck = str(Path(args.checkpoint).resolve())
+    enable_live_series_memory(p)
+    return p
+
+
+async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str) -> Dict[str, Any]:
+    """Busca una serie en el ladder y espera a que se decida. Devuelve la fila de ``series.jsonl``."""
+    p.series_reset()
+    p._series_class = None
+    if p._loaded_ck != p.checkpoint_path:
+        p.agent.load(p.checkpoint_path)
+        p._loaded_ck = p.checkpoint_path
+    before = set(p.battles)
+    t0 = time.time()
+    await p.ladder(1)
+    loop_t, last_change, last_fp = time.time(), time.time(), None
+    while True:
+        new = [b for tag, b in p.battles.items() if tag not in before]
+        results = [b.won if b.finished else None for b in new]
+        fp = (len(new), tuple(results), tuple(getattr(b, 'turn', 0) for b in new))
+        if fp != last_fp:
+            last_fp, last_change = fp, time.time()
+        if series_decided(results) and all(b.finished for b in new):
+            break
+        if time.time() - last_change > IDLE_S or time.time() - loop_t > SERIES_MAX_S:
+            break
+        await asyncio.sleep(5)
+    new = sorted((b for tag, b in p.battles.items() if tag not in before), key=lambda b: b.battle_tag)
+    opp_names = {getattr(b, 'opponent_username', '') or '' for b in new} - {''}
+    wins = sum(1 for b in new if b.won is True)
+    losses = sum(1 for b in new if b.won is False)
+    first = new[0] if new else None
+    last = new[-1] if new else None
+    return {
+        'serie': k, 'fecha': time.strftime('%F %T'), 'equipo_propio': team_name, 'clase_propia': own_class,
+        'rival': anon(next(iter(opp_names)), salt) if len(opp_names) == 1 else ('varios' if opp_names else ''),
+        'clase_rival': p._series_class or '',
+        'red': Path(p._loaded_ck).name if p._loaded_ck else '',
+        'partidas': [{'turnos': b.turn, 'ganó': b.won} for b in new],
+        'victorias': wins, 'derrotas': losses,
+        'resultado': 'ganada' if wins >= 2 else 'perdida' if losses >= 2 else 'incompleta',
+        'rating_antes': getattr(first, 'rating', None) if first else None,
+        'rating_rival': getattr(first, 'opponent_rating', None) if first else None,
+        'rating_despues': getattr(last, 'rating', None) if last else None,
+        'decisiones': p.decision_stats.as_dict() if hasattr(p, 'decision_stats') else {},
+        'errores_memoria': getattr(p, 'live_series_errors', 0),
+        'duracion_min': round((time.time() - t0) / 60, 1),
+    }
+
+
+async def main_async(args) -> int:
+    from poke_env.ps_client import AccountConfiguration, ShowdownServerConfiguration
+
+    from showdown.inference_sim.team_factory import load_agent_team, to_showdown_export
+    from showdown.rl.foe_pool import _plan_class
+    from showdown.rl.frozen_preview import configure_preview
+
+    env = read_env(REPO / '.env')
+    pre = args.account_env
+    user = os.environ.get(f'{pre}_USERNAME') or env.get(f'{pre}_USERNAME')
+    pwd = os.environ.get(f'{pre}_PASSWORD') or env.get(f'{pre}_PASSWORD')
+    salt = os.environ.get('PS_ANON_SALT') or env.get('PS_ANON_SALT') or ''
+    for f in (args.checkpoint, args.preview):
+        if not Path(f).is_file():
+            print(f'[ladder] falta {f}', flush=True)
+            return 2
+    teams = load_agent_team(Path(args.pool))
+    if not isinstance(teams, list) or len(teams) != 5:
+        print('[ladder] --pool debe ser la carpeta del pool de 5', flush=True)
+        return 2
+    files = sorted(f.stem for f in Path(args.pool).glob('*.txt'))
+    classes = [_plan_class(t) for t in teams]
+    out = Path(args.out).resolve()
+    (out / 'replays').mkdir(parents=True, exist_ok=True)
+    print('[ladder] ' + configure_preview('ppo', checkpoint=str(Path(args.preview).resolve()), required=True), flush=True)
+    k0 = done_series(out)
+    plan = [(k, files[pick_team_index(k, 5)]) for k in range(k0, args.series)]
+    print(f'[ladder] agente {args.agent}, formato {args.format}, series {k0}/{args.series} hechas; '
+          f'pool {dict(zip(files, classes))}; repertorio {"sí" if args.repertorio else "no"}', flush=True)
+    if args.dry_run:
+        from showdown.rl.ppo.agent import PPOAgent, PPOConfig
+        a = PPOAgent(PPOConfig(device='cpu'))
+        a.load(str(Path(args.checkpoint).resolve()))
+        print(f"[ladder] checkpoint: obs_mega_live={getattr(a.cfg, 'obs_mega_live', None)} "
+              f"series_memory={getattr(a.cfg, 'series_memory', None)} combat_vocab={getattr(a.cfg, 'combat_vocab', None)}",
+              flush=True)
+        print(f'[ladder] próximas series: {plan[:5]}; cuenta {"configurada" if user and pwd else "FALTA"}; '
+              f'sal {"configurada" if salt else "FALTA"}', flush=True)
+        return 0
+    if not user or not pwd or not salt:
+        print(f'[ladder] faltan {pre}_USERNAME / {pre}_PASSWORD / PS_ANON_SALT en .env', flush=True)
+        return 2
+    p = make_player(args, AccountConfiguration(user, pwd), ShowdownServerConfiguration,
+                    to_showdown_export(teams[files.index(plan[0][1])]) if plan else '')
+    for k, name in plan:
+        if (out / 'STOP').exists():
+            print('[ladder] STOP encontrado: se detiene', flush=True)
+            break
+        idx = files.index(name)
+        p.update_team(to_showdown_export(teams[idx]))
+        row = await play_one_series(p, k, name, classes[idx], salt)
+        row['agente'] = args.agent
+        with (out / 'series.jsonl').open('a', encoding='utf-8') as f:
+            f.write(json.dumps(row, ensure_ascii=False) + '\n')
+        print(f"[ladder] serie {k + 1}/{args.series}: {row['resultado']} {row['victorias']}-{row['derrotas']} "
+              f"({row['clase_propia']} vs {row['clase_rival'] or '?'}), rating {row['rating_despues']}", flush=True)
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--agent', required=True, choices=('F', 'I', 'J'))
+    ap.add_argument('--account-env', required=True, help='prefijo de las credenciales en .env (p. ej. PS_LADDER_F)')
+    ap.add_argument('--checkpoint', required=True)
+    ap.add_argument('--preview', required=True)
+    ap.add_argument('--repertorio', default='', help='repertorio.json de I/J (opcional)')
+    ap.add_argument('--pool', required=True, help='carpeta con los 5 equipos del pool')
+    ap.add_argument('--series', type=int, default=50)
+    ap.add_argument('--format', default=MD_ENV['POKEMON_MODE'])
+    ap.add_argument('--out', default='')
+    ap.add_argument('--dry-run', action='store_true', help='carga todo y muestra el plan, sin conectarse')
+    args = ap.parse_args(argv)
+    if 'regmd' not in args.format or 'bo3' not in args.format:
+        print(f'[ladder] el formato debe ser Reg M-D BO3, no {args.format}', flush=True)
+        return 2
+    args.out = args.out or str(Path.home() / 'iapsvgc_online' / 'ladder' / args.agent)
+    for k, v in MD_ENV.items():
+        os.environ[k] = v
+    os.environ.pop('PS_RL_STRICT', None)
+    return asyncio.run(main_async(args))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
