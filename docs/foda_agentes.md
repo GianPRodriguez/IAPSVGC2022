@@ -1,6 +1,6 @@
 # FODA de los agentes A–K: hipótesis, validación en el corte del 20-12 y plan de mejoramiento
 
-**Versión 0.1 (12-12-2026), pre-registrada antes de medir.** Acompaña al protocolo §4.54 (corte del 20-12) y a
+**Versión 0.2 (22-12-2026): veredictos del corte y plan de mejoramiento. Hipótesis pre-registradas en la v0.1 (12-12-2026), antes de medir.** Acompaña al protocolo §4.54 (corte del 20-12) y a
 `conclusion_eval_protocol.md` v2.0.
 
 ## 1. Para qué sirve
@@ -47,41 +47,41 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| A-F1 | Fortaleza | Es el piso de la escala: costo nulo y comportamiento conocido | BT de A el más bajo de los 11 | P4 | |
-| A-D1 | Debilidad | Pierde casi siempre | Victoria de A frente a cada agente < 5 % | P4 | |
-| A-A1 | Amenaza | Con BO3 y Mega, algún rival débil le cede partidas por errores propios (ruido en la escala) | Victoria de A frente a B ≥ 2 % | P4 | |
+| A-F1 | Fortaleza | Es el piso de la escala: costo nulo y comportamiento conocido | BT de A el más bajo de los 11 | P4 | **Validada** (§5.54): θ de A = 0, el más bajo; el siguiente es E con +4,96 |
+| A-D1 | Debilidad | Pierde casi siempre | Victoria de A frente a cada agente < 5 % | P4 | **Validada** (§5.54): a lo sumo 1 % (contra E); 0 % contra los otros 10 |
+| A-A1 | Amenaza | Con BO3 y Mega, algún rival débil le cede partidas por errores propios (ruido en la escala) | Victoria de A frente a B ≥ 2 % | P4 | **Refutada** (§5.54): 0 de 200 series contra B (cota superior ≈ 1,5 %) |
 
 ### B. Greedy solo
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| B-F1 | Fortaleza | Rápido y determinista: buena línea base | Tiempo por decisión < 0,1 s | P4 | |
-| B-D1 | Debilidad | No coordina con el aliado ni juega planes: rinde peor con equipos de plan (clima, TR) que con el de «sin plan» | Fila propia «sin plan» − media de filas clima y TR > 0 | P4 | |
-| B-D2 | Debilidad | Queda debajo de C | BT B < BT C (par contiguo si lo es) | P4 | |
+| B-F1 | Fortaleza | Rápido y determinista: buena línea base | Tiempo por decisión < 0,1 s | P4 | **No medida**: la Conclusión no cuenta decisiones ni tiempo por decisión de las heurísticas. Su serie dura 3 s, igual que la de A (el piso del simulador) |
+| B-D1 | Debilidad | No coordina con el aliado ni juega planes: rinde peor con equipos de plan (clima, TR) que con el de «sin plan» | Fila propia «sin plan» − media de filas clima y TR > 0 | P4 | **Validada** (§5.54): «sin plan» 38,0 % − media de clima y TR 29,6 % = +8,4 [+3,0, +13,8] |
+| B-D2 | Debilidad | Queda debajo de C | BT B < BT C (par contiguo si lo es) | P4 | **Sin evidencia** (§5.54): BT 5,02 frente a 5,12 (IC solapados); en el par contiguo B gana a C 54,0 % [47,9, 60,6], sin confirmar |
 
 ### C. Greedy joint
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| C-F1 | Fortaleza | Coordina al par: mejor que B | BT C > BT B | P4 | |
-| C-D1 | Debilidad | Sin conocimiento del plan (nivel 0) pilota mal los equipos de clima | Fila propia clima < fila propia «sin plan» | P4 | |
-| C-O1 | Oportunidad | El nivel 3 (sabe el plan) es la versión a llevar a la Conclusión siguiente | Se informa C nivel 3 frente a C nivel 0 si la Conclusión lo incluye como métrica secundaria; si no, «no medida» | P4 | |
+| C-F1 | Fortaleza | Coordina al par: mejor que B | BT C > BT B | P4 | **Sin evidencia** (§5.54): BT C 5,12 frente a B 5,02 (IC solapados); C > B en la etapa 2: 46,0 % [39,4, 52,1], p 0,99 |
+| C-D1 | Debilidad | Sin conocimiento del plan (nivel 0) pilota mal los equipos de clima | Fila propia clima < fila propia «sin plan» | P4 | **Sin evidencia** (§5.54): clima 35,0 % − «sin plan» 40,2 % = −5,2 [−11,6, +1,3] |
+| C-O1 | Oportunidad | El nivel 3 (sabe el plan) es la versión a llevar a la Conclusión siguiente | Se informa C nivel 3 frente a C nivel 0 si la Conclusión lo incluye como métrica secundaria; si no, «no medida» | P4 | **No medida**: la Conclusión 2.0 no incluyó C de nivel 3 |
 
 ### D. Expectimax bayesiano
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| D-F1 | Fortaleza | El mejor combate heurístico (+2,8 sobre C en M-C) se mantiene en M-D | BT D > BT C | P4 | |
-| D-D1 | Debilidad | Su techo es la valoración a 1 jugada hecha a mano: no se acerca a la búsqueda | BT D < BT G y BT D < BT H | P4 | |
-| D-A1 | Amenaza | Los planes de M-D (TR, clima) le quitan la ventaja sobre C | D − C contra rivales con equipo TR o clima ≤ 0 | P4 | |
+| D-F1 | Fortaleza | El mejor combate heurístico (+2,8 sobre C en M-C) se mantiene en M-D | BT D > BT C | P4 | **Sin evidencia** (§5.54): BT 5,20 frente a 5,12 (IC solapados); D > C 53,8 %, p 0,019, no pasa Holm |
+| D-D1 | Debilidad | Su techo es la valoración a 1 jugada hecha a mano: no se acerca a la búsqueda | BT D < BT G y BT D < BT H | P4 | **Validada** (§5.54): BT D 5,20 [4,82, 5,59] frente a H 6,08 [5,67, 6,46] y G 6,31; BC > D confirmado entre medio |
+| D-A1 | Amenaza | Los planes de M-D (TR, clima) le quitan la ventaja sobre C | D − C contra rivales con equipo TR o clima ≤ 0 | P4 | **Sin evidencia** (§5.54): D − C contra rivales con equipo TR o clima +0,3 [−4,7, +5,0] (800 series cada uno); contra el resto +2,1 [−1,7, +6,0] |
 
 ### E. Vista previa PPO + DDQN
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
 | E-F1 | Fortaleza | Aprende rápido y reutiliza experiencia: mejora con el pool frente al E anterior | E del corte − E anterior en `eval_md` (n2amd) > 0 | P1 | **Refutada** (§5.51): −2,6 [−5,2, −0,3]. El entrenamiento aporta +7,8 sobre L4 sin reentrenar, frente a +22,4 en F |
-| E-D1 | Debilidad | Generaliza mal a equipos propios nuevos: gran dispersión entre los 5 | Dispersión propia de E > dispersión propia de F | P1 y P4 | **Validada en P1** (§5.51): E 18,8 pts (tailwind 43,5 % − trick room 24,7 %) frente a F 12,4; +6,4 [≈ +1,4, +11,4]*. P4 pendiente |
-| E-D2 | Debilidad | Queda debajo de F | BT E < BT F | P4 | |
+| E-D1 | Debilidad | Generaliza mal a equipos propios nuevos: gran dispersión entre los 5 | Dispersión propia de E > dispersión propia de F | P1 y P4 | **Validada en P1** (§5.51): E 18,8 pts (tailwind 43,5 % − trick room 24,7 %) frente a F 12,4; +6,4 [≈ +1,4, +11,4]*. **Sin evidencia en P4** (§5.54): dispersión E 23,6 frente a F 19,1, +4,5 [−3,2, +12,9] |
+| E-D2 | Debilidad | Queda debajo de F | BT E < BT F | P4 | **Validada** (§5.54): BT E 4,96 [4,56, 5,33] frente a F 6,73 [6,34, 7,11]; F gana a E 83 % en su cruce |
 | E-D3 | Debilidad | Abusa de Protect sin plan (stalling) | Protect de E > Protect de F en la misma clase rival | P1 | **Validada, efecto pequeño** (§5.51): más alto que F en las 8 celdas (+0,2 a +2,3 pts; 8,1–9,4 % frente a 6,7–8,9 %). No es abuso: E usa menos Protect que el E anterior (9,9–11,4 %) |
 | E-O1 | Oportunidad | La vista previa aporta más a E que a F (cola 20: +23 frente a +11) | pv2 elegida por `val` y mejora a pv1 en `val` | P1 | **Sin evidencia** (§5.51): pv2 fue elegida y gana a pv1 en la media de las 3 semillas (+2,1 heurísticas, +1,8 nivel 3), pero dentro del ruido y mezclado por semilla (s0: −3,5 en nivel 3). En el entrenamiento, pv2 aporta +27,1 a E y +20,3 a F |
 | E-A1 | Amenaza | Con 5 equipos propios el aprendizaje por equipo se diluye | Curva de E por clase propia: alguna clase sin subir entre el tramo 1 y el 5 | P1 | **Sin evidencia** (§5.51): las 5 clases bajan en las 3 semillas, pero el tramo 1 es casi todo contra random (mismo problema que F-O1). El equipo TR baja más (−24 frente a −16 a −18) |
@@ -90,7 +90,7 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| F-F1 | Fortaleza | El mejor agente de RL y el que mejor generaliza | BT F > BT E, I, J, K (descriptivo) | P4 | |
+| F-F1 | Fortaleza | El mejor agente de RL y el que mejor generaliza | BT F > BT E, I, J, K (descriptivo) | P4 | **Sin evidencia** (§5.54): F supera a E con claridad (83 %), pero no a I (I > F 51,9 %, sin confirmar); con J y K los IC se solapan (F > J 51,9 %, sin confirmar) |
 | F-F2 | Fortaleza | Con el pool sigue siendo bueno con su equipo anterior de arquetipo tailwind | Fila propia tailwind ≥ media de las otras filas | P1 | **Sin evidencia** (§5.50): tailwind 66,1 % frente a 67,9 % de media de las otras 4 filas, −1,8 [≈ −4,6, +1,0]* |
 | F-D1 | Debilidad | La brecha de arquetipo: pierde más contra TR que contra el resto | Victoria contra rivales TR < victoria contra «sin plan» (n2amd + descmd) | P1 | **Refutada** (§5.50): en `eval_md` gana 68,3 % contra TR y 61,2 % contra «sin plan», +7,1 [≈ +1,8, +12,4]*. La brecha de TR está en su **propio** equipo TR (60,1 %), no en el rival |
 | F-D2 | Debilidad | No corta el plan del rival (Fake Out al que pone TR bajo) | Fake Out en t1 al que pone el plan < 35 % (§5.43 llegó a 35 %) | P1 | **Validada** (§5.50): 0 % contra TR en las 3 celdas medibles; 13–31 % contra clima y tailwind (las 8 celdas < 35 %) |
@@ -101,19 +101,19 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| G-F1 | Fortaleza | El agente más fuerte | BT G el más alto; par contiguo con el segundo confirmado (Holm, etapa 2) | P4 | |
-| G-F2 | Fortaleza | Pilota cualquier arquetipo (sin depender de entrenamiento) | Dispersión propia de G < dispersión propia de F | P4 | |
-| G-D1 | Debilidad | Sus equipos más débiles son TR y terreno | Peores dos filas propias de G = TR y terreno | P4 | |
-| G-D2 | Debilidad | Costo: el agente más lento después de H | Tiempo por decisión de G > todos menos H | P4 | |
+| G-F1 | Fortaleza | El agente más fuerte | BT G el más alto; par contiguo con el segundo confirmado (Holm, etapa 2) | P4 | **Refutada** (§5.54): G queda 5.º; K > G confirmado (57,6 % [53,1, 62,5], Holm) |
+| G-F2 | Fortaleza | Pilota cualquier arquetipo (sin depender de entrenamiento) | Dispersión propia de G < dispersión propia de F | P4 | **Sin evidencia** (§5.54): dispersión G 20,7 frente a F 19,1, +1,6 [−6,6, +10,5] |
+| G-D1 | Debilidad | Sus equipos más débiles son TR y terreno | Peores dos filas propias de G = TR y terreno | P4 | **Refutada** (§5.54): las dos peores son clima (50,2 %) y TR (57,0 %); terreno es la tercera (66,8 %), unos 17 pts sobre clima |
+| G-D2 | Debilidad | Costo: el agente más lento después de H | Tiempo por decisión de G > todos menos H | P4 | **Validada** (§5.54, por serie): G 24 s por serie, solo H tarda más (29 s); el resto ≤ 9 s |
 | G-O1 | Oportunidad | El plan propio en la vista previa y en los cambios forzados ayuda con clima (H-P1) | Prueba P1_G de §4.49 | P3 | **Sin evidencia** (§5.52: +1,05 pts, p Holm 0,231; con clima +0,4 descriptivo) |
-| G-A1 | Amenaza | Fuera del laboratorio el reloj del ladder limita las simulaciones | Fracción de decisiones que tocan el plazo > 1 % | P4 | |
+| G-A1 | Amenaza | Fuera del laboratorio el reloj del ladder limita las simulaciones | Fracción de decisiones que tocan el plazo > 1 % | P4 | **No medida**: G y H jugaron sin reloj de escalera y la Conclusión no cuenta las decisiones que tocan el plazo de G |
 
 ### H. MCTS-PUCT con equilibrio de Nash
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| H-F1 | Fortaleza | Segundo agente de búsqueda, por encima de todo el RL | BT H > BT F | P4 | |
-| H-D1 | Debilidad | Queda debajo de G a mayor costo | BT H < BT G y tiempo H > tiempo G | P4 | |
+| H-F1 | Fortaleza | Segundo agente de búsqueda, por encima de todo el RL | BT H > BT F | P4 | **Refutada** (§5.54): BT H 6,08 frente a F 6,73; F gana a H 64 % en su cruce (200 series); puesto IC 6–6 frente a 1–4 |
+| H-D1 | Debilidad | Queda debajo de G a mayor costo | BT H < BT G y tiempo H > tiempo G | P4 | **Validada** (§5.54): G > H confirmado (58,0 % [53,6, 62,5], Holm) y H cuesta más (29 s frente a 24 s por serie) |
 | H-O1 | Oportunidad | La memoria de serie ayuda más con TR (H-P2) | Prueba P2 de §4.49 | P3 | **Sin evidencia** (§5.52: P2 se midió en G, P2_G −3,32, p 0,971; la memoria ayuda más **sin** TR, +3,9 frente a +0,6; no hay P2 para H) |
 | H-O2 | Oportunidad | El plan propio ayuda con clima (H-P1) | Prueba P1_H de §4.49 | P3 | **Sin evidencia** (§5.52: +0,33 pts, p Holm 0,604) |
 | H-A1 | Amenaza | La matriz de celdas queda rala en M-D (más opciones con Mega) | Celdas sin visitar en la raíz > 16 % (H 2.1 en M-C) | P3 | **No medida** (la cola de §4.49 solo registra anomalías, no la cobertura de la raíz) |
@@ -122,12 +122,12 @@ Cada fila es una hipótesis. Las columnas **Veredicto** y **Fase** se llenan al 
 
 | Id | Tipo | Hipótesis | Indicador y criterio | Fase | Veredicto |
 |---|---|---|---|---|---|
-| Q-F1 | Fortaleza | El archivo da diversidad de comportamiento | Celdas ocupadas del archivo > 20 en I, J y K | P2 | |
-| Q-D1 | Debilidad | Ninguno supera a su control (mismo F + mismos pasos) | I, J, K − control ≤ 0 en `eval` (como en F1–F4 de M-C) | P2 | |
-| Q-D2 | Debilidad | La élite desplegada pierde lo que ganó en `val` (maldición del ganador) | Victoria en `val` del desplegado − victoria en `eval` > 5 pts | P2 | |
-| Q-O1 | Oportunidad | Partir de un F mejor sube a los tres por igual | I, J, K del corte − I, J, K anteriores > 0 en `eval` | P2 | |
-| Q-O2 | Oportunidad | Alguna élite es mejor contra un arquetipo rival (repertorio por rival) | Mejor élite por clase rival − élite desplegada > 3 pts en alguna clase | P2 | |
-| Q-A1 | Amenaza | El orden entre I, J y K es ruido | Ningún par contiguo entre I, J y K confirmado en la etapa 2 | P4 | |
+| Q-F1 | Fortaleza | El archivo da diversidad de comportamiento | Celdas ocupadas del archivo > 20 en I, J y K | P2 | **Validada en J y K, refutada en I** (§5.53): I 14, J 35, K 64 celdas |
+| Q-D1 | Debilidad | Ninguno supera a su control (mismo F + mismos pasos) | I, J, K − control ≤ 0 en `eval` (como en F1–F4 de M-C) | P2 | **Validada en los tres** (§5.53): I −6,1 [−8,2, −4,0], J −3,6 [−5,8, −1,6], K −5,2 [−7,3, −3,0] |
+| Q-D2 | Debilidad | La élite desplegada pierde lo que ganó en `val` (maldición del ganador) | Victoria en `val` del desplegado − victoria en `eval` > 5 pts | P2 | **Refutada en los tres** (§5.53): I −0,5, J −0,4, K −3,2 (`val` frente a N2b de `eval`); con IC aproximado ±4,7*, la cota superior queda debajo de 5 |
+| Q-O1 | Oportunidad | Partir de un F mejor sube a los tres por igual | I, J, K del corte − I, J, K anteriores > 0 en `eval` | P2 | **No medida** (§4.55: los I/J/K de M-C se midieron en otra regulación y con otros equipos) |
+| Q-O2 | Oportunidad | Alguna élite es mejor contra un arquetipo rival (repertorio por rival) | Mejor élite por clase rival − élite desplegada > 3 pts en alguna clase | P2 | **Sin evidencia** (§5.53): solo J pasa los 3 pts (clima +7,0; TR +2,0, tailwind +4,0), con 200 partidas por clase (IC aproximado ±9*); I máx. +3,0, K máx. +2,5 |
+| Q-A1 | Amenaza | El orden entre I, J y K es ruido | Ningún par contiguo entre I, J y K confirmado en la etapa 2 | P4 | **Validada** (§5.54): el único par contiguo entre ellos, J > K, no se confirma (52,4 %, p 0,095); I > F y F > J tampoco |
 
 \* IC aproximado binomial (partidas independientes). Los informes no traen IC por grupos para estas celdas: es más
 angosto que el bootstrap por grupos de §2, así que un veredicto cerca del borde se lee con cuidado.
@@ -156,7 +156,64 @@ Reglas del plan:
 
 ### A–K
 
-*(se llena al cerrar el corte)*
+*(llenado el 22-12-2026 al cerrar el corte, con los veredictos de P1–P4; nada corre sin el OK del usuario. Los costos
+son estimaciones con las colas de §5.50–§5.55 y se anotan en `presupuesto_computo.md` al aprobarse.)*
+
+**Resumen del corte.**
+
+| Grupo | Puesto final (§5.54) | Lo más claro del FODA |
+|---|---|---|
+| I, F, J, K | 1 (compartido) | Q-D1 validada: el archivo QD no supera a F + 1M pasos. F-A1 validada (retrocede en `eval` frente al F anterior) |
+| G, H | 5 y 6 | G-F1 y H-F1 refutadas: la búsqueda ya no es la más fuerte en M-D. H-D1 validada |
+| BC | 6 (compartido, fuera de A–K) | Referencia; BC m3 nuevo desde `mdbase4` |
+| D, C, B, E | 8 (compartido) | E-D2 validada; E no se separa de las heurísticas |
+| A | 12 | Piso validado |
+
+**F (base de I/J/K y del arreglo de la Mega)**
+
+| Prioridad | Acción | Punto del FODA que la respalda | Efecto esperado | Costo estimado (horas de cola) | Cómo se valida (pre-registro) |
+|---|---|---|---|---|---|
+| 1 | Más pasos sobre el F del corte (+1M, como el control de §4.55/§4.56), con la Conclusión de pares contra el F del corte | Q-D1 validada (el control supera a I/J/K por 3,6–6,1 en `eval`); post hoc §5.54 (I = F + 1M + QD lidera) | +2 a +6 pts en `eval` | 3–6 h de entrenamiento + 2 h de evaluación | Regla de mejora pareada en N2a/N2b como §4.56, más el par contra F en series BO3 |
+| 2 | Equipo propio de clima (peor fila: 60,7 %; 28 % contra tailwind rival): currículo o ajuste fino con el equipo de clima | §5.54 (fila propia clima la peor de F); F-O1 sin evidencia | +5 a +10 pts en la fila de clima | 6–8 h | Fila propia clima, con no retroceso en las otras 4 |
+| 3 | Especialista TR frente a ajuste fino TR (aprobada el 13-12) | F-A1 validada; curva TR plana (§5.50). En la Conclusión, TR propio ya es 73,2 % | Por medir; prioridad más baja que clima | 6–8 h | Ya aprobada; se pre-registra antes de medir |
+| 4 | Cortar el plan rival (Fake Out al que pone TR) | F-D2 validada (0 % contra TR) | Chico en total, grande en las partidas TR | 4–6 h | Antes, revisar la medición (§6, nota de §5.50) |
+| — | Se descarta por ahora: `obs_mega_live` (R-MG1 ❌ por falta de precisión, efecto ≈ 0) y la memoria de serie como mejora en M-D (R-MG3 ❌, sin evidencia). Se pueden repetir con el doble de pares si la acción 1 deja tiempo | §5.55 | ≈ 0 | — | — |
+
+**E (DDQN)**
+
+| Prioridad | Acción | Punto del FODA | Efecto esperado | Costo | Cómo se valida |
+|---|---|---|---|---|---|
+| 1 | Exploración: por qué E no se separa de B, C y D (curvas por clase, valores Q, acciones repetidas) antes de entrenar más | E-D2 validada; E-F1 refutada; post hoc §5.54 (34,0 %, cruces contra B/C/D 38–48 %) | Diagnóstico | 2–3 h | Exploración, sin confirmación |
+| 2 | Según el diagnóstico: +1M pasos o cambio de objetivo (p. ej. DDQN con n pasos), con el pool de 5 | E-F1 refutada (+7,8 frente a +22,4 de F) | Llegar a D/BC | 4–8 h | Pareada frente al E del corte, como R-EM1 |
+| — | Se mantiene sin probar: E-D1 (dispersión), validada en P1 y sin evidencia en P4 | E-D1 | — | — | — |
+
+**G y H (búsqueda)**
+
+| Prioridad | Acción | Punto del FODA | Efecto esperado | Costo | Cómo se valida |
+|---|---|---|---|---|---|
+| 1 | Valorar hojas con la red de F (o I) en lugar del rollout heurístico | G-F1 y H-F1 refutadas (el RL ya está arriba) | Grande si la red transfiere | 8–12 h + implementación | Pareada G con red frente a G 8, como §4.49 |
+| 2 | Equipos propios de clima y TR contra «sin plan» y tailwind (13,6–43,2 %) | G-D1 (TR sí, terreno no); §5.54 | +5 pts en esas filas | 6–10 h | Fila propia por clase, pareada |
+| 3 | Plazo por semilla en las colas de G/H (infraestructura) | §5.52 (semillas trabadas) | Menos horas perdidas | < 1 h | Prueba de la cola |
+| 4 | Medir H-A1 (celdas sin visitar en la raíz) antes de tocar H | H-A1 no medida; H-D1 validada | Diagnóstico | 1–2 h | Exploración |
+| — | Se descarta: el plan propio en la vista previa (P1_G, P1_H ❌) y la memoria específica para TR (P2_G ❌) | G-O1, H-O1, H-O2 | — | — | — |
+
+**I, J y K (QD)**
+
+| Prioridad | Acción | Punto del FODA | Efecto esperado | Costo | Cómo se valida |
+|---|---|---|---|---|---|
+| 1 | No invertir más en el archivo QD mientras no supere a su control. Si se sigue, primero la réplica con 2 semillas (etapa 2 de §4.50) solo con J (el único sin retroceso en `eval_md`) | Q-D1 validada; Q-A1 validada (orden entre ellos = ruido) | Saber si J ≥ control | ~16 h | Pareada J frente a control, 3 semillas |
+| 2 | Repertorio por arquetipo solo con prueba nueva (J clima +7,0) | Q-O2 sin evidencia | ≤ +3 pts en clima | 2–3 h | Partidas nuevas de clima, pareadas |
+| — | Se descarta: la «maldición del ganador» como causa del retroceso (Q-D2 refutada) | Q-D2 | — | — | — |
+
+**B, C y D (heurísticas)**
+
+| Prioridad | Acción | Punto del FODA | Efecto esperado | Costo | Cómo se valida |
+|---|---|---|---|---|---|
+| 1 | Incluir C nivel 3 como métrica secundaria en la próxima Conclusión | C-O1 no medida | Medir | ~1 h | Métrica secundaria fija |
+| 2 | Registrar el tiempo por decisión de las heurísticas | B-F1 no medida | Medir | < 1 h | Registro de la Conclusión |
+| — | Sin acción de mejora: son líneas base. B-D2, C-F1, C-D1, D-F1 y D-A1 quedan sin evidencia; D-D1 y B-D1 validadas | — | — | — | — |
+
+**A.** Sin acción (A-F1 y A-D1 validadas; A-A1 refutada: A no gana series contra B).
 
 **Acción ya aprobada por el usuario (13-12-2026), para después del corte.** Para F se pondrá a prueba, con el mismo
 cómputo por equipo, si conviene especializar. Se comparan contra el F del corte, en la fila de su equipo propio de trick
@@ -196,6 +253,16 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
   la peor clase propia de G 8 y H 2.3 en todos sus brazos, lo que adelanta parte de G-D1 (terreno no es de las peores).
   Las semillas que quedan colgadas en salas cerradas (hasta ~3 h) piden un plazo por semilla en las colas de G/H.
 
+- **I/J/K y la Conclusión (§5.53–§5.54, P2 y P4, post hoc).** I lidera la Conclusión aunque queda −6,1 debajo de su
+  control. El control (F + 1M pasos) no jugó la Conclusión, así que lo más probable es que el millón de pasos extra explique
+  el lugar de I, y no el archivo QD. El equipo propio de clima es la peor fila de I, F, J, K, G y H (pierde sobre todo
+  contra el tailwind rival). La partida 3 de la serie es la peor de todos los agentes fuertes.
+- **Mega y memoria de serie de F (§5.55, posterior al corte por la enmienda B).** `obs_mega_live` no pasa la no
+  inferioridad: los efectos son ≈ 0, pero las cotas son anchas. La memoria de serie no muestra efecto en Reg M-D (−1,2 pts
+  en series). Ninguna cambia a F. El BC vigente pasa a ser el m3 de `mdbase4`.
+- **Apagado del servidor (18-12 18:59 → 21-12 08:42) y caída del acceso hasta el 22-12.** La Conclusión y la Mega
+  terminaron después del corte. El plan de la Conclusión (R = 8) ya estaba fijado antes del apagado.
+
 ## 7. Historial
 
 | Versión | Fecha | Cambio |
@@ -207,3 +274,4 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 | 0.1.4 | 2026-12-14 | §4: veredictos de E de la fase P1 (§5.51 del protocolo); §6: observación post hoc de E. Sin cambios en las hipótesis. |
 | 0.1.5 | 2026-12-16 | §6: observación post hoc de la megapiedra en la observación (partida online). Sin cambios en las hipótesis. |
 | 0.1.6 | 2026-12-17 | §4: veredictos de G y H de la fase P3 (§5.52 del protocolo); §6: observación post hoc de G/H en M-D. Sin cambios en las hipótesis. |
+| 0.2 | 2026-12-22 | Cierre del corte: §4 con los veredictos de P2 (§5.53, I/J/K) y P4 (§5.54, Conclusión 2.0; bootstrap por series sobre `series/*.jsonl`, 1 000 réplicas); §5 con el plan de mejoramiento por agente (sin ejecutar: necesita el OK del usuario); §6 con observaciones post hoc de I/J/K, la Conclusión y §4.56 (§5.55, posterior al corte). Sin cambios en las hipótesis. |

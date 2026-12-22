@@ -4565,6 +4565,203 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.55 Posterior al corte: el arreglo de la Mega no pasa la no inferioridad (R-MG1 ❌, R-MG2 ❌) y la memoria de serie no muestra efecto en Reg M-D (R-MG3 ❌); la base se refresca con un BC m3 nuevo (21-12-2026, código `2c58e58`)
+
+Pre-registro §4.56. **Por la enmienda B, este resultado queda fuera del corte:** `MEGA_DONE ok` se escribió el
+21-12 a las 18:30, después del plazo (20-12 14:00). El servidor estuvo apagado del 18-12 18:59 al 21-12 08:42 (ver
+§5.54), y la cola esperaba a la Conclusión. Corrió del 21-12 12:15 al 18:30, sin errores: pruebas 102 ✅, humo ✅,
+30 evaluaciones.
+
+**Decisión según la regla: `obs_mega_live` no se adopta.** El F vigente sigue siendo el del corte (`ppo_Fmd_s2`, sin la
+bandera).
+
+| Regla | Indicador | Resultado |
+|---|---|---|
+| R-MG1 (no inferioridad, adopción) | N2a (`eval_md` + `eval`, 1 920 pares): −0,47, cota −2,38; N2b (960): −0,73, cota −3,02. Margen −1,5 | ❌ |
+| R-MG2 (mejora en `eval_md`) | n2amd 70,6 % frente a 70,1 %, b/c = 130/135, p = 0,403 | ❌ |
+| R-MG3 (memoria de serie) | Series 70,0 % con memoria frente a 71,2 % en blanco (480 pares), b/c = 45/39, p = 0,777; partidas 2–3: 65,0 % frente a 65,8 % | ❌ |
+
+| Grupo | Pares | ctl | mega | Diferencia (IC 95 %) |
+|---|---|---|---|---|
+| n2amd | 960 | 70,1 % | 70,6 % | +0,5 [−2,9, +3,9] |
+| n2a (`eval`) | 960 | 74,1 % | 72,6 % | −1,5 [−4,5, +1,7] |
+| n2b | 960 | 82,2 % | 81,5 % | −0,7 [−3,5, +1,8] |
+| descmd | 320 | 69,1 % | 66,2 % | −2,8 [−9,1, +3,4] |
+| n2a, trick room | 320 | 76,2 % | 71,9 % | −4,4 [−10,0, +0,9] |
+| n2a, tailwind | 320 | 73,8 % | 76,9 % | +3,1 [−1,9, +8,4] |
+| descmd, terreno | 160 | 70,0 % | 62,5 % | −7,5 [−16,2, +1,2] |
+
+**Lectura.**
+- **R-MG1 falla por falta de precisión, no por un daño medido.** Los efectos puntuales son chicos (−0,5 y −0,7) y todos
+  los IC incluyen 0, pero las cotas (−2,4 y −3,0) quedan debajo del margen de −1,5. La expectativa era R-MG1 ✅ con un
+  efecto chico. Con estas muestras, la no inferioridad a −1,5 pide un efecto real ≥ 0. Para volver a probarla haría falta
+  el doble de pares o más.
+- **Por celdas** no hay patrón: mega gana algo con tailwind en `eval` (+3,1) y pierde con trick room en `eval` (−4,4) y
+  con terreno (−7,5, 160 pares). Nada excluye 0.
+- **R-MG3.** La memoria de serie no ayuda a F en Reg M-D: −1,2 pts en series, −0,8 en las partidas 2–3. Por la regla, pasa
+  al FODA como «sin evidencia en Reg M-D» y no se quita sin otra prueba. En M-C se confirmó con la tarea auxiliar (§5.23).
+  G 8 sí la aprovecha en M-D (+3,4, §5.52).
+
+**Base refrescada (paso 0b → `mdbase4`).**
+- **Foto:** 2 132 partidas (robot espectador 1 275, BO3 649, BO1 208), 377 jugadores, 741 hojas únicas.
+- **Pool v4:** 898 equipos (`train` 619, `val` 94, `eval` 100, `eval_md` 179), con cuotas por arquetipo. Conjunto M-D: 29 656
+  muestras.
+- **R-B frente al BC vigente:**
+  - m1 y m3 se adoptan (m3: NLL M-D −0,020, límite −0,010).
+  - m2 y la vista previa se quedan los de md1.
+  - **BC vigente desde ahora: `mdbase4/bc_s10/m3`.** El de la Conclusión 2.0 fue el de `mdbase`.
+
+**Desviaciones y límites declarados**
+- **Descarga incompleta.** La descarga incremental terminó con error en la revisión de bots: un replay BO3 no respondió.
+  Encontró 48 BO3 y 25 BO1 nuevos, pero la foto sigue con los mismos BO3 (649) y BO1 (208) del 12-12. Lo nuevo de la base
+  viene del robot espectador. La cola siguió con lo ya bajado, como prevé el script.
+- **El entrenamiento duró 132–134 min por brazo**, contra 333 min del control de §4.55, por la menor carga del servidor.
+  No cambia los pasos (1M).
+- **Cifras absolutas no comparables.** El pool v4 cambia `eval_md` (179 equipos frente a 100), así que el control de
+  §4.56 no se compara en absoluto con el de §4.55.
+
+**FODA.** No hay hipótesis pre-registradas de la Mega en `foda_agentes.md`. Queda como observación posterior al corte
+(§6, v0.2) y entra al plan de F (§5).
+
+### 5.54 Corte, fase 4: Conclusión 2.0; I, F, J y K comparten el primer puesto, G y H debajo (confirmado), E queda entre las heurísticas (21-12-2026, código `5682eba`)
+
+Pre-registro `conclusion_eval_protocol.md` v2.0. Corrió el 18-12 de 17:31 a 18:37 (pruebas, humo y piloto), se
+interrumpió por el apagado del servidor y se relanzó sola el 21-12 a las 08:45. Terminó a las 12:13. Hubo 13 200 series en
+la etapa 1 (66 cruces × 25 combinaciones × 8; el piloto es la repetición 0) y 8 800 en la etapa 2 (11 pares × 800).
+**0 series fallidas, 0 excepciones al decidir, ningún DQ.**
+
+**Ranking (Bradley-Terry de la etapa 1) y tabla final (etapa 2, Holm m = 11)**
+
+| Puesto final | Participante | θ [IC 95 %] | Elo (A = 0) | IC del puesto | Victoria global |
+|---|---|---|---|---|---|
+| 1 | I · QD-PPO | +6,84 [+6,46, +7,22] | +1188 | 1–2 | 74,0 % |
+| 1 | F · PPO + PPO | +6,73 [+6,34, +7,11] | +1170 | 1–4 | 71,9 % |
+| 1 | J · QD-PGA | +6,62 [+6,24, +7,01] | +1150 | 2–4 | 69,6 % |
+| 1 | K · QD-PPGA | +6,55 [+6,17, +6,94] | +1138 | 2–4 | 68,2 % |
+| 5 | G · MCTS-PUCT (G 8) | +6,31 [+5,95, +6,68] | +1096 | 5–5 | 63,0 % |
+| 6 | H · MCTS-PUCT Nash (H 2.3) | +6,08 [+5,67, +6,46] | +1056 | 6–6 | 57,9 % |
+| 6 | BC · referencia (fuera de A–K) | +5,73 [+5,34, +6,10] | +995 | 7–7 | 50,1 % |
+| 8 | D · expectimax bayesiano | +5,20 [+4,82, +5,59] | +904 | 8–10 | 38,9 % |
+| 8 | C · greedy conjunto | +5,12 [+4,73, +5,47] | +890 | 8–11 | 37,2 % |
+| 8 | B · greedy individual | +5,02 [+4,65, +5,40] | +872 | 8–11 | 35,2 % |
+| 8 | E · PPO + DDQN | +4,96 [+4,56, +5,33] | +861 | 9–11 | 34,0 % |
+| 12 | A · aleatorio | 0 | 0 | 12–12 | 0,1 % |
+
+| Par contiguo (etapa 2, 800 series) | Victoria del de arriba [IC 95 %] | p | Confirmado (Holm) |
+|---|---|---|---|
+| I > F | 51,9 % [46,0, 57,8] | 0,153 | no |
+| F > J | 51,9 % [45,8, 57,9] | 0,153 | no |
+| J > K | 52,4 % [46,5, 58,1] | 0,095 | no |
+| **K > G** | 57,6 % [53,1, 62,5] | < 0,0001 | **sí** |
+| **G > H** | 58,0 % [53,6, 62,5] | < 0,0001 | **sí** |
+| H > BC | 54,6 % [49,1, 60,5] | 0,005 | no |
+| **BC > D** | 60,1 % [54,5, 66,0] | < 0,0001 | **sí** |
+| D > C | 53,8 % [47,4, 59,8] | 0,019 | no |
+| C > B | 46,0 % [39,4, 52,1] | 0,989 | no |
+| B > E | 53,2 % [47,4, 59,2] | 0,036 | no |
+| **E > A** | 99,6 % [99,1, 100,0] | < 0,0001 | **sí** (y superioridad práctica) |
+
+Solo E > A pasa la superioridad práctica (umbral provisional 55 %, cota del IC). K > G y G > H se confirman, pero sus
+cotas (53,1 y 53,6) no llegan al umbral.
+
+**Victoria con cada equipo propio del pool (fila propia, contra todos los rivales)**
+
+| Participante | Clima | Sin plan | Tailwind | Terreno | Trick room | Dispersión |
+|---|---|---|---|---|---|---|
+| I | 59,8 | 81,8 | 77,3 | 80,7 | 70,5 | 22,0 |
+| F | 60,7 | 79,8 | 68,4 | 77,5 | 73,2 | 19,1 |
+| J | 63,4 | 72,0 | 69,3 | 75,5 | 68,0 | 12,0 |
+| K | 56,4 | 74,8 | 70,0 | 75,9 | 63,9 | 19,5 |
+| G | 50,2 | 69,8 | 70,9 | 66,8 | 57,0 | 20,7 |
+| H | 45,9 | 60,2 | 71,4 | 65,0 | 46,8 | 25,5 |
+| BC | 50,2 | 72,5 | 48,0 | 39,5 | 40,5 | 33,0 |
+| D | 35,0 | 48,6 | 56,4 | 35,2 | 19,1 | 37,3 |
+| C | 35,0 | 40,2 | 55,0 | 34,8 | 20,9 | 34,1 |
+| B | 35,0 | 38,0 | 55,2 | 23,9 | 24,1 | 31,4 |
+| E | 25,7 | 44,3 | 36,6 | 42,5 | 20,7 | 23,6 |
+
+**Costo** (segundos por serie, media): G 24, H 29, K 9, BC 8, I y F 6, J 5, E 4, A–D 3. D agotó su plazo en 47 de
+32 647 decisiones (0,14 %).
+
+**Lectura (descriptiva).**
+- **El RL con el pool de 5 lidera.** I, F, J y K quedan arriba con victoria global de 68–74 % y comparten el puesto 1 (ningún
+  par entre ellos se confirma). La búsqueda (G, H) queda debajo, con confirmación, y cuesta 3–5 veces más por serie.
+- **I lidera, pero no por el archivo QD.** En §5.53, I queda −6,1 pts debajo de su control (F + 1M pasos sin archivo). En
+  la Conclusión entra la élite de I, no el control, y supera a F por poco (51,9 %, sin confirmar). Lo más probable es que
+  el millón de pasos extra pese más que el QD. Es post hoc: el control no jugó la Conclusión.
+- **E (DDQN) queda con las heurísticas** (puesto compartido 8–11, 34,0 %). Pierde contra B, C y D en sus cruces (48 %, 42 %
+  y 38 %; el par B > E no se confirma). Su fila propia de trick room es 20,7 %.
+- **El equipo propio de clima es el más difícil para casi todos.** Es la peor fila de I, F, J, K, G y H. En E es la
+  segunda peor (después de trick room). El equipo de clima pierde sobre todo contra el tailwind rival (28–38 % en
+  I/F/J/K).
+- **G y H fallan con trick room y clima propios** contra rivales «sin plan» y tailwind (13,6–43,2 %). Con trick room
+  propio contra trick room rival ganan 59–73 %.
+- **La partida 3 de la serie** es la peor para todos los agentes fuertes (I 61,2 % frente a 71 % en las partidas 1–2; J y K
+  54 %). Las series que llegan a 3 son las parejas.
+- **El BC (referencia)** queda sexto, a la par de H (par no confirmado), y por encima de D con confirmación.
+
+**Desviaciones y límites declarados**
+- **Apagado del servidor y del acceso.** El servidor se apagó el 18-12 a las 18:59 y volvió el 21-12 a las 08:42 (2 d 13 h
+  42 min, `last -x`). La causa no la vemos desde aquí. El puente de acceso tampoco respondió del 18-12 ~20:39 al 22-12
+  ~07:20. La Conclusión estaba en la etapa 1. La cola se relanzó sola (`resume_queues.sh`) y siguió con el plan ya
+  calculado (R = 8 y 32 repeticiones en la etapa 2, plazo 19-12 18:00). La regla de R se aplicó una sola vez, con el
+  piloto y antes del apagado, sin mirar resultados. 32 bloques que estaban empezados se repitieron enteros. Cada serie
+  cuenta una vez: 13 200 claves únicas, sin duplicados (verificado sobre `series/*.jsonl`).
+- **El corte llega tarde.** La Conclusión terminó el 21-12 a las 12:13, después del corte (20-12 18:00). Se documenta
+  el 22-12 y entra al corte como su fase 4, con el atraso declarado. No hubo otra intervención.
+- **Velocidad.** Con el servidor sin carga, las etapas 1 y 2 duraron 1 h 47 min y 1 h 41 min, contra las ~7 h que
+  predecía el piloto (que corrió con carga alta).
+- Siguen los límites de `conclusion_eval_protocol.md` §15: pool de 5 equipos, BC con posible solapamiento con el pool,
+  G y H sin reloj de escalera.
+
+**FODA (v0.2).** Los veredictos de P4 están en `foda_agentes.md` §4. Se calcularon con
+`series/*.jsonl` (etapa 1 + piloto) y bootstrap por series, 1 000 réplicas. El plan de mejoramiento por agente
+está en §5 de ese documento.
+
+### 5.53 Corte, fase 2: I, J y K desde el F del corte; ninguno supera a su control, los tres quedan debajo en `eval` (Q-D1 validada) (18-12-2026, código `9b9eb6e`)
+
+Pre-registro §4.55. Corrió del 17-12 08:11 al 18-12 17:28. Pruebas 55 ✅, humo de los 4 brazos ✅. Entrenamiento
++1M pasos por brazo, en serie: control 333 min, I 489, J 493, K 410. Después, 36 evaluaciones sin errores. La caché se
+borró entre trabajos (136 y 122 GB, bajo el límite).
+
+**Sin regla de adopción** (análisis). La élite desplegada de cada QD entró a la Conclusión 2.0 (§5.54).
+
+| QD | Celdas del archivo | Especialistas por arquetipo | QD − control en `eval` (N2a + N2b) | McNemar `eval_md` | No retroceso N2a / N2b (cota > −1,5) |
+|---|---|---|---|---|---|
+| I · QD-PPO | 14 | clima | −6,1 [−8,2, −4,0] | b/c = 155/116, p = 0,99 | −11,5 ❌ / −5,7 ❌ |
+| J · QD-PGA | 35 | clima, tailwind, trick room | −3,6 [−5,8, −1,6] | 127/144, p = 0,17 | −7,3 ❌ / −5,1 ❌ |
+| K · QD-PPGA | 64 | clima, tailwind, trick room | −5,2 [−7,3, −3,0] | 151/121, p = 0,97 | −12,4 ❌ / −3,1 ❌ |
+
+| Grupo (pares) | Control | I | J | K |
+|---|---|---|---|---|
+| n2amd (960) | 69,3 % | −4,1 [−7,4, −0,6] | +1,8 [−1,6, +5,2] | −3,1 [−6,4, +0,1] |
+| n2a `eval` (960) | 75,6 % | −8,9 [−12,0, −5,7] | −4,6 [−7,7, −1,6] | −9,6 [−12,8, −6,0] |
+| n2b (960) | 82,8 % | −3,3 [−6,2, −0,6] | −2,7 [−5,6, +0,1] | −0,8 [−3,5, +1,8] |
+| descmd (320) | 69,4 % | −4,4 [−10,0, +1,2] | −7,2 [−12,8, −1,2] | −1,9 [−7,5, +3,8] |
+| n2a `eval`, clima (320) | 75,3 % | −11,2 | −5,9 | −15,0 |
+| n2a `eval`, trick room (320) | 78,8 % | −11,2 | −6,6 | −7,5 |
+| n2amd, tailwind (320) | 66,6 % | −0,9 | +5,6 [−0,9, +11,9] | +1,2 |
+
+**Lectura.**
+- **Ningún QD mejora al control; los tres retroceden.** Es lo mismo que en la familia QD de M-C (F1–F4, §5.10–5.14). La
+  pérdida es mayor en `eval` (rivales H 2.3 y BC con equipos de plan) que en `eval_md`.
+- **J es el menos malo** y el único que no pierde en `eval_md` (+1,8, IC incluye 0). Gana algo contra tailwind (+5,6). Es
+  también el de menor dispersión propia en la Conclusión (12,0).
+- **Brecha `val` − `eval` chica** (I −0,5, J −0,4, K −3,2): la élite elegida por `val` no está inflada, al contrario de lo
+  esperado.
+- **Repertorio.** J y K tienen especialistas en los tres arquetipos, e I solo en clima. Solo J tiene una clase con más de 3
+  pts sobre la élite desplegada en la ronda 2 (clima +7,0).
+
+**Desviaciones y límites declarados**
+- Una sola semilla (§4.55). La etapa 2 de §4.50 no corrió.
+- El control (F + 1M pasos, sin archivo) **no** entró a la Conclusión. La comparación QD − control solo existe aquí.
+- Siguen los límites de §4.55: parte por arquetipo de la elección con el grupo `train`; `val` inflado por la elección
+  (justo lo que mide Q-D2).
+
+**FODA (v0.2).** Q-F1: validada en J y K (35 y 64 celdas), refutada en I (14). Q-D1: validada en los tres. Q-D2:
+refutada en los tres (brechas −3,2 a −0,5; con IC aproximado ±4,7, la cota superior queda debajo de 5). Q-O1: no medida
+(§4.55). Q-O2: sin evidencia (solo J pasa los 3 pts, +7,0 en clima, con 200 partidas por clase; IC aproximado ±9).
+
 ### 5.52 Corte, fase 3: G y H en Reg M-D; el plan propio no mejora a ninguno (P1_G y P1_H ❌), no daña (NI ✅); la memoria de serie no ayuda más con Trick Room (P2_G ❌) (17-12-2026, código `d743d9d`)
 
 Pre-registro §4.49 (con la enmienda A). La cola corrió del 14-12 21:50 al 17-12 08:08: unas 58 h, contra las 18–24 h
@@ -6673,3 +6870,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-16 | **Decisión del usuario:** toda mejora futura de E y F usa como equipo propio los 5 equipos fijados de Reg M-D (pool de §4.54, `--agent-team $POOL5`), excluidos de los rivales (`PS_TEAM_EXCLUDE_DIR`), también con pools refrescados. §4.56 ya cumple. |
 | 2026-12-17 | **§4.56 enmienda B** (usuario: «que se considere el arreglo de la Mega en el corte si alcanza el tiempo»): entra en el corte solo si `MEGA_DONE ok` se escribe antes del 20-12 a las 14:00; si no, queda como resultado posterior al corte; los cruces de la Conclusión no se rehacen; la cola no se cambia. |
 | 2026-12-17 | **§5.52 G/H en Reg M-D** (§4.49, `GH_MD_DONE ok` 17-12 08:08): P1_G ❌ (+1,05), P1_H ❌ (+0,33), NI_G ✅, NI_H ✅, P2_G ❌ (−3,32) → G sigue en 8 y H en 2.3. Se declaran: PROCS = 16 desde el 16-12 16:00, 4 series perdidas por tiempo y las semillas trabadas. |
+| 2026-12-22 | **§5.53 I/J/K del corte** (§4.55, `IJK_DONE ok` 18-12 17:28): ningún QD supera a su control (F + 1M pasos); I −6,1, J −3,6, K −5,2 en `eval`; archivo 14/35/64 celdas. FODA Q-F1 (J, K ✅; I ❌), Q-D1 validada, Q-D2 refutada, Q-O2 sin evidencia. |
+| 2026-12-22 | **§5.54 Conclusión 2.0** (`CONC_DONE ok` 21-12 12:13, después del corte): I, F, J y K comparten el puesto 1; K > G, G > H, BC > D y E > A confirmados; E queda entre las heurísticas. Se declara el apagado del servidor (18-12 18:59 → 21-12 08:42) y la caída del acceso (18-12 ~20:39 → 22-12 ~07:20), el relanzamiento automático con el plan ya fijado y el atraso del corte. FODA v0.2 con los veredictos de P4 y el plan de mejoramiento. |
+| 2026-12-22 | **§5.55 §4.56, posterior al corte** (enmienda B: `MEGA_DONE ok` 21-12 18:30, después del plazo de las 14:00 del 20-12): R-MG1 ❌ (cotas −2,4 y −3,0, efectos −0,5 y −0,7), R-MG2 ❌, R-MG3 ❌ → `obs_mega_live` no se adopta; F sigue igual. Base `mdbase4`: BC m3 nuevo adoptado (R-B); descarga incremental incompleta declarada. |
