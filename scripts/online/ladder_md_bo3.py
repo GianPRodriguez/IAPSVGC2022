@@ -10,7 +10,13 @@ Lo que se guarda (fuera del repositorio, ``--out``): una línea por serie en ``s
 después si el servidor lo informa, y las estadísticas de decisión. Las repeticiones quedan en ``--out/replays``.
 La corrida se reanuda: cuenta las series ya anotadas. Se detiene al llegar a ``--series`` o si existe ``--out/STOP``.
 
-Credenciales: ``<PREFIJO>_USERNAME`` / ``<PREFIJO>_PASSWORD`` y la sal ``PS_ANON_SALT`` en ``.env`` (no se imprimen).
+Credenciales: ``<PREFIJO>_USERNAME`` / ``<PREFIJO>_PASSWORD`` y la sal ``PS_ANON_SALT`` (no se imprimen). Se leen de
+``--env-file`` (por defecto ``~/.iapsvgc/ladder.env``, FUERA del repositorio) y, si faltan, de ``.env``. Como ``.env``
+está versionado, las cuentas del ladder van solo en el archivo externo. Sin ``_PASSWORD`` se entra como nombre sin
+registrar.
+
+Si el rival es otra de nuestras cuentas (cualquier ``PS_LADDER_*_USERNAME``), la serie queda marcada ``contra_propia``
+y se excluye del análisis; por la regla 4 de Showdown («don't game the system») los agentes se corren de a uno.
 
     python scripts/online/ladder_md_bo3.py --agent F --account-env PS_LADDER_F --checkpoint <F'> --preview <pv2> \
         --pool <pool5> --series 50 --dry-run
@@ -60,6 +66,12 @@ def anon(name: str, salt: str) -> str:
     """Id anónimo y estable de un jugador (el nombre nunca se guarda)."""
     norm = ''.join(ch for ch in str(name or '').lower() if ch.isalnum())
     return hashlib.sha256((salt + '|' + norm).encode('utf-8')).hexdigest()[:12]
+
+
+def own_accounts(env: Dict[str, str]) -> set:
+    """Nombres normalizados de todas nuestras cuentas del ladder (para marcar series entre ellas)."""
+    keys = {k for k in list(env) + list(os.environ) if k.startswith('PS_LADDER_') and k.endswith('_USERNAME')}
+    return {''.join(ch for ch in (os.environ.get(k) or env.get(k) or '').lower() if ch.isalnum()) for k in keys} - {''}
 
 
 def pick_team_index(k: int, n: int, seed: int = SEED) -> int:
@@ -124,7 +136,8 @@ def make_player(args, account, server, team_export: str):
     return p
 
 
-async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str) -> Dict[str, Any]:
+async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
+                          own: Optional[set] = None) -> Dict[str, Any]:
     """Busca una serie en el ladder y espera a que se decida. Devuelve la fila de ``series.jsonl``."""
     p.series_reset()
     p._series_class = None
@@ -156,6 +169,7 @@ async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str) 
         'serie': k, 'fecha': time.strftime('%F %T'), 'equipo_propio': team_name, 'clase_propia': own_class,
         'rival': anon(next(iter(opp_names)), salt) if len(opp_names) == 1 else ('varios' if opp_names else ''),
         'clase_rival': p._series_class or '',
+        'contra_propia': any(''.join(ch for ch in n.lower() if ch.isalnum()) in (own or set()) for n in opp_names),
         'red': Path(p._loaded_ck).name if p._loaded_ck else '',
         'partidas': [{'turnos': b.turn, 'ganó': b.won} for b in new],
         'victorias': wins, 'derrotas': losses,
@@ -177,6 +191,8 @@ async def main_async(args) -> int:
     from showdown.rl.frozen_preview import configure_preview
 
     env = read_env(REPO / '.env')
+    env.update(read_env(Path(args.env_file).expanduser()))
+    own = own_accounts(env)
     pre = args.account_env
     user = os.environ.get(f'{pre}_USERNAME') or env.get(f'{pre}_USERNAME')
     pwd = os.environ.get(f'{pre}_PASSWORD') or env.get(f'{pre}_PASSWORD')
@@ -205,13 +221,13 @@ async def main_async(args) -> int:
         print(f"[ladder] checkpoint: obs_mega_live={getattr(a.cfg, 'obs_mega_live', None)} "
               f"series_memory={getattr(a.cfg, 'series_memory', None)} combat_vocab={getattr(a.cfg, 'combat_vocab', None)}",
               flush=True)
-        print(f'[ladder] próximas series: {plan[:5]}; cuenta {"configurada" if user and pwd else "FALTA"}; '
+        print(f'[ladder] próximas series: {plan[:5]}; cuenta {("configurada" if pwd else "sin registrar (sin contraseña)") if user else "FALTA"}; '
               f'sal {"configurada" if salt else "FALTA"}', flush=True)
         return 0
-    if not user or not pwd or not salt:
-        print(f'[ladder] faltan {pre}_USERNAME / {pre}_PASSWORD / PS_ANON_SALT en .env', flush=True)
+    if not user or not salt:
+        print(f'[ladder] faltan {pre}_USERNAME / PS_ANON_SALT en {args.env_file}', flush=True)
         return 2
-    p = make_player(args, AccountConfiguration(user, pwd), ShowdownServerConfiguration,
+    p = make_player(args, AccountConfiguration(user, pwd or None), ShowdownServerConfiguration,
                     to_showdown_export(teams[files.index(plan[0][1])]) if plan else '')
     for k, name in plan:
         if (out / 'STOP').exists():
@@ -219,7 +235,7 @@ async def main_async(args) -> int:
             break
         idx = files.index(name)
         p.update_team(to_showdown_export(teams[idx]))
-        row = await play_one_series(p, k, name, classes[idx], salt)
+        row = await play_one_series(p, k, name, classes[idx], salt, own)
         row['agente'] = args.agent
         with (out / 'series.jsonl').open('a', encoding='utf-8') as f:
             f.write(json.dumps(row, ensure_ascii=False) + '\n')
@@ -239,6 +255,8 @@ def main(argv=None) -> int:
     ap.add_argument('--series', type=int, default=50)
     ap.add_argument('--format', default=MD_ENV['POKEMON_MODE'])
     ap.add_argument('--out', default='')
+    ap.add_argument('--env-file', default=str(Path.home() / '.iapsvgc' / 'ladder.env'),
+                    help='credenciales del ladder fuera del repositorio')
     ap.add_argument('--dry-run', action='store_true', help='carga todo y muestra el plan, sin conectarse')
     args = ap.parse_args(argv)
     if 'regmd' not in args.format or 'bo3' not in args.format:

@@ -47,3 +47,9 @@ def test_team_class_from_battle_reads_open_sheet():
     c = L.team_class_from_battle(NS(opponent_team=mons))
     assert c in ('clima', 'sin plan', 'tailwind', 'terreno', 'trick_room')
     assert L.team_class_from_battle(NS(opponent_team={})) == ''
+
+
+def test_own_accounts_reads_all_ladder_usernames(monkeypatch):
+    monkeypatch.delenv('PS_LADDER_Z_USERNAME', raising=False)
+    env = {'PS_LADDER_F_USERNAME': 'Cuenta Uno', 'PS_LADDER_K_USERNAME': 'Cuenta-Dos9', 'PS_USERNAME': 'otro'}
+    assert L.own_accounts(env) == {'cuentauno', 'cuentados9'}

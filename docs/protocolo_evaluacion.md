@@ -3630,6 +3630,27 @@ ladder público, entre cuentas anónimas.
 - Estimación: +6–7 h de entrenamiento.
 - El ladder usa una cuenta por agente: 4 cuentas.
 
+**Enmienda B (23-12-2026, antes de jugar): cómo se corre el ladder.** Decisiones del usuario: N = **50 series BO3 por
+agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuenta de K' puede jugar sin registrar.
+- **Cuentas:** cuatro nombres neutros, uno por agente, que no indican que se trata de un programa. Los nombres no van
+  al repositorio ni al paper. Con el nombre, un lector podría encontrar las repeticiones públicas y a los rivales. Las
+  de F', I' y J' están registradas; la de K' juega como nombre sin registrar (sin contraseña). Si Showdown no guarda
+  el rating de un nombre sin registrar, K' se informa sin rating y se declara.
+- **Credenciales fuera del repositorio:** `~/.iapsvgc/ladder.env` (opción `--env-file` del script). El `.env` del
+  repositorio está versionado y no se usa para estas cuentas. La sal del anonimato es nueva y solo está en ese archivo.
+- **De a uno y en rondas** (`scripts/online/ladder_rotation.sh`): F', I', J' y K' juegan en rondas de 5 series cada
+  uno, uno a la vez, hasta 50.
+  - Uno a la vez para que nuestras cuentas no se crucen. La regla 4 de Showdown prohíbe manipular el ladder jugando
+    contra cuentas propias, y sus reglas no mencionan los bots.
+  - En rondas para que, si el laptop se detiene, los cuatro agentes tengan datos parecidos.
+  - Esto reemplaza el límite "un agente por cuenta y sin orden aleatorio": el orden ahora rota cada 5 series.
+- **Series entre cuentas propias:** si igual ocurre una, queda marcada `contra_propia` y se excluye del análisis.
+- **Comprobaciones previas:**
+  - inicio de sesión de las tres cuentas registradas;
+  - md5 de los 11 checkpoints copiados del servidor;
+  - ensayo sin conexión de los cuatro agentes: `obs_mega_live`, memoria de serie, vocabulario md2 y repertorio;
+  - calculadora de daño local en el laptop.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7059,4 +7080,5 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§4.57 fijado** (usuario: «ejecuta y agrega al paper»): F, G e I de la Conclusión con el pool de 5 (`p5`) y con 5 equipos nunca vistos de `eval_md` (`n5`, regla fija `novel5.select_novel5`); 800 series por cruce y condición; R-NV1/R-NV2 (ventaja propia de F e I > 0, Holm m = 2). Cola `novel5_queue.sh`. |
 | 2026-12-22 | **§4.58 fijado** (usuario: reentrenar los 3 primeros con la corrección de la Mega y +1M pasos; ladder M-D BO3 desde el laptop con el pool de 5; resultado al paper): F' = brazo `mega` de §4.56; I' y J' desde F' (+1M, cola `ijk_mega_queue.sh`, espera NOVEL5_DONE); ladder con `scripts/online/ladder_md_bo3.py` (rival anonimizado, descriptivo). Desviación declarada: `obs_mega_live` sin R-MG1. |
 | 2026-12-22 | **§4.58 enmienda A** (usuario: «los 4 primeros quedan en el primero y serán los 4 que jugarán el ladder»): entra K' (QD-PPGA desde F', +1M); la cola de I'/J', todavía en espera, se detiene y se relanza con K en `_v15`. |
+| 2026-12-23 | **§4.58 enmienda B** (usuario: 50 series por agente, arranca al terminar la cola, K' sin contraseña): credenciales fuera del repositorio (`--env-file`, `.env` versionado no se usa), agentes de a uno en rondas de 5 (`ladder_rotation.sh`) para que nuestras cuentas no se crucen, marca `contra_propia`, nombres de cuenta fuera del repositorio y del paper. |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |
