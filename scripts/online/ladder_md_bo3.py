@@ -122,7 +122,7 @@ def make_player(args, account, server, team_export: str):
                 self._series_class = team_class_from_battle(battle)
                 want = repertoire_for(args.repertorio, str(Path(args.checkpoint).resolve()), self._series_class)
                 if want != self._loaded_ck:
-                    self.agent.load(want)
+                    self.agent.load(want, map_location='cpu')
                     self._loaded_ck = want
             return super().teampreview(battle, *a, **kw)
 
@@ -142,7 +142,7 @@ async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
     p.series_reset()
     p._series_class = None
     if p._loaded_ck != p.checkpoint_path:
-        p.agent.load(p.checkpoint_path)
+        p.agent.load(p.checkpoint_path, map_location='cpu')
         p._loaded_ck = p.checkpoint_path
     before = set(p.battles)
     t0 = time.time()
@@ -221,6 +221,12 @@ async def main_async(args) -> int:
         print(f"[ladder] checkpoint: obs_mega_live={getattr(a.cfg, 'obs_mega_live', None)} "
               f"series_memory={getattr(a.cfg, 'series_memory', None)} combat_vocab={getattr(a.cfg, 'combat_vocab', None)}",
               flush=True)
+        if args.repertorio:  # cada red del repertorio se carga en CPU como en la partida (las élites vienen de la GPU)
+            rep = json.loads(Path(args.repertorio).read_text(encoding='utf-8'))
+            for cls in rep:
+                want = repertoire_for(args.repertorio, str(Path(args.checkpoint).resolve()), cls)
+                a.load(want, map_location='cpu')
+                print(f'[ladder] repertorio {cls}: {Path(want).name} carga ok', flush=True)
         print(f'[ladder] próximas series: {plan[:5]}; cuenta {("configurada" if pwd else "sin registrar (sin contraseña)") if user else "FALTA"}; '
               f'sal {"configurada" if salt else "FALTA"}', flush=True)
         return 0

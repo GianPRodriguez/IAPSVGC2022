@@ -3651,6 +3651,22 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
   - ensayo sin conexión de los cuatro agentes: `obs_mega_live`, memoria de serie, vocabulario md2 y repertorio;
   - calculadora de daño local en el laptop.
 
+**Enmienda C (23-12-2026, con el ladder en marcha): falla del repertorio en CPU, series excluidas y repetidas.**
+- **Falla.** Las élites del repertorio de I', J' y K' (`elite_*.pt`) se guardaron en la GPU del servidor. Al cambiar de
+  red en la vista previa, el laptop (solo CPU) no pudo cargarlas: el agente no eligió equipo y perdió o quedó trabado.
+  El ensayo sin conexión solo cargaba la red principal, así que no la detectó.
+- **Afectadas:** solo las series contra un arquetipo con élite propia.
+  - I': series 0, 2 y 4 (rivales trick room y clima).
+  - J': la serie 1, que quedó trabada y no se anotó.
+  - F' no usa repertorio y K' aún no había jugado.
+- **Corrección** (`ladder_md_bo3.py`): toda recarga de red usa `map_location='cpu'`, y el ensayo sin conexión carga
+  ahora todas las redes del repertorio. Se comprobaron los 12 cambios de I', J' y K'.
+- **Tratamiento:**
+  - Las series afectadas pasan a `series_excluidas.jsonl`, con el motivo.
+  - No cuentan para las 50 y se juegan otras en su lugar.
+  - La serie trabada de J' sí movió el rating del ladder. Por eso se informa el rating final como está, con esta nota.
+- **Fuera de las 50 por agente se informan:** el número de series excluidas por agente y su resultado.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7139,5 +7155,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§4.58 fijado** (usuario: reentrenar los 3 primeros con la corrección de la Mega y +1M pasos; ladder M-D BO3 desde el laptop con el pool de 5; resultado al paper): F' = brazo `mega` de §4.56; I' y J' desde F' (+1M, cola `ijk_mega_queue.sh`, espera NOVEL5_DONE); ladder con `scripts/online/ladder_md_bo3.py` (rival anonimizado, descriptivo). Desviación declarada: `obs_mega_live` sin R-MG1. |
 | 2026-12-22 | **§4.58 enmienda A** (usuario: «los 4 primeros quedan en el primero y serán los 4 que jugarán el ladder»): entra K' (QD-PPGA desde F', +1M); la cola de I'/J', todavía en espera, se detiene y se relanza con K en `_v15`. |
 | 2026-12-23 | **§4.58 enmienda B** (usuario: 50 series por agente, arranca al terminar la cola, K' sin contraseña): credenciales fuera del repositorio (`--env-file`, `.env` versionado no se usa), agentes de a uno en rondas de 5 (`ladder_rotation.sh`) para que nuestras cuentas no se crucen, marca `contra_propia`, nombres de cuenta fuera del repositorio y del paper. |
+| 2026-12-23 | **§4.58 enmienda C** (con el ladder en marcha): las élites del repertorio venían de la GPU y no cargaban en el laptop → I' perdió o se trabó contra trick room y clima (series 0, 2 y 4) y J' se trabó en su serie 1. Corregido (`map_location='cpu'`, ensayo sin conexión carga todo el repertorio); series afectadas excluidas y repetidas. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |
