@@ -266,6 +266,12 @@ def main(argv=None) -> int:
     for k, v in MD_ENV.items():
         os.environ[k] = v
     os.environ.pop('PS_RL_STRICT', None)
+    if sys.platform == 'win32' and not args.dry_run:
+        try:  # mientras corre, Windows no suspende el equipo (no cambia la configuración de energía)
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+        except Exception:
+            pass
     return asyncio.run(main_async(args))
 
 
