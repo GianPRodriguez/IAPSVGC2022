@@ -4710,6 +4710,64 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.57 I', J' y K' desde F' (§4.58 parte A): ninguno se separa de F'; los cuatro van al ladder (23-12-2026, código `aba39f3`)
+
+Cola `ijk_mega_queue.sh` en `_v15`. Arrancó a las 10:31 del 22-12, al terminar §4.57, y escribió `IJKM_DONE ok` a las
+13:30 del 23-12.
+- Pruebas: 77 ok. Humo ok: la bandera `obs_mega_live` está en los checkpoints y en el entorno de I', J' y K'.
+- La caché de 145 GB se borró antes de evaluar, como prevé la cola.
+- La evaluación terminó 36 de 36 diagnósticos, sin fallos.
+
+**Entrenamiento** (+1M pasos desde F', 1 semilla):
+
+| Agente | Tiempo | Celdas del archivo | Especialistas por arquetipo |
+|---|---|---|---|
+| I' (QD-PPO) | 8 h 44 min | 14 | clima, trick room |
+| J' (QD-PGA) | 7 h 04 min | 36 | clima, tailwind |
+| K' (QD-PPGA) | 6 h 36 min | 65 | clima, tailwind |
+
+**Evaluación pareada frente a F'** (descriptiva; misma partida para los dos; diferencia QD − F' en puntos, IC 95 %):
+
+| Grupo | Pares | F' | I' | J' | K' |
+|---|---|---|---|---|---|
+| `eval` (rivales n2b) | 960 | 82,3 % | −0,4 [−2,9, +2,0] | −0,4 [−3,0, +2,1] | −1,0 [−3,3, +1,4] |
+| N2a (nivel 4, clima + TR + tailwind) | 960 | 72,8 % | +1,0 [−2,3, +4,0] | −2,2 [−5,2, +0,6] | −1,4 [−4,5, +1,5] |
+| N2a M-D | 960 | 72,4 % | −0,5 [−3,9, +2,8] | −2,0 [−4,9, +1,0] | −2,5 [−5,5, +0,5] |
+| `eval_md` descriptivo (sin plan + terreno) | 320 | 65,9 % | −0,6 [−6,6, +5,3] | +2,5 [−3,4, +8,4] | −1,6 [−7,2, +4,1] |
+| QD − F' en `eval` (indicador Q-D1) | — | — | +0,3 [−1,8, +2,3] | −1,3 [−3,3, +0,7] | −1,2 [−3,2, +0,7] |
+
+Celdas por arquetipo con IC que excluye 0:
+- I' contra clima en N2a: −6,9 [−12,2, −1,2].
+- I' contra trick room en N2a: +6,2 [+1,2, +11,2].
+- J' contra clima en N2a: −7,8 [−13,1, −2,5].
+
+Hay 36 celdas sin corrección por multiplicidad, así que esas tres se leen como pistas, no como hallazgos.
+
+**Lectura.**
+- **Ninguno se separa de F'.** Todos los IC globales incluyen 0. Ninguno cumple "sin retroceso" con cota −1,5: las cotas
+  inferiores en N2b van de −2,6 a −3,1, y en N2a de −1,5 a −4,7. Igual que en §5.53, el archivo no mejora la política
+  desplegada.
+- **Diferencia con §5.53.** Allí el control era F con el mismo millón de pasos extra, y los QD perdían 4–6 pts. Aquí el
+  control es F' *sin* pasos extra, y los QD quedan a la par. Es coherente con que el millón extra de §5.53 ayudó al
+  control.
+- **Diversidad.** J' y K' superan las 20 celdas (Q-F1), con 36 y 65; I' queda en 14, como en el corte.
+- **Ladder.** Sin regla de adopción (§4.58): F', I', J' y K' van al ladder tal como están.
+
+**Límites declarados.**
+- Una semilla.
+- El informe automático (`ijk.md`) lleva el título de §4.55 y llama "control" a F'. Aquí el control es F', no F + 1M.
+
+**FODA (indicadores):**
+
+| Indicador | I' | J' | K' |
+|---|---|---|---|
+| Q-F1 (> 20 celdas) | no (14) | sí (36) | sí (65) |
+| Q-D1 (QD − control ≤ 0) | no (+0,3) | sí (−1,3) | sí (−1,2) |
+| Q-D2 (val − eval > 5) | no | no | no |
+| Q-O2 (ronda 2, > 3 en algún arquetipo) | sí | sí | no |
+
+Todos los IC incluyen 0, así que los veredictos de Q-D1 son "sin evidencia".
+
 ### 5.56 Equipos nuevos (§4.57): con equipos que nunca vieron, F e I caen muy por debajo de G (R-NV1 ✅, R-NV2 ✅) (22-12-2026, código `63bc46c`)
 
 Cola `novel5_queue.sh` en `_v13`: arranque 07:49, `NOVEL5_DONE ok` a las 10:26 del 22-12. Pruebas, md5 de los
