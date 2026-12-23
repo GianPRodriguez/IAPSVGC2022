@@ -3667,6 +3667,22 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
   - La serie trabada de J' sí movió el rating del ladder. Por eso se informa el rating final como está, con esta nota.
 - **Fuera de las 50 por agente se informan:** el número de series excluidas por agente y su resultado.
 
+**Enmienda D (23-12-2026, con el ladder en marcha): serie decidida que no se cerraba.**
+- **Falla.** En BO3, poke-env cuenta la serie en la sala del BO3 y `ladder(1)` solo vuelve cuando llega el «win» de esa
+  sala. La serie 1 de J' (15:15) terminó 0-2, pero ese mensaje no llegó, probablemente porque el rival salió de la sala.
+  El ejecutor quedó esperando ~2 h. Su corte por inactividad (4 min) no actuaba porque corría después de `ladder(1)`.
+- **Corrección** (`ladder_md_bo3.py`):
+  - `ladder(1)` corre como tarea en paralelo y la serie la cierra el bucle propio: decidida, o 4 min sin cambios.
+  - Si poke-env no termina en 90 s, la tarea se cancela y su contador de partidas se vacía para la serie siguiente.
+  - La fila lleva `cierre_forzado`. Hay una prueba nueva que reproduce el caso, y las 7 pruebas pasan.
+- **Tratamiento:**
+  - Esta serie **sí cuenta**: el juego no se afectó, solo el registro. Excluirla quitaría una derrota y sesgaría el
+    resultado a favor.
+  - Se anotó desde las repeticiones locales, con la marca `anotada_desde_replay`: resultado, turnos, equipo propio,
+    clase del rival por las hojas vistas y rival anonimizado.
+  - Los campos que no se pueden recuperar (rating, decisiones, duración) quedan vacíos.
+- **Se informan:** el número de series con `cierre_forzado` por agente.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7156,5 +7172,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-22 | **§4.58 enmienda A** (usuario: «los 4 primeros quedan en el primero y serán los 4 que jugarán el ladder»): entra K' (QD-PPGA desde F', +1M); la cola de I'/J', todavía en espera, se detiene y se relanza con K en `_v15`. |
 | 2026-12-23 | **§4.58 enmienda B** (usuario: 50 series por agente, arranca al terminar la cola, K' sin contraseña): credenciales fuera del repositorio (`--env-file`, `.env` versionado no se usa), agentes de a uno en rondas de 5 (`ladder_rotation.sh`) para que nuestras cuentas no se crucen, marca `contra_propia`, nombres de cuenta fuera del repositorio y del paper. |
 | 2026-12-23 | **§4.58 enmienda C** (con el ladder en marcha): las élites del repertorio venían de la GPU y no cargaban en el laptop → I' perdió o se trabó contra trick room y clima (series 0, 2 y 4) y J' se trabó en su serie 1. Corregido (`map_location='cpu'`, ensayo sin conexión carga todo el repertorio); series afectadas excluidas y repetidas. |
+| 2026-12-23 | **§4.58 enmienda D** (con el ladder en marcha): una serie BO3 decidida (J' serie 1, 0-2) no se cerraba porque `ladder(1)` de poke-env esperaba el «win» de la sala del BO3. Ahora `ladder(1)` corre en paralelo, el cierre lo decide el bucle propio y hay cancelación con vaciado del contador a los 90 s (`cierre_forzado`). La serie cuenta y se anotó desde las repeticiones locales. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |

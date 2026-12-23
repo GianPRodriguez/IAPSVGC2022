@@ -49,6 +49,7 @@ MD_ENV = {
 SEED = 20261222
 IDLE_S = 240.0          # sin partida nueva ni turnos durante este tiempo → la serie se da por cerrada
 SERIES_MAX_S = 3 * 3600.0
+LADDER_GRACE_S = 90.0   # tras decidirse la serie, espera máxima a que poke-env cierre su ladder(1)
 
 
 def read_env(path: Path) -> Dict[str, str]:
@@ -136,6 +137,34 @@ def make_player(args, account, server, team_export: str):
     return p
 
 
+async def close_ladder_task(p, task, grace_s: Optional[float] = None) -> bool:
+    """Espera a que ``p.ladder(1)`` termine; si no termina en ``grace_s``, lo cancela y deja el contador
+    de partidas de poke-env en cero para que la serie siguiente pueda empezar. Devuelve si hubo que forzarlo."""
+    try:
+        await asyncio.wait_for(asyncio.shield(task), LADDER_GRACE_S if grace_s is None else grace_s)
+        return False
+    except asyncio.TimeoutError:
+        pass
+    task.cancel()
+    try:
+        await task
+    except (asyncio.CancelledError, Exception):
+        pass
+
+    async def _drain():
+        q = p._battle_count_queue
+        while not q.empty():
+            q.get_nowait()
+            q.task_done()
+
+    loop = getattr(getattr(p, 'ps_client', None), 'loop', None)
+    if loop is not None and loop is not asyncio.get_running_loop():
+        await asyncio.wrap_future(asyncio.run_coroutine_threadsafe(_drain(), loop))
+    else:
+        await _drain()
+    return True
+
+
 async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
                           own: Optional[set] = None) -> Dict[str, Any]:
     """Busca una serie en el ladder y espera a que se decida. Devuelve la fila de ``series.jsonl``."""
@@ -146,7 +175,9 @@ async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
         p._loaded_ck = p.checkpoint_path
     before = set(p.battles)
     t0 = time.time()
-    await p.ladder(1)
+    # En BO3 poke-env cuenta la serie en la sala del BO3: si el «win» de esa sala no llega (rival que se va),
+    # p.ladder(1) no vuelve nunca. Por eso corre en paralelo y el cierre lo decide este bucle (§4.58 enm. D).
+    ladder_task = asyncio.ensure_future(p.ladder(1))
     loop_t, last_change, last_fp = time.time(), time.time(), None
     while True:
         new = [b for tag, b in p.battles.items() if tag not in before]
@@ -154,11 +185,14 @@ async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
         fp = (len(new), tuple(results), tuple(getattr(b, 'turn', 0) for b in new))
         if fp != last_fp:
             last_fp, last_change = fp, time.time()
-        if series_decided(results) and all(b.finished for b in new):
+        if new and series_decided(results) and all(b.finished for b in new):
             break
-        if time.time() - last_change > IDLE_S or time.time() - loop_t > SERIES_MAX_S:
+        if ladder_task.done() and new and all(b.finished for b in new):
+            break
+        if new and time.time() - last_change > IDLE_S or time.time() - loop_t > SERIES_MAX_S:
             break
         await asyncio.sleep(5)
+    forced = await close_ladder_task(p, ladder_task)
     new = sorted((b for tag, b in p.battles.items() if tag not in before), key=lambda b: b.battle_tag)
     opp_names = {getattr(b, 'opponent_username', '') or '' for b in new} - {''}
     wins = sum(1 for b in new if b.won is True)
@@ -180,6 +214,7 @@ async def play_one_series(p, k: int, team_name: str, own_class: str, salt: str,
         'decisiones': p.decision_stats.as_dict() if hasattr(p, 'decision_stats') else {},
         'errores_memoria': getattr(p, 'live_series_errors', 0),
         'duracion_min': round((time.time() - t0) / 60, 1),
+        'cierre_forzado': forced,
     }
 
 

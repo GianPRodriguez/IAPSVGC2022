@@ -53,3 +53,40 @@ def test_own_accounts_reads_all_ladder_usernames(monkeypatch):
     monkeypatch.delenv('PS_LADDER_Z_USERNAME', raising=False)
     env = {'PS_LADDER_F_USERNAME': 'Cuenta Uno', 'PS_LADDER_K_USERNAME': 'Cuenta-Dos9', 'PS_USERNAME': 'otro'}
     assert L.own_accounts(env) == {'cuentauno', 'cuentados9'}
+
+
+def test_series_closes_when_ladder_never_returns(monkeypatch):
+    """§4.58 enm. D: la serie se decide (0-2) pero el «win» de la sala BO3 no llega y ladder(1) no vuelve."""
+    import asyncio
+
+    monkeypatch.setattr(L, 'LADDER_GRACE_S', 0.05)
+    monkeypatch.setattr(L, 'IDLE_S', 60.0)
+
+    class FakeP:
+        def __init__(self):
+            self.battles = {}
+            self._battle_count_queue = asyncio.Queue(1)
+            self._loaded_ck = 'ck.pt'
+            self.checkpoint_path = 'ck.pt'
+            self._series_class = None
+            self.ps_client = NS(loop=None)
+
+        def series_reset(self):
+            pass
+
+        async def ladder(self, n):
+            await self._battle_count_queue.put(None)      # «init» de la sala BO3
+            for i in range(2):
+                self.battles[f'g{i}'] = NS(finished=True, won=False, turn=4, opponent_username='Rival X',
+                                           battle_tag=f'g{i}', rating=None, opponent_rating=None)
+            await self._battle_count_queue.join()          # nunca llega el «win»: se queda aquí
+
+    async def run():
+        p = FakeP()
+        p.ps_client.loop = asyncio.get_running_loop()
+        row = await asyncio.wait_for(L.play_one_series(p, 3, 'eq', 'clima', 'sal', set()), 30)
+        return p, row
+
+    p, row = asyncio.run(run())
+    assert row['resultado'] == 'perdida' and row['derrotas'] == 2 and row['cierre_forzado'] is True
+    assert p._battle_count_queue.empty() and p._battle_count_queue._unfinished_tasks == 0
