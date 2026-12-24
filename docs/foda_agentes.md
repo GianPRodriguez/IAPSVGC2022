@@ -227,7 +227,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego q
 
 | Orden | Agente | Punto débil | Acción | Estado |
 |---|---|---|---|---|
-| 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, §4.62 | §4.60 terminada: combate mejor con M-C + ajuste M-D, y faltan datos (§5.59); §4.62 terminada: memoria y contexto no mejoran con esa receta (§5.60); §4.67 repite con el BC fijo |
+| 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, §4.62 | §4.60 terminada: combate mejor con M-C + ajuste M-D, y faltan datos (§5.59); §4.62 terminada: memoria y contexto no mejoran con esa receta (§5.60); §4.67 con el BC fijo: el contexto predice mejor la vista previa, pero no juega mejor (§5.62). Sigue el BC de §4.60 |
 | 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %) y §4.63 (ancla humana), con rivales del pool v5 | Colas preparadas, sin encolar |
 | 3 | F | Primera partida de la serie, Trick Room y clima (escalera en curso) | Diagnóstico al cerrar la escalera (§4.58) | Espera datos |
 | 4 | E | No se separa de las heurísticas | §4.65: revisar valores Q; si fallan, retornos de 3 pasos | Cola preparada, sin encolar |

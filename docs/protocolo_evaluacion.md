@@ -3923,7 +3923,7 @@ control es ese F sin entrenar más. Semillas nuevas desde 86000.
 
 ### 4.67 BC fijo, solo se entrena la rama nueva (24-12-2026, prerregistrado antes de medir; exploratorio)
 
-**Estado:** aprobada por el usuario el 24-12 y encolada en `_v19`.
+**Estado:** terminada el 24-12 (`_v19`, código `6ea62f3`); resultados en §5.62.
 
 **Pregunta.** En §5.60 las ramas nuevas casi no aprendieron, porque se ajustaba toda la red y la parada temprana cortaba antes.
 Con el BC de §4.60 congelado, ¿la memoria de turnos o el contexto de la serie mejoran la imitación?
@@ -5015,6 +5015,37 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.62 BC fijo con la rama nueva (§4.67): el contexto imita mejor la vista previa (R-RC2 ✅), pero desplegado pierde más; no cambia el BC (24-12-2026, código `6ea62f3`)
+
+Cola `bc_branch_queue.sh` en `_v19`, de 05:59 a 06:25 (26 min). Pruebas y ensayo ok; `BCRAMA_DONE ok`. Exploratoria.
+
+| Comparación | Filas | NLL antes | NLL después | Diferencia [IC 95 %] | Regla |
+|---|---|---|---|---|---|
+| Combate `tm8` − `base` | todas (16 264; 73 jugadores) | 1,345 | 1,345 | 0,000 | R-RC1 ❌, R-RC3 ❌ |
+| Vista previa `pv_ctx` − `pv_base` | todas (1 189; 71 jugadores) | 4,350 | 4,180 | −0,171 [−0,282, −0,096] | R-RC2 ✅ (p Holm 0,0002) |
+| Vista previa | partidas 2 y 3 (637; 59 jugadores) | 4,345 | 4,024 | −0,322 [−0,494, −0,184] | descriptivo |
+
+| Fuerza: series BO3 que gana F' (menos = BC más fuerte) | Pares | Antes | Después | Diferencia [IC 95 %] |
+|---|---|---|---|---|
+| `pv_ctx` en modo `bc` − regla `arq` | 600 | 84,5 % | 89,5 % | **+5,0 [+1,5, +8,7]** |
+
+| Partidas que gana F' (descriptivo) | Partida 1 | Partida 2 | Partida 3 |
+|---|---|---|---|
+| Regla `arq` | 79,5 % | 79,7 % | 67,1 % |
+| `pv_ctx` | 81,7 % | 81,5 % | 77,8 % |
+
+**Decisión.** Combate `base` y vista previa `arq`: sigue `base_v6.env`. No se escribe `base_v7.env`.
+
+**Lectura.**
+- **Combate:** con las 3 tasas y las 3 semillas ganó la época 0. La rama no mejoró la validación en ningún momento, tampoco sin
+  historia. Con estos datos y esta arquitectura, la memoria de turnos no aporta.
+- **Vista previa:** saber qué trajo cada lado y el marcador sí ayuda a predecir qué trae una persona, y la mejora está en las
+  partidas 2 y 3, como se esperaba. Esto confirma que la causa de §5.60 era la receta.
+- **Imitar mejor no es jugar mejor.** Desplegada, esa vista previa pierde más series que la regla. La comparación mezcla dos
+  cambios, imitar en vez de usar la regla y añadir el contexto, así que no se puede atribuir la pérdida al contexto.
+- La tasa elegida (3e-3) es la mayor de las probadas; una mayor podría imitar todavía mejor.
+- Uso posible, sin probar: como **predictor** de lo que traerá el rival en las partidas 2 y 3, no como forma de elegir.
 
 ### 5.61 Ladder Reg M-D BO3 contra rivales reales (§4.58, parte B): los cuatro agentes ganan alrededor de 1 de cada 4 series (24-12-2026)
 
@@ -7619,6 +7650,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
+| 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
 | 2026-12-24 | **§5.60 BC avanzado** (`BCADV_DONE ok` 00:34, lanzado con el OK del usuario): R-AV1, R-AV2 y R-AV3 ❌; las ramas nuevas casi no se movieron de cero. Sigue `base_v6.env`. |

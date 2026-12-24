@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.58** (BC avanzado medido y no adoptado, §30 y protocolo §5.60; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.59** (BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -650,6 +650,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.59** | 2026-12-24 | §4.67 terminada (§5.62): la memoria de turnos no aporta; el contexto de la serie imita mejor la vista previa, pero pierde más series que la regla `arq`. Sigue el BC de §4.60 |
 | **0.58** | 2026-12-24 | `--freeze-base` y cola de §4.67: solo se entrena la memoria de turnos o el contexto de la serie |
 | **0.57** | 2026-12-24 | §4.62 terminada (§5.60): memoria de turnos y contexto de la serie no mejoran; las ramas casi no se entrenan al ajustar toda la red. Sigue el BC de §4.60 |
 | **0.56** | 2026-12-24 | §4.60 terminada (§5.59): el combate pasa a M-C + ajuste M-D, la vista previa sigue solo M-D, y más partidas M-D ayudan. §4.62 encolada |
