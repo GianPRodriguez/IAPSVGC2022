@@ -1,6 +1,6 @@
 # Train Report — qd_ppo
 status: DONE
-generated_at_utc: 2026-12-24T03:03:40.526765+00:00
+generated_at_utc: 2026-10-11T02:06:08.664027+00:00
 seed: 0
 device: cpu
 smoke: true
@@ -13,12 +13,12 @@ n_outer: 7
 
 ## Budget
 steps: 5632 / 6000 (93.9%) [5.6k/6.0k]
-elapsed: 1m37s (97.3s)
-steps_per_sec: 57.86
+elapsed: 36s (36.5s)
+steps_per_sec: 154.37
 
 ## Outcome metrics
 coverage: 0.01
-qd_score: 1
+qd_score: 0
 best_f: 0
 accepts: 1
 emits: 15

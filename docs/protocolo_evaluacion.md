@@ -5117,6 +5117,9 @@ mismo rival no son independientes:
   programas entre ellos.
 - El rating del rival casi nunca quedó registrado.
 
+**Análisis de las derrotas** (posterior, descriptivo): `ladder_analisis_derrotas.md`. Lo más claro: los agentes hacen 0,11 cambios
+voluntarios por partida y sus rivales 0,95.
+
 ### 5.60 BC avanzado (§4.62): ni la memoria de turnos ni el contexto de la serie mejoran con esta receta (R-AV1 ❌, R-AV2 ❌, R-AV3 ❌) (24-12-2026, código `8654126`)
 
 Cola `bc_adv_queue.sh` en `_v18`, de 00:04 a 00:34 (30 min). Pruebas y ensayo previo ok; `BCADV_DONE ok`.
