@@ -5016,6 +5016,76 @@ nivel 3. El nivel 4 es descriptivo.
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
 
+### 5.61 Ladder Reg M-D BO3 contra rivales reales (§4.58, parte B): los cuatro agentes ganan alrededor de 1 de cada 4 series (24-12-2026)
+
+F', I', J' y K' jugaron 50 series cada uno en rondas de 5, del 23-12 13:35 al 24-12 06:13 (`LADDER_DONE`). Resultado
+**descriptivo**: rivales no controlados. Informe: `scripts/online/ladder_report.py`.
+
+| Agente | Series ganadas [IC 95 % de Wilson] | Partida 1 | Partida 2 | Partida 3 |
+|---|---|---|---|---|
+| F' | 15/48 = 31.2 % [19.9, 45.3] | 25 % (48) | 40 % (48) | 47 % (17) |
+| I' | 10/47 = 21.3 % [12.0, 34.9] | 19 % (47) | 23 % (47) | 50 % (12) |
+| J' | 9/47 = 19.1 % [10.4, 32.5] | 30 % (47) | 21 % (47) | 20 % (10) |
+| K' | 11/46 = 23.9 % [13.9, 37.9] | 26 % (46) | 24 % (46) | 47 % (15) |
+| Total | 45/188 = 23.9 % [18.4, 30.5] | 25 % (188) | 27 % (188) | 43 % (54) |
+
+| Agente | Rating final | Rating máximo | Rating mediano del rival | Series jugadas | Sin decidir | Contra propia | Excluidas | Cierre forzado | Decisiones | Excepciones | Rivales distintos |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| F' | 1089 | 1163 | — | 50 | 2 | 0 | 0 | 1 | 2727 | 0 | 21 |
+| I' | 1030 | 1160 | 1043 | 50 | 3 | 0 | 3 | 0 | 2711 | 0 | 25 |
+| J' | 1000 | 1146 | — | 50 | 3 | 0 | 0 | 2 | 2386 | 0 | 24 |
+| K' | 1013 | 1181 | 1000 | 50 | 4 | 0 | 0 | 2 | 2781 | 0 | 25 |
+
+| Clase del equipo propio | Series ganadas [IC 95 %] | Partida 1 | Partida 2 | Partida 3 |
+|---|---|---|---|---|
+| clima | 8/44 = 18.2 % [9.5, 32.0] | 23 % (44) | 20 % (44) | 40 % (15) |
+| sin plan | 7/23 = 30.4 % [15.6, 50.9] | 26 % (23) | 30 % (23) | 60 % (5) |
+| tailwind | 16/57 = 28.1 % [18.1, 40.8] | 26 % (57) | 28 % (57) | 54 % (13) |
+| terreno | 6/22 = 27.3 % [13.2, 48.2] | 36 % (22) | 41 % (22) | 22 % (9) |
+| trick_room | 8/42 = 19.0 % [10.0, 33.3] | 19 % (42) | 24 % (42) | 42 % (12) |
+
+| Clase del equipo rival | Series ganadas [IC 95 %] | Partida 1 | Partida 2 | Partida 3 |
+|---|---|---|---|---|
+| clima | 4/10 = 40.0 % [16.8, 68.7] | 40 % (10) | 40 % (10) | 50 % (4) |
+| sin plan | 7/23 = 30.4 % [15.6, 50.9] | 30 % (23) | 35 % (23) | 43 % (7) |
+| tailwind | 24/121 = 19.8 % [13.7, 27.8] | 19 % (121) | 22 % (121) | 47 % (30) |
+| terreno | 3/11 = 27.3 % [9.7, 56.6] | 27 % (11) | 36 % (11) | 40 % (5) |
+| trick_room | 7/23 = 30.4 % [15.6, 50.9] | 43 % (23) | 35 % (23) | 25 % (8) |
+
+- Marcadores: 2-1: 23, 2-0: 22, 1-2: 31, 0-2: 112.
+- Turnos medianos: ganadas 6, perdidas 7.
+- Partidas de 3 turnos o menos: ganadas 13, perdidas 5.
+- Rivales distintos en total: 53; con 3 series o más: 12 (143 series).
+
+**Concentración de rivales.** Solo hubo 53 rivales, y 3 de ellos jugaron 80 de las 188 series decididas. Las series contra el
+mismo rival no son independientes:
+
+| Corte | Series ganadas |
+|---|---|
+| Total, IC 95 % con remuestreo por rival | 23,9 % [19,5, 29,5] |
+| Los 3 rivales más repetidos (los 3 casi siempre con tailwind) | 18/80 = 22,5 % |
+| Los otros 50 | 27/108 = 25,0 % |
+| Rivales con 1 o 2 series | 14/45 = 31,1 % |
+
+**Lectura.**
+- **Los agentes son débiles frente al ladder**, también al quitar a los rivales más repetidos. El rating empieza en 1000, que es
+  el piso, y los cuatro terminaron entre 1000 y 1089. El máximo fue 1181.
+- Entre agentes no hay diferencia clara: todos los intervalos se cruzan. F' tiene la cifra más alta (31,2 %).
+- **La victoria interna no se traslada.** Estos agentes ganan ≈ 70 % al BC (§5.54) y aquí ≈ 24 % de las series: el BC es un rival
+  mucho más débil que las personas de este ladder.
+- Ganan la partida 1 el 25 % de las veces, la 2 el 27 % y la 3 el 43 %. La 3 solo existe cuando ya ganaron una de las dos
+  primeras, así que ese 43 % no demuestra adaptación.
+- 112 de 143 derrotas fueron 0-2. No hubo excepciones de decisión ni errores de memoria: no es una falla del programa.
+- Las clases más flojas del equipo propio son clima (18,2 %) y trick room (19,0 %), sin separación estadística. Tailwind rival es
+  el 64 % de las series.
+
+**Límites.**
+- 12 series sin decidir quedan fuera de los porcentajes; en 7 el agente iba ganando, en 2 iba perdiendo y en 3 iban iguales cuando se cortó.
+- 3 series de I' se excluyeron y se repitieron (enmienda C).
+- No se sabe si los rivales eran personas. Los dos más repetidos jugaron 33 y 31 series a lo largo de unas 15 horas; puede haber
+  programas entre ellos.
+- El rating del rival casi nunca quedó registrado.
+
 ### 5.60 BC avanzado (§4.62): ni la memoria de turnos ni el contexto de la serie mejoran con esta receta (R-AV1 ❌, R-AV2 ❌, R-AV3 ❌) (24-12-2026, código `8654126`)
 
 Cola `bc_adv_queue.sh` en `_v18`, de 00:04 a 00:34 (30 min). Pruebas y ensayo previo ok; `BCADV_DONE ok`.
@@ -7549,6 +7619,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
+| 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
 | 2026-12-24 | **§5.60 BC avanzado** (`BCADV_DONE ok` 00:34, lanzado con el OK del usuario): R-AV1, R-AV2 y R-AV3 ❌; las ramas nuevas casi no se movieron de cero. Sigue `base_v6.env`. |
 | 2026-12-23 | **§5.59 BC con M-C y ajuste M-D** (`BCPRE_DONE ok` 23:18): R-BC1 ✅ (NLL −0,068), R-BC2 ❌, R-BC3 ❌, R-BC4 «faltan datos» en las dos piezas; `base_v6.env`. |

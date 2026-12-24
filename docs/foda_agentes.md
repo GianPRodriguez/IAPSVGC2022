@@ -236,6 +236,9 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego q
 | 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
 | 8 | E a K | Autojuego y rivales mixtos | Después de §4.60 y §4.61, con el BC dentro de la mezcla | Aplazado por el usuario |
 
+**Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
+(≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
+
 ## 6. Observaciones post hoc
 
 *(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
