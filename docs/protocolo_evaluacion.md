@@ -3780,7 +3780,7 @@ primero con M-C y luego se ajusta con M-D? Además, ¿sirve dar menos peso a las
 
 ### 4.61 F con más peso del BC humano (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar. Va después de §4.60.
+**Estado:** lanzada el 24-12 con el OK del usuario (`_v20`), con el BC de `base_v6.env` (§5.59 y §5.62).
 
 **Pregunta.** F entrenó con el BC en el 25 % de sus partidas (mosaico `bcmd`). ¿Mejora si sube al 50 %?
 
@@ -7650,6 +7650,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
+| 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
