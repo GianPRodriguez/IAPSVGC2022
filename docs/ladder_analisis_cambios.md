@@ -26,7 +26,7 @@ Por cada Pokémon activo con un cambio legal, con las mismas matrices de daño y
 | Cambio claramente mejor | Está en peligro y un Pokémon de la banca recibe como máximo la mitad de su vida de cada rival activo y le quita al menos un cuarto a uno |
 | Criterio amplio | Un Pokémon de la banca recibe al menos 0,4 menos (en vida actual) y pega al menos igual |
 
-Los umbrales se fijaron antes de ver los resultados.
+Los umbrales de esta tabla se fijaron antes de ver los resultados; la fila del daño de los dos rivales juntos se añadió después.
 
 ## Cifras
 
