@@ -33,6 +33,10 @@ MOSAICS = {
     # última fase de BCMD (todos los rivales abiertos, expectimax ≈ 1/3 del peso de los demás).
     'bcmd': (('human_bc', 'random', 'greedy_solo', 'greedy_joint', 'greedy_joint_arq3', 'greedy_joint_arq4',
               'expectimax_bayesian'), (0.25, 0.14, 0.14, 0.14, 0.14, 0.14, 0.05)),
+    # F con más BC (§4.61): el imitador humano pasa del 25 al 50 %; dentro del resto pesan más los que juegan planes.
+    # Sin autojuego ni copias propias (decisión del usuario, 23-12-2026).
+    'humano': (('human_bc', 'random', 'greedy_solo', 'greedy_joint', 'greedy_joint_arq3', 'greedy_joint_arq4',
+                'expectimax_bayesian'), (0.50, 0.05, 0.07, 0.08, 0.12, 0.12, 0.06)),
     # Parte general de la elección del desplegado en M-D: los 4 rivales de la prueba N2b, por igual.
     'n2b': (('greedy_solo', 'greedy_joint', 'expectimax_bayesian', 'greedy_joint_arq3'), (0.25, 0.25, 0.25, 0.25)),
 }

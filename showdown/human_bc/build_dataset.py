@@ -103,6 +103,8 @@ def convert_unit(args) -> dict:
             cls = plan_class(tms.get(role) or [])
             sp = split_of(pid)
             reg = regulation_of(rec)
+            won = _won(rec, role)
+            gano = -1 if won is None else int(won)   # §4.60: peso de las partidas perdidas
             for s in res['samples']:
                 out['obs'].append(s.obs.astype(np.float16))
                 out['m0'].append(s.mask0 > 0)
@@ -110,7 +112,7 @@ def convert_unit(args) -> dict:
                 out['y0'].append(s.y0)
                 out['y1'].append(s.y1)
                 out['meta'].append((pid, rating, sp, KINDS[s.kind], s.turn, rec['id'], cls,
-                                    int(rec.get('partida') or 0), int(rec.get('uploadtime') or 0), reg))
+                                    int(rec.get('partida') or 0), int(rec.get('uploadtime') or 0), reg, gano))
                 st['muestras'] += 1
                 for slot, (lg, y, why) in enumerate(((s.legal0, s.y0, s.why[0]), (s.legal1, s.y1, s.why[1]))):
                     if y.any() or not lg:
@@ -118,7 +120,7 @@ def convert_unit(args) -> dict:
                         st[f'legales_s{slot}'] += int(lg)
             pv = res.get('preview')
             if pv:
-                out['preview'].append({**pv, 'jugador': pid, 'rating': rating, 'split': sp, 'clase': cls, 'reg': reg,
+                out['preview'].append({**pv, 'jugador': pid, 'rating': rating, 'split': sp, 'clase': cls, 'reg': reg, 'gano': gano,
                                        'partida': rec.get('partida') or 0, 'id': rec['id']})
     for k, v in calc_stats().items():
         st['calc:' + k] += int(v) - int(calc0.get(k, 0))
@@ -143,7 +145,8 @@ def write_shard(out: Path, idx: int, buf: dict) -> None:
         tipo=np.array([m[3] for m in meta], dtype=np.int8), turno=np.array([m[4] for m in meta], dtype=np.int16),
         partida_id=np.array([m[5] for m in meta]), clase=np.array([m[6] for m in meta]),
         partida_serie=np.array([m[7] for m in meta], dtype=np.int8),
-        fecha=np.array([m[8] for m in meta], dtype=np.int64), reg=np.array([m[9] if len(m) > 9 else 0 for m in meta], dtype=np.int8))
+        fecha=np.array([m[8] for m in meta], dtype=np.int64), reg=np.array([m[9] if len(m) > 9 else 0 for m in meta], dtype=np.int8),
+        gano=np.array([m[10] if len(m) > 10 else -1 for m in meta], dtype=np.int8))
 
 
 def report(stats: Counter, out: Path, n_shards: int, secs: float, obs_dim: int) -> str:

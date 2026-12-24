@@ -3740,6 +3740,71 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
 - NLL de prueba M-D nuevo vs vigente, con IC por jugador, global y por arquetipo.
 - Duración.
 
+### 4.60 BC: solo M-D frente a preentrenar con M-C y ajustar con M-D (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar (espera el OK del usuario). **Orden decidido por el usuario:** primero el BC, después F;
+todavía sin autojuego.
+
+**Pregunta.** §4.59 descarta M-C y con eso la mayoría de los datos. ¿Imita mejor a jugadores M-D un BC que aprende
+primero con M-C y luego se ajusta con M-D? Además, ¿sirve dar menos peso a las decisiones de partidas perdidas?
+
+**Brazos** (3 semillas de entrenamiento; receta m1, `--plan-obs`; todos ven la misma foto M-D, `md_snapshot_v5`):
+
+| Brazo | Combate | Vista previa |
+|---|---|---|
+| `md` | Desde cero, solo M-D | v2.1b → M-D |
+| `pre` | M-C → ajuste M-D (lr 1e-4) | v2.1b → M-C → M-D (lr 1e-4) |
+| `gana` | Como `pre`; en el ajuste, las decisiones de partidas perdidas pesan 0,5 (`HUMAN_BC_LOSS_WEIGHT`) | — |
+
+**Reglas.** El conjunto de prueba son jugadores M-D no vistos; el reparto por jugador es el mismo en M-C y M-D.
+
+| Regla | Condición |
+|---|---|
+| R-BC1 (combate) | NLL de `pre` < `md`: promedio de las 3 semillas por fila, un lado, remuestreo por jugador, Holm (m = 2, α = 0,05), ≥ 2 de 3 semillas a favor y ≥ 10 jugadores |
+| R-BC2 (vista previa) | Lo mismo con la vista previa |
+| R-BC3 (partidas ganadas) | Solo si R-BC1 ✅. `gana` reemplaza a `pre` si F' le gana menos (IC 95 % pareado que excluye 0) y su NLL en decisiones de partidas ganadas no empeora más de 1 % (límite superior de 95 %) |
+
+- Si R-BC1 o R-BC2 falla, esa pieza queda en `md`.
+- **Fuerza:** F' juega contra la semilla elegida por val de cada brazo, 200 partidas por clase (5 clases) en `eval_md`,
+  con la misma semilla base y la misma vista previa BC. `pre` frente a `md` es descriptivo.
+- **Salida:** ajuste m3 (clima y trick room) desde el ganador y `base_v6.env`, que no se activa sola.
+
+**Limitaciones.** La NLL mide imitación, no fuerza contra personas. R-BC3 usa solo a F' como rival.
+
+**Código:** `scripts/server/bc_pretrain_queue.sh` (marca `BCPRE_DONE`, espera `MDBASE5_DONE ok`),
+`showdown/human_bc/bc_pretrain_report.py`, `tests/test_bc_pretrain.py`.
+
+### 4.61 F con más peso del BC humano (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. Va después de §4.60.
+
+**Pregunta.** F entrenó con el BC en el 25 % de sus partidas (mosaico `bcmd`). ¿Mejora si sube al 50 %?
+
+| Rival de entrenamiento | `ctl` (`bcmd`) | `bch` (`humano`) |
+|---|---|---|
+| BC humano | 25 % | 50 % |
+| Aleatorio | 14 % | 5 % |
+| Greedy solo | 14 % | 7 % |
+| Greedy joint | 14 % | 8 % |
+| Joint nivel 3 | 14 % | 12 % |
+| Joint nivel 4 | 14 % | 12 % |
+| Expectimax | 5 % | 6 % |
+
+- Los dos brazos salen de F' (§4.56, brazo `mega`), con +1M pasos, optimizador nuevo, 3 semillas, pool de 5, pool v5 con
+  rivales solo M-D y el BC de `base_v6.env`.
+- **Sin autojuego:** ningún rival de entrenamiento es una copia de F ni de otro agente aprendido propio.
+- **Evaluación pareada** como §4.56, sin series. Los rivales `htr_md` y H no se usan para entrenar.
+
+| Regla | Condición |
+|---|---|
+| R-FB1 (mejora) | `bch` > `ctl` en N2a `eval_md`: McNemar de un lado, p < 0,05 con las semillas juntas, y ≥ 2 de 3 semillas a favor |
+| R-FB2 (sin retroceso) | Cota inferior pareada > −1,5 pts en N2b y en N2a `eval` |
+
+Se adopta `humano` si pasan las dos. **Limitación:** `htr_md` también es un BC, así que un mosaico con más BC puede
+favorecerse en ese rival; se informa además el resultado solo contra H. La prueba final es la escalera contra personas.
+
+**Código:** `scripts/server/f_bc_queue.sh` (marca `FBC_DONE`), `showdown/rl/f_bc_report.py`, `tests/test_bc_pretrain.py`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7232,5 +7297,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.58 enmienda D** (con el ladder en marcha): una serie BO3 decidida (J' serie 1, 0-2) no se cerraba porque `ladder(1)` de poke-env esperaba el «win» de la sala del BO3. Ahora `ladder(1)` corre en paralelo, el cierre lo decide el bucle propio y hay cancelación con vaciado del contador a los 90 s (`cierre_forzado`). La serie cuenta y se anotó desde las repeticiones locales. |
 | 2026-12-23 | **§4.58 enmienda E**: la cuenta sin registrar de K' no iniciaba sesión en el servidor oficial (assertion vacía de poke-env). Ahora usa `act=getassertion`, y sin sesión en 120 s el ejecutor sale con código 3. K' no había jugado ninguna serie. |
 | 2026-12-23 | **§4.59 prerregistrada**: base Reg M-D v5 solo M-D (decisión del usuario). BC con ≈ 6 000 BO3 M-D (robot + Showdown), sin M-C; pool v5 con las hojas nuevas y rivales de entrenamiento solo M-D (`PS_TEAM_MD_PROB=1`); adopción directa con comparación descriptiva contra el BC vigente; cola `md_base_v5_queue.sh`. |
+| 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |

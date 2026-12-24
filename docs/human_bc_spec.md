@@ -626,10 +626,27 @@ habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cam
 - **Adopción:** directa, por decisión del usuario. `bc_compare` contra el vigente es descriptivo.
 - **Pruebas:** `tests/test_md_base_v5.py` (4).
 
+## 29. BC con M-C y ajuste M-D, y mejoras siguientes (23-12-2026, protocolo §4.60)
+
+- **Conjunto:** `build_dataset.py` guarda `gano` (1 ganada, 0 perdida, −1 sin resultado) por decisión y por vista previa.
+- **Peso:** `HUMAN_BC_LOSS_WEIGHT` en (0, 1], 1 por defecto. Con un valor menor que 1 y un conjunto sin la columna, falla.
+- **Brazos, reglas y salida:** protocolo §4.60.
+
+**Diseños sin código** (cada uno pide su prerregistro y el OK del usuario):
+
+| Diseño | Qué cambia | Por qué | Qué falta |
+|---|---|---|---|
+| Vista previa rehecha | Condicionar a los 4 elegidos por el rival y al resultado de las partidas previas de la serie, y al plan del equipo | La formación exacta acierta 5,6 % (azar 1,4 %; medido en M-C); la regla de plan `arq` lo compensa solo en parte | Extraer lo que trajo el rival en las partidas previas |
+| Memoria de turnos | Transformer pequeño sobre los últimos turnos, con el codificador actual | La red ve un turno y un resumen de la serie, no la secuencia | Más datos: el BC ya sobreajusta entre las épocas 1 y 7. Va después de §4.60 |
+| BC como ancla de F | Penalización KL hacia el BC durante el PPO, decreciente | Evitar que F se aleje de jugadas humanas | Coeficiente por val. piKL ya falló (§5.33), pero ajustaba el BC al jugar, no el entrenamiento de F |
+| BC o F como guía de G | Prior y valor de hojas con la red de F, en lugar del rollout heurístico | G-F1 refutada (FODA) | Medir el costo por decisión |
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.54** | 2026-12-23 | Columna `gano`, `HUMAN_BC_LOSS_WEIGHT` y comparación solo M-D frente a M-C con ajuste M-D (§29, protocolo §4.60): prerregistro y cola, sin encolar |
+| **0.53** | 2026-12-23 | Base M-D v5 solo M-D (§28, protocolo §4.59) |
 | **0.52** | 2026-12-10 | Más datos M-D, pool v3 representativo por arquetipo y BC reentrenado con balance por regulación (§27, protocolo §4.51): pre-registro y cola |
 | **0.51** | 2026-12-10 | Resultado de md2 (§23, protocolo §5.47): la regla de tailwind no mejora a BCMD (R-MW1 ❌); BCMDW supera a C5MD (R-MW3 ✅, +2,6, p = 0,0011). BCMD sigue como base |
 | **0.50** | 2026-12-09 | Resultado de md1 (§22, protocolo §5.46): R-MD1 ❌ (N2a +1,3, p = 0,076); trick room +7,0, clima −2,8; reentrenar en M-D suma +3,8 frente a transferir (S-MD3 ✅) |

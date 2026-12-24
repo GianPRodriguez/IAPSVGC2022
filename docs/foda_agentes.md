@@ -221,6 +221,21 @@ room: (a) un especialista de TR entrenado desde cero con 300k pasos, el presupue
 corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validada y la curva plana del equipo propio TR
 (§5.50). Costo estimado: 6–8 h de cola. Se pre-registra (reglas y semillas) antes de medir y no corre antes del 20-12.
 
+### Orden acordado después del corte (23-12-2026)
+
+Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego queda para más adelante.
+
+| Orden | Agente | Punto débil | Acción | Estado |
+|---|---|---|---|---|
+| 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, los diseños de `human_bc_spec.md` §29 | Cola preparada, sin encolar |
+| 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %), con rivales del pool v5 | Cola preparada, sin encolar |
+| 3 | F | Primera partida de la serie, Trick Room y clima (escalera en curso) | Diagnóstico al cerrar la escalera (§4.58) | Espera datos |
+| 4 | E | No se separa de las heurísticas | Revisar valores Q; después, retornos de n pasos | Diseño |
+| 5 | G | Valora las hojas con un rollout heurístico | Red de F como prior y valor de hojas | Diseño |
+| 6 | H | Debajo de G; H-A1 sin medir | Medir las celdas sin visitar en la raíz | Diseño |
+| 7 | I, J, K | El archivo no supera a F + 1M pasos | En pausa; heredan las mejoras de F | En pausa |
+| 8 | E a K | Autojuego y rivales mixtos | Después de §4.60 y §4.61, con el BC dentro de la mezcla | Aplazado por el usuario |
+
 ## 6. Observaciones post hoc
 
 *(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
@@ -275,3 +290,4 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 | 0.1.5 | 2026-12-16 | §6: observación post hoc de la megapiedra en la observación (partida online). Sin cambios en las hipótesis. |
 | 0.1.6 | 2026-12-17 | §4: veredictos de G y H de la fase P3 (§5.52 del protocolo); §6: observación post hoc de G/H en M-D. Sin cambios en las hipótesis. |
 | 0.2 | 2026-12-22 | Cierre del corte: §4 con los veredictos de P2 (§5.53, I/J/K) y P4 (§5.54, Conclusión 2.0; bootstrap por series sobre `series/*.jsonl`, 1 000 réplicas); §5 con el plan de mejoramiento por agente (sin ejecutar: necesita el OK del usuario); §6 con observaciones post hoc de I/J/K, la Conclusión y §4.56 (§5.55, posterior al corte). Sin cambios en las hipótesis. |
+| 0.3 | 2026-12-23 | §5: orden acordado después del corte (primero BC, luego F, autojuego aplazado). Sin cambios en las hipótesis. |

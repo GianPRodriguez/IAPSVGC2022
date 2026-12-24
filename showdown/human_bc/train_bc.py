@@ -52,6 +52,7 @@ def load_dataset(data: Path) -> Dict[str, np.ndarray]:
             parts[k].append(z[k][keep])
         parts['jugador'].append(names[z['jugador'][keep]])
         parts['reg'].append(z['reg'][keep] if 'reg' in z.files else np.zeros(int(keep.sum()), dtype=np.int8))
+        parts['gano'].append(z['gano'][keep] if 'gano' in z.files else np.full(int(keep.sum()), -1, dtype=np.int8))
     if not parts:
         raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
     d = {k: np.concatenate(v) for k, v in parts.items()}
@@ -178,6 +179,14 @@ def weight_shares(w: np.ndarray, reg: np.ndarray, cls: np.ndarray) -> Dict[str, 
     return out
 
 
+def loss_weight() -> float:
+    """``HUMAN_BC_LOSS_WEIGHT`` (§4.60): peso de las decisiones de partidas perdidas; 1 (por defecto) = como siempre."""
+    v = float(os.environ.get('HUMAN_BC_LOSS_WEIGHT', '1') or 1)
+    if not 0.0 < v <= 1.0:
+        raise ValueError(f'HUMAN_BC_LOSS_WEIGHT debe estar en (0, 1]: {v}')
+    return v
+
+
 def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYER_CAP) -> np.ndarray:
     """Peso por rating × balance de arquetipos, con tope de peso por jugador (solo sobre ``idx``).
 
@@ -191,6 +200,12 @@ def sample_weights(d: Dict[str, np.ndarray], idx: np.ndarray, cap: float = PLAYE
         sel = reg == g
         lo, hi = float(r[sel].min()), float(r[sel].max())
         w[sel] = 1.0 + (r[sel] - lo) / max(1.0, hi - lo)
+    lw = loss_weight()
+    if lw < 1.0:
+        won = d['gano'][idx] if 'gano' in d else np.full(len(idx), -1, dtype=np.int8)
+        if not (won >= 0).any():
+            raise ValueError('HUMAN_BC_LOSS_WEIGHT < 1 pide un conjunto con la columna gano (reconstruir con build_dataset)')
+        w[won == 0] *= lw
     cls = d['clase'][idx]
     freq = {c: max(1, int((cls == c).sum())) for c in np.unique(cls)}
     cw = np.array([1.0 / math.sqrt(freq[c]) for c in cls])
@@ -419,6 +434,7 @@ def train(args) -> dict:
     res['plan_obs'] = plan
     res['pesos'] = weight_shares(w, d['reg'][tr], d['clase'][tr])
     res['balance_clases'] = class_balance()
+    res['peso_perdidas'] = loss_weight()
     res['validacion'] = 'cuota' if groups else 'conjunta'
     res['rating_cond'] = rc
     if rc:
