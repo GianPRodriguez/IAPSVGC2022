@@ -87,6 +87,8 @@ def check_regulation(regulation: str, *, mosaic: str, preview_checkpoint: Option
         from showdown.human_bc.foe import checkpoint_path
         if not Path(checkpoint_path()).is_file():
             bad.append(f'HUMAN_BC_CHECKPOINT no existe: {checkpoint_path()}')
+    from showdown.rl.league import missing_for
+    bad += missing_for(MOSAICS[mosaic][0])
     if not preview_checkpoint:
         bad.append('--preview-checkpoint vacío (pvMD o la que gane en md3)')
     if bad:

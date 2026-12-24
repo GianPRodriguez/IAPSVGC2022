@@ -223,7 +223,7 @@ corte con un ajuste fino de ~100k pasos con el equipo TR. Respaldo: F-A1 validad
 
 ### Orden acordado después del corte (23-12-2026)
 
-Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego queda para más adelante.
+Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego va después del ancla humana (§4.68).
 
 | Orden | Agente | Punto débil | Acción | Estado |
 |---|---|---|---|---|
@@ -234,7 +234,8 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego q
 | 5 | G | Valora las hojas con un rollout heurístico | §4.64: red de F como prior de la raíz (el valor en las hojas queda fuera por costo) | Cola preparada, sin encolar |
 | 6 | H | Debajo de G; H-A1 sin medir | §4.65: medir las celdas sin visitar en la raíz | Cola preparada, sin encolar |
 | 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
-| 8 | E a K | Autojuego y rivales mixtos | Después de §4.60 y §4.61, con el BC dentro de la mezcla | Aplazado por el usuario |
+| 8 | F (luego I, J, K) | Solo entrena contra heurísticas y el BC | §4.68: 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes, 10 % I'/J'/K' | Cola preparada, sin encolar; va después de §4.61 y §4.63 |
+| 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | Propuesta: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Primero, comprobar en las partidas del ladder y con el BC que aportan | Idea; sin reglas ni código |
 
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
@@ -294,3 +295,4 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego q
 | 0.1.6 | 2026-12-17 | §4: veredictos de G y H de la fase P3 (§5.52 del protocolo); §6: observación post hoc de G/H en M-D. Sin cambios en las hipótesis. |
 | 0.2 | 2026-12-22 | Cierre del corte: §4 con los veredictos de P2 (§5.53, I/J/K) y P4 (§5.54, Conclusión 2.0; bootstrap por series sobre `series/*.jsonl`, 1 000 réplicas); §5 con el plan de mejoramiento por agente (sin ejecutar: necesita el OK del usuario); §6 con observaciones post hoc de I/J/K, la Conclusión y §4.56 (§5.55, posterior al corte). Sin cambios en las hipótesis. |
 | 0.3 | 2026-12-23 | §5: orden acordado después del corte (primero BC, luego F, autojuego aplazado). Sin cambios en las hipótesis. |
+| 0.4 | 2026-12-24 | §5: autojuego preparado (§4.68) y propuesta de entradas nuevas a partir del ladder. Sin cambios en las hipótesis. |

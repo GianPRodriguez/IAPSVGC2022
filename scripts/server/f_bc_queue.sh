@@ -1,18 +1,23 @@
 #!/bin/bash
-# F con el BC humano (protocolo §4.61 y §4.63). PREPARADA, NO ENCOLADA. Sin autojuego ni copias propias como rivales.
+# F con el BC humano (protocolo §4.61 y §4.63) y con autojuego (§4.68). Cada experimento se lanza aparte, con el OK del usuario.
 #   Dos brazos desde F' (§4.56, brazo mega), +1M pasos y 3 semillas de entrenamiento cada uno. EXP elige el experimento:
 #     bc50  (§4.61): ctl = mosaico bcmd (BC 25 %);  bch = mosaico humano (BC 50 %).
 #     ancla (§4.63): ctl = mosaico $MOS_CTL;        anc = el mismo mosaico + castigo por alejarse del imitador humano.
+#     liga  (§4.68): ctl = la mezcla que quede vigente;  liga = 40 % copias anteriores de F, 30 % BC, 20 % baselines con
+#           planes y 10 % I/J/K. F, mezcla, BC y vista previa salen del f_next.env de $LIGA_DESDE; si §4.63 adoptó el
+#           ancla, la llevan los dos brazos.
 #   Los dos usan el BC de $BASE_ENV (§4.60, o base_v7.env si pasa §4.62) y rivales solo M-D. Evaluación pareada como §4.56.
 #   0. espera BCPRE_DONE ok  1. pruebas  1b. (ancla) imitador con la obs de F y piloto del peso  2. humo
 #   3. seis entrenamientos, en serie  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
 #   Marca: FBC_DONE. Reanudable.
 #   Ancla: EXP=ancla bash scripts/server/f_bc_queue.sh
+#   Autojuego: EXP=liga bash scripts/server/f_bc_queue.sh
 #   Ensayo: SMOKE_ONLY=1 OUT=~/iapsvgc_runs/f_bc_ensayo CALC_PORT=8789 BASE_PORT=8700 bash scripts/server/f_bc_queue.sh
 set -u
 EXP=${EXP:-bc50}
 case "$EXP" in bc50) ARM=bch; OUT=${OUT:-$HOME/iapsvgc_runs/f_bc} ;; ancla) ARM=anc; OUT=${OUT:-$HOME/iapsvgc_runs/f_ancla} ;;
-  *) echo "EXP debe ser bc50 o ancla"; exit 2 ;; esac
+  liga) ARM=liga; OUT=${OUT:-$HOME/iapsvgc_runs/f_liga} ;;
+  *) echo "EXP debe ser bc50, ancla o liga"; exit 2 ;; esac
 BCPRE=${BCPRE:-$HOME/iapsvgc_runs/bc_pretrain}
 BASE_ENV=${BASE_ENV:-$BCPRE/base_v6.env}
 MOS_CTL=${MOS_CTL:-bcmd}
@@ -37,7 +42,13 @@ T_EXTRA=${T_EXTRA:-1000000}
 G_RULE=${G_RULE:-160}
 G_NB=${G_NB:-240}
 G_DESC=${G_DESC:-80}
-SEED_BASE=${SEED_BASE:-$([ "$EXP" = ancla ] && echo 91000 || echo 81000)}   # partidas de evaluación nuevas en cada experimento
+SEED_BASE=${SEED_BASE:-$(case "$EXP" in ancla) echo 91000;; liga) echo 96000;; *) echo 81000;; esac)}   # partidas de evaluación nuevas en cada experimento
+G_H2H=${G_H2H:-200}                                                # liga: partidas contra el F de partida, por semilla
+FBC=${FBC:-$HOME/iapsvgc_runs/f_bc}
+FANCLA=${FANCLA:-$HOME/iapsvgc_runs/f_ancla}
+LIGA_DESDE=${LIGA_DESDE:-$([ -d "$FANCLA" ] && echo "$FANCLA" || echo "$FBC")}   # última corrida de F terminada
+IJK=${IJK:-$HOME/iapsvgc_runs/ijk_mega}
+LIGA_CK_QD=${LIGA_CK_QD:-$IJK/i/best_elite.pt,$IJK/j/best_elite.pt,$IJK/k/best_elite.pt}
 NI=greedy_solo,greedy_joint,expectimax_bayesian,greedy_joint_arq3
 mkdir -p "$OUT"
 source ~/miniconda3/etc/profile.d/conda.sh 2>/dev/null || source ~/anaconda3/etc/profile.d/conda.sh
@@ -75,10 +86,23 @@ port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
 apartar() { [ -e "$1" ] && mv "$1" "$1.parcial_$(date +%s)"; return 0; }   # restos de un intento a medias: se renombran
 jget() { python -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
 
-log "F con el BC, experimento $EXP (§4.61 / §4.63), en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
+log "F con el BC, experimento $EXP (§4.61 / §4.63 / §4.68), en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 if [ "$WAIT" = 1 ]; then while [ ! -e "$BCPRE/BCPRE_DONE" ]; do sleep 600; done; fi
 grep -q "BCPRE_DONE ok" "$BCPRE/queue.log" || finish 1 "ERROR: §4.60 no terminó bien"
+ANC_CTL=()
+if [ "$EXP" = liga ]; then   # F, mezcla vigente, vista previa y BC que dejó la última corrida de F
+  grep -q "FBC_DONE ok" "$LIGA_DESDE/queue.log" 2>/dev/null && [ -s "$LIGA_DESDE/f_next.env" ] \
+    || finish 1 "ERROR: $LIGA_DESDE no terminó bien o no tiene f_next.env"
+  # shellcheck disable=SC1091
+  source "$LIGA_DESDE/f_next.env"; MOS_CTL=$MOS
+  if [ -s "$FANCLA/f_bc.json" ] && [ "$(jget "$FANCLA/f_bc.json" adopta)" = True ]; then
+    ANC_CTL=(--bc-anchor "$FANCLA/ancla.pt" --bc-anchor-coef "$(cat "$FANCLA/COEF")" --bc-anchor-end 0)
+    [ -f "$FANCLA/ancla.pt" ] && [ -s "$FANCLA/COEF" ] || finish 1 "ERROR: falta el ancla adoptada en $FANCLA"
+  fi
+  for f in ${LIGA_CK_QD//,/ }; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
+  log "liga: parte de $LIGA_DESDE; mezcla vigente $MOS_CTL; ancla en los dos brazos: ${ANC_CTL[*]:-no}"
+fi
 # shellcheck disable=SC1091
 source "$BASE_ENV" || finish 1 "ERROR: falta $BASE_ENV"
 export PREVIEW_VOCAB=md2 DAMAGE_CALC_PORT="$CALC_PORT" DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite" \
@@ -103,6 +127,7 @@ k_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_BC" HUMAN_BC_TEMPERATURE=1.0 HUMAN_B
   HUMAN_BC_PREVIEW_MODE="${MDBASE_BC_PREVIEW_MODE:-arq}" HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
 htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_TOP_P=1 HUMAN_BC_PLAN=tr \
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW"; }
+h2h_env() { echo LIGA_CHECKPOINTS="$F_CK" LIGA_PREVIEW="$F_PV"; }   # liga: contra el F de partida, congelado
 
 train_arm() {  # brazo semilla carpeta pasos [extra...]
   local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() rc; shift 4
@@ -110,7 +135,10 @@ train_arm() {  # brazo semilla carpeta pasos [extra...]
   apartar "$dir"
   [ "$arm" = bch ] && mos=humano
   [ "$arm" = anc ] && anc=(--bc-anchor "$ANCLA" --bc-anchor-coef "${COEF:-$(cat "$OUT/COEF")}" --bc-anchor-end 0)
+  [ "$EXP" = liga ] && anc=(${ANC_CTL[@]+"${ANC_CTL[@]}"})
+  [ "$arm" = liga ] && mos=liga
   read -ra envs <<< "$(k_env) RL_TR_CURRICULUM=0.6 RL_TR_CURRICULUM_FOES=human_bc"
+  [ "$arm" = liga ] && envs+=(LIGA_CHECKPOINTS="$LIGA_CK_QD" LIGA_PREVIEW="$F_PV" LIGA_CADA="${LIGA_CADA:-50000}")
   CUDA_VISIBLE_DEVICES="$(pick_gpu)" env PS_RL_STRICT=1 "${envs[@]}" python -m showdown.rl.qd_ppo.train2 --seed "$seed" --device cuda \
     --start-ps --num-envs "$NENV" --envs-per-server 4 --base-port "$BASE_PORT" --init-checkpoint "$F_CK" \
     --preview-checkpoint "$F_PV" --require-preview --agent-team "$POOL5" --t-extra "$steps" --control --reset-optim \
@@ -154,6 +182,7 @@ arm_eval() {  # brazo semilla: los dos brazos de una semilla juegan las mismas p
     launch "$d/n2a_${arm}_$c" ppo "$ck" eval "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
   done
   launch "$d/n2b_$arm" ppo "$ck" eval "$sb" '' "$NI" --games "$G_NB"
+  if [ "$EXP" = liga ]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
   for c in sin_plan terreno; do
     [[ " $CL_MD " == *" $c="* ]] || continue
     launch "$d/descmd_${arm}_$c" ppo "$ck" eval_md "$sb" htr_env mcts_h,human_bc --foe-class "${c/_/ }" --paired --games "$G_DESC"
@@ -177,7 +206,7 @@ finish_eval() {
 # 1. Pruebas (en paralelo).
 if [ ! -f "$OUT/TESTS_OK" ]; then
   pids=(); rc=0
-  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool; do
+  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool test_league; do
     env -u PS_TEAM_POOL -u PS_POOL_V3_DIR -u PS_TEAM_MD_PROB OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider "tests/$t.py" > "$OUT/$t.txt" 2>&1 &
     pids+=($!)
   done
@@ -218,11 +247,23 @@ fi
 if [ ! -f "$OUT/HUMO_OK" ]; then
   apartar "$OUT/humo"; mkdir -p "$OUT/humo/diag"
   for a in ctl $ARM; do
-    COEF=0.05
+    COEF=0.05 LIGA_CADA=1024
     NENV=4 train_arm "$a" 0 "$OUT/humo/$a" 4096 --calibrate-games 8 --paired-games 4 --g-min 1 --reeval-top 2 --reeval-games 8 \
       --reeval-class-games 4 || finish 1 "ERROR: humo $a (ver humo/$a.txt)"
-    unset COEF
+    unset COEF LIGA_CADA
     want=$MOS_CTL; [ "$a" = bch ] && want=humano
+    if [ "$a" = liga ]; then
+      want=liga
+      python - "$OUT/humo/$a/summary.json" <<'PY' >> "$LOG" 2>&1 || finish 1 "ERROR: humo de la mezcla con autojuego"
+import json, sys
+s = json.load(open(sys.argv[1]))
+assert s['liga']['fotos'] >= 3, s['liga']
+assert {'liga_pasado', 'liga_fija', 'human_bc'} <= set(s['rivales']), s['rivales']
+print('humo liga:', s['liga'], s['rivales'])
+PY
+      diag_port "${PORTS[0]}" "$OUT/humo/diag/h2h" ppo "$OUT/humo/$a/final.pt" eval 99000 h2h_env liga_fija --games 4
+      [ -s "$OUT/humo/diag/h2h.json" ] || finish 1 "ERROR: humo contra el F de partida"
+    fi
     if [ "$a" = anc ]; then grep -q "'ancla_kl'\|ancla_kl" "$OUT/humo/$a/summary.json" || finish 1 "ERROR: humo sin KL del ancla"; fi
     [ "$(jget "$OUT/humo/$a/summary.json" mosaic)" = "$want" ] || finish 1 "ERROR: humo $a sin el mosaico $want"
     [ "$(jget "$OUT/humo/$a/summary.json" obs_mega_live)" = True ] || finish 1 "ERROR: humo $a sin obs_mega_live"

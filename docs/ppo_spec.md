@@ -4,7 +4,7 @@
 |---|---|
 | **Versión** | **1.25** (alineada con [`rl_env_spec.md`](rl_env_spec.md) v1.37; **PPO v4 = brazo M** (memoria de serie + tarea auxiliar), protocolo §5.23; v3 = brazo L3, §5.19) |
 | **Estado** | FROZEN; `showdown/rl/ppo/` y `battle_bots/ppo/` |
-| **Training** | **Sí, parcial**: PPO/curriculum operativos; self-play tiene infraestructura básica, no un rival de checkpoint plenamente cableado |
+| **Training** | **Sí, parcial**: PPO/curriculum operativos; autojuego con copias anteriores preparado en `qd_ppo.train2 --control --mosaic liga` (protocolo §4.68, sin correr) |
 | **Inferencia** | `ValidatedPPOPlayer`, greedy masked desde checkpoint |
 | **CLI** | `python -m showdown.rl.ppo.train` |
 
@@ -279,6 +279,7 @@ Véase [`conclusion_eval_protocol.md`](conclusion_eval_protocol.md).
 | Versión | Fecha | Notas |
 |---|---|---|
 | **1.26** (pre-registrada) | 2026-12-23 | Protocolo §4.63: ancla humana, `train2 --bc-anchor` suma `coef · KL(π ‖ π_humana)` a la pérdida, con peso decreciente. Protocolo §4.62: `PPOConfig.turn_memory`, solo para el BC. Sin ellas el entrenamiento no cambia. |
+| **1.25** (autojuego, sin cambio de versión) | 2026-12-24 | Protocolo §4.68 (prerregistrado, sin correr): rivales `liga_pasado` (fotos de la política cada `LIGA_CADA` pasos) y `liga_fija` (checkpoints fijos), en `showdown/rl/league.py`. Red, observación y pérdida sin cambios. |
 | **1.25** (fase 4: sin cambio de versión) | 2026-12-02 | Protocolo §5.24: brazo A (tarea auxiliar sin memoria) +3,75 pts sobre N en series contra el nivel 4 (TA, no se confirma) y M +2,5 sobre A (TMA, no se confirma); NA se confirma. Recompensa con vida propia (R frente a C desde v4): TR −4,17 y NR −2,92 pts (no se confirman; pierde en partidas sueltas) y no cambia los hábitos (cambios 2,9 %). **PPO v4 sigue siendo el brazo M.** |
 | **1.24** (pre-registrada, fase 4) | 2026-12-01 | Protocolo §4.25: `--reward-hp-self k` (término simétrico de vida en la recompensa, `RL_REWARD_HP_SELF`, guardado en `train_meta`). Brazo A: tarea auxiliar sin memoria (`--series-memory 0 --aux-coef 0.1 --series-bo3 1`) frente a N y M. Brazos R / C desde PPO v4 con el nivel 4 elegido en la revalidación. Sin flags, el entrenamiento no cambia. |
 | **1.23** (confirmado: **PPO v4**) | 2026-12-01 | Protocolo §5.23: brazo M (PPO v3 + 1M pasos en series BO3 con memoria de serie y tarea auxiliar 0,1, mezcla con el nivel 4) frente a N: TM **+6,25 pts** en series contra el nivel 4 (p Holm 0,041) y NM +0,92 (p Holm 0,012). **El brazo M es PPO v4** (últimas versiones, no finales). Sonda H-M1: la red usa la memoria (traído de bloques ocultos en la primera decisión: 62,1 → 77,8 % de la partida 1 a las 2–3), pero también gana en la partida 1 (+5,9 contra el nivel 4). Hábitos sin cambios (cambios 2,5 %). Checkpoints `~/iapsvgc_runs/mem/ppo_M_s{0,1,2}/final.pt`; elección de semilla por `val` pendiente. |

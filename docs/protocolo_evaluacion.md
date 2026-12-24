@@ -3957,6 +3957,47 @@ que los que vería con jugadores nuevos.
 **Código:** `scripts/server/bc_branch_queue.sh` (marca `BCRAMA_DONE`), `showdown/human_bc/bc_branch_report.py`,
 `--freeze-base` en `train_bc` y `preview_bc`, `tests/test_bc_branch.py`.
 
+### 4.68 F con autojuego y rivales mixtos (24-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Va después de §4.61 y de §4.63.
+
+**Pregunta.** ¿Mejora F si entrena también contra copias anteriores de sí mismo y contra I', J' y K'?
+
+| Rival de entrenamiento | `ctl` | `liga` |
+|---|---|---|
+| Copias anteriores de F | — | 40 % |
+| BC humano | La mezcla vigente tras §4.61 (`bcmd` o `humano`) | 30 % |
+| Joint nivel 3, joint nivel 4, expectimax | Según esa mezcla | 8 %, 8 %, 4 % |
+| I', J' y K' (§5.57), fijos, uno al azar | — | 10 % |
+
+Las cuotas son un punto de partida razonado, no medido. G y H no entran en el entrenamiento.
+
+- **Arranque:** los dos brazos parten del F y la mezcla que deje la última corrida de F (`f_next.env`), con +1M pasos, optimizador
+  nuevo y 3 semillas. Si §4.63 adopta el ancla humana, la llevan los dos brazos.
+- **Copias de F:** una foto al empezar y otra cada 50 000 pasos. En cada serie, la mitad de las veces juega la más nueva y la otra
+  mitad una cualquiera de la historia.
+- **Cómo juegan los rivales aprendidos:** sortean la jugada (temperatura 1), con la vista previa de F, memoria de serie propia y
+  un equipo del pool de 5 sorteado aparte del equipo del agente.
+- **Evaluación:** pareada como §4.61, con partidas nuevas (semillas desde 96000).
+
+| Regla | Condición |
+|---|---|
+| R-FL1 (mejora) | Como R-FB1 (§4.61), `liga` > `ctl` |
+| R-FL2 (sin retroceso) | Como R-FB2 (§4.61) |
+
+Se adopta el F de `liga` si pasan las dos. Se informan sin decidir: los cambios voluntarios por partida en N2a `eval_md`, las
+partidas ganadas al F de partida (200 por semilla y brazo) y el resultado solo contra H.
+
+**Limitaciones.**
+- `liga` cambia varias cosas a la vez (copias, I'/J'/K' y cuotas). Si gana, no se sabrá cuál de ellas ayudó.
+- Los agentes casi no cambian de Pokémon por decisión propia (0,11 por partida frente a 0,95 de sus rivales del ladder). El
+  autojuego puede reforzar ese hábito; por eso se mide.
+- Las copias juegan los mismos 5 equipos que F, así que el 50 % de las partidas de `liga` no enseña equipos nuevos.
+- La prueba final es el ladder contra personas, que esta sección no mide.
+
+**Código:** `EXP=liga scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_liga`), `showdown/rl/league.py`, mosaico `liga`,
+`showdown/rl/f_bc_report.py`, `tests/test_league.py`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7654,6 +7695,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
 | 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
+| 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |

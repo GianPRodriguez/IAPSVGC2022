@@ -119,6 +119,7 @@ FOE_BASE_KIND = {'greedy_joint_arq': 'greedy_joint', 'greedy_joint_arq3': 'greed
 # campo, plan B y adaptación en la serie (§4.23, greedy_joint/level4.py).
 ARCHETYPE_FOE_LEVEL = {'greedy_joint_arq': 2, 'greedy_joint_arq3': 3, 'greedy_joint_arq4': 4}
 MIRROR_FOES = ('ppo_v1',)
+from showdown.rl.league import LEAGUE_FOES, TEAM_SEED_OFFSET  # noqa: E402 - §4.68
 
 
 def _base_kind(kind: str) -> str:
@@ -178,6 +179,7 @@ LIVE_OPPONENTS = (
     'ppo_v1',
     'human_bc',   # baseline 5 (BC, imitador humano; protocolo §4.26): HUMAN_BC_CHECKPOINT
     'mcts_h',     # H 2.3, solo evaluación (nivel 2 del baseline 5, §4.35)
+    'liga_pasado', 'liga_fija',  # copias anteriores de F y otros agentes aprendidos (§4.68, league.py)
 )
 
 
@@ -235,6 +237,10 @@ def _build_foe_player(
     if key == 'ppo_v1':
         return _build_ppo_v1_foe(account_configuration=account_configuration, battle_format=battle_format,
                                  team=team, server_configuration=server_configuration, log_level=log_level)
+    if key in LEAGUE_FOES:
+        from showdown.rl.league import build_league_foe
+        return build_league_foe(key, account_configuration=account_configuration, battle_format=battle_format,
+                                team=team, server_configuration=server_configuration, log_level=log_level)
     if foe_validated(key) and foe_meta is not None and agent_meta is not None:
         from showdown.inference_sim.battle_state_check import StateCheckReport
         from showdown.inference_sim.validated_greedy_player import validated_player_class
@@ -702,6 +708,11 @@ class PokeEnvBattleBackend(BattleBackend):
             if self._opponent in MIRROR_FOES:
                 # Espejo (P3): el PPO v1 congelado juega con el equipo del agente.
                 opp, opp_meta = our, our_meta
+            elif self._opponent in LEAGUE_FOES and self._opp_team_arg is None and self._our_team_arg is not None:
+                # §4.68: el rival aprendido juega uno de los equipos con los que entrenó, sorteado aparte del propio.
+                pick = pick_own_team(self._our_team_arg, None if seed is None else int(seed) + TEAM_SEED_OFFSET,
+                                     getattr(self, '_own_rng', None))
+                opp, opp_meta = _team_export(pick), _team_meta(pick)
             elif self._opponent == 'human_bc' and self._opp_team_arg is None:
                 # Baseline 5: equipo humano legal con probabilidad HUMAN_BC_HUMAN_TEAMS (solo entrenamiento).
                 from showdown.human_bc.foe import pick_foe_team
@@ -710,7 +721,7 @@ class PokeEnvBattleBackend(BattleBackend):
                 pick = pick_foe_team(rng_h, self._team_split or training_split(), opp_meta)
                 if pick is not opp_meta:
                     opp, opp_meta = _team_export(pick), pick
-            if self._opp_team_arg is None and self._opponent not in MIRROR_FOES:
+            if self._opp_team_arg is None and self._opponent not in MIRROR_FOES + LEAGUE_FOES:
                 # Opción D (§4.42): currículo de trick room (apagado sin RL_TR_CURRICULUM).
                 from showdown.rl.foe_pool import maybe_tr_curriculum_foe, training_split
                 cur = maybe_tr_curriculum_foe(seed, self._team_split or training_split(), self._opponent, opp_meta,

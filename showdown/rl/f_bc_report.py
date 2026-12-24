@@ -8,9 +8,11 @@
 - **Adopción:** las dos.
 
 §4.63 usa las mismas reglas (R-FA1, R-FA2) con el brazo ``anc``: el mismo mosaico y el imitador humano como freno.
+§4.68 también (R-FL1, R-FL2) con el brazo ``liga``: la mezcla con copias anteriores de F, y dos medidas descriptivas,
+los cambios voluntarios por partida y el resultado contra el F de partida.
 §4.65 también (R-EN1, R-EN2) con el brazo ``n3``: E con retornos de 3 pasos frente a E con 1 paso.
 
-``python -m showdown.rl.f_bc_report <root> [bch|anc]`` → ``f_bc.md`` / ``f_bc.json``
+``python -m showdown.rl.f_bc_report <root> [bch|anc|liga]`` → ``f_bc.md`` / ``f_bc.json``
 ``python -m showdown.rl.f_bc_report next <root> <brazo> <F actual> <mosaico del control>`` → ``f_next.env`` (stdout)
 """
 from __future__ import annotations
@@ -18,7 +20,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 
 from showdown.human_bc.level2_report import MARGIN, mcnemar_better, paired_lower
 from showdown.rl.qd_ppo import ijk_corte_report as R
@@ -27,8 +29,29 @@ SEEDS = (0, 1, 2)
 # brazo -> (título, columna control, columna brazo, texto de la adopción)
 ARMS = {'bch': ("F' con el BC al 50 % frente al 25 % (protocolo §4.61)", 'BC 25 %', 'BC 50 %', 'el mosaico con BC al 50 %'),
         'anc': ("F' con el imitador humano como ancla (protocolo §4.63)", 'Sin ancla', 'Con ancla', 'el ancla humana'),
+        'liga': ('F con autojuego y rivales mixtos (protocolo §4.68)', 'Mezcla vigente', 'Mezcla con autojuego',
+                 'la mezcla con autojuego'),
         'n3': ('E con retornos de 3 pasos (protocolo §4.65)', '1 paso', '3 pasos', 'el retorno de 3 pasos')}
-TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'n3': 'R-EN'}
+TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'liga': 'R-FL', 'n3': 'R-EN'}
+
+
+def switches(root: Path, arm: str) -> Optional[float]:
+    """Cambios voluntarios por partida en N2a ``eval_md`` (None si los informes no traen decisiones)."""
+    n = games = 0
+    for f in sorted(root.glob(f's*/diag/n2amd_{arm}_*.json')):
+        d = json.loads(f.read_text(encoding='utf-8'))
+        if 'por_rival' not in d:
+            return None
+        n += sum(int(c.get('cambio_voluntario', 0)) for c in d['por_rival'].values())
+        games += len(d['partidas'])
+    return n / games if games else None
+
+
+def head_to_head(root: Path, arm: str) -> Optional[Tuple[int, int]]:
+    """(ganadas, jugadas) contra el F de partida, con las semillas juntas."""
+    g = [p for f in sorted(root.glob(f's*/diag/h2h_{arm}.json'))
+         for p in json.loads(f.read_text(encoding='utf-8'))['partidas']]
+    return (sum(p['res'] == 'win' for p in g), len(g)) if g else None
 
 
 def build(root: Path, arm: str = 'bch') -> Tuple[str, dict]:
@@ -52,6 +75,15 @@ def build(root: Path, arm: str = 'bch') -> Tuple[str, dict]:
     L = [f'# {title}', '', f'| Grupo | Pares | {c0} | {c1} | Diferencia (IC 95 %) |', '|---|---|---|---|---|']
     L += [f"| {k} | {v['n']} | {v['control']:.1f} % | {v['qd']:.1f} % | {v['diff']:+.1f} [{v['lo']:+.1f}, {v['hi']:+.1f}] |"
           for k, v in cells.items()]
+    sw = {a: switches(root, a) for a in ('ctl', arm)}
+    hh = {a: head_to_head(root, a) for a in ('ctl', arm)}
+    data['cambios_por_partida'], data['contra_F_de_partida'] = sw, hh
+    if None not in sw.values() or None not in hh.values():
+        L += ['', f'| Descriptivo (no decide) | {c0} | {c1} |', '|---|---|---|']
+    if None not in sw.values():
+        L.append(f"| Cambios voluntarios por partida | {sw['ctl']:.2f} | {sw[arm]:.2f} |")
+    if None not in hh.values():
+        L.append('| Gana al F de partida | ' + ' | '.join(f'{100 * w / n:.1f} % (n = {n})' for w, n in (hh['ctl'], hh[arm])) + ' |')
     ok = lambda b: '✅' if b else '❌'  # noqa: E731
     L += ['', '| Regla | Indicador | Resultado |', '|---|---|---|',
           f"| {tag}1 | p = {r1['p']:.4f}; por semilla {', '.join(f'{x:+.1f}' for x in seeds)} | {ok(fb1)} |",
@@ -62,6 +94,7 @@ def build(root: Path, arm: str = 'bch') -> Tuple[str, dict]:
 
 def next_env(root: Path, arm: str, f_now: str, mosaic: str) -> str:
     """F y mosaico que usa lo que viene después. La semilla se elige por el puntaje de validación del entrenador."""
+    # 'liga' no se hereda como mosaico: solo la entiende train2 --control; I/J/K siguen con el anterior.
     if not json.loads((root / 'f_bc.json').read_text(encoding='utf-8'))['adopta']:
         return f'F_CK={f_now}\nMOS={mosaic}\n'
     val = {s: json.loads((root / f's{s}' / arm / 'summary.json').read_text(encoding='utf-8'))['reeval'][0]['score'] for s in SEEDS}

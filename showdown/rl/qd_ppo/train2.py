@@ -44,7 +44,8 @@ from showdown.rl.qd_ppo.matchups import make_matchups, paired_diff, play_matchup
 from showdown.rl.qd_ppo.md_line import (
     add_md_cli_args, check_regulation, deploy, general_sampler, md_options, prepare_base, reevaluate, setup_preview_kind,
 )
-from showdown.rl.qd_ppo.mosaic import make_sampler
+from showdown.rl.league import SnapshotStore
+from showdown.rl.qd_ppo.mosaic import MOSAICS, make_sampler
 from showdown.rl.train_log import TrainHeartbeat
 
 DEFAULT_TEAM = str(Path(__file__).resolve().parents[1] / 'data' / 'ddqn_team.txt')
@@ -85,6 +86,16 @@ def calibrate_bounds(bds: List[Tuple[float, float]], lo_q: float = 5.0, hi_q: fl
             lo, hi = c - min_width / 2, c + min_width / 2
         out.append((max(0.0, lo), min(1.0, hi)))
     return out[0], out[1]
+
+
+def setup_league(mosaic: str, control: bool, checkpoint_dir) -> bool:
+    """§4.68: carpeta de fotos en el entorno, antes de crear los procesos que la leen. False si el mosaico no la usa."""
+    if 'liga_pasado' not in MOSAICS[mosaic][0]:
+        return False
+    if not control:
+        raise ValueError(f'el mosaico {mosaic} solo se usa con --control')
+    os.environ['LIGA_DIR'] = str((Path(checkpoint_dir) / 'liga').resolve())
+    return True
 
 
 def _make_env(*, mock: bool, seed: int, start_ps: bool, num_envs: int, envs_per_server: int,
@@ -197,6 +208,15 @@ def run_training(
     general = general_sampler(regulation, mock)
     ckpt_dir = Path(checkpoint_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
+    store = SnapshotStore(ckpt_dir / 'liga').attach(agent) if setup_league(mosaic, control, ckpt_dir) else None
+    drawn: Dict[str, int] = {}
+    if control:   # rivales sorteados, para comprobar la mezcla
+        base_sampler = sampler
+
+        def sampler(r):  # noqa: F811
+            f = base_sampler(r)
+            drawn[f] = drawn.get(f, 0) + 1
+            return f
     env = _make_env(mock=mock, seed=seed, start_ps=start_ps, num_envs=num_envs,
                     envs_per_server=envs_per_server, base_port=base_port, agent_team=agent_team)
     hb = TrainHeartbeat(tag='qd_ppo2', t_total=max(1, int(t_extra)), log_every=int(log_every),
@@ -210,6 +230,8 @@ def run_training(
     try:
         if control:
             summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir))
+            summary['rivales'] = dict(drawn)
+            summary['liga'] = {'fotos': store.count, 'cada': store.every} if store else None
             summary['reeval'], _raw = reevaluate(env, [agent], ['control_final'], rng, general, games=reeval_games,
                                                  class_games=reeval_class_games, split=reeval_split, tag='qd_ppo2')
             agent.save(ckpt_dir / 'final.pt')
@@ -354,6 +376,7 @@ def main(argv: Optional[list] = None) -> int:
     opts = md_options(args)
     setup_preview_kind(opts['regulation'])
     live = bool(args.start_ps and not args.smoke)
+    setup_league(opts['mosaic'], args.control, args.checkpoint_dir)
     if live:
         check_regulation(opts['regulation'], mosaic=opts['mosaic'], preview_checkpoint=args.preview_checkpoint)
     with trainer_defaults():
