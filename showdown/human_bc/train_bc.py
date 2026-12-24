@@ -53,6 +53,7 @@ def load_dataset(data: Path) -> Dict[str, np.ndarray]:
         parts['jugador'].append(names[z['jugador'][keep]])
         parts['reg'].append(z['reg'][keep] if 'reg' in z.files else np.zeros(int(keep.sum()), dtype=np.int8))
         parts['gano'].append(z['gano'][keep] if 'gano' in z.files else np.full(int(keep.sum()), -1, dtype=np.int8))
+        parts['serie_u'].append(z['serie_u'][keep] if 'serie_u' in z.files else np.full(int(keep.sum()), -1.0))
     if not parts:
         raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
     d = {k: np.concatenate(v) for k, v in parts.items()}
@@ -177,6 +178,24 @@ def weight_shares(w: np.ndarray, reg: np.ndarray, cls: np.ndarray) -> Dict[str, 
         out['md' if g == 1 else 'mc'] = {'total': tot / float(w.sum()),
                                          **{str(c): float(w[sel & (cls == c)].sum()) / tot for c in np.unique(cls[sel])}}
     return out
+
+
+def data_frac() -> float:
+    """``HUMAN_BC_DATA_FRAC`` (§4.60): parte de las series de entrenamiento que se usa; 1 (por defecto) = todas."""
+    v = float(os.environ.get('HUMAN_BC_DATA_FRAC', '1') or 1)
+    if not 0.0 < v <= 1.0:
+        raise ValueError(f'HUMAN_BC_DATA_FRAC debe estar en (0, 1]: {v}')
+    return v
+
+
+def keep_frac(d: Dict[str, np.ndarray], idx: np.ndarray) -> np.ndarray:
+    """Filas de ``idx`` cuyas series entran en el recorte. Recortes anidados: el 25 % está dentro del 50 %."""
+    f = data_frac()
+    if f >= 1.0:
+        return idx
+    if 'serie_u' not in d or (d['serie_u'][idx] < 0).any():
+        raise ValueError('HUMAN_BC_DATA_FRAC < 1 pide un conjunto con serie_u (reconstruir con build_dataset)')
+    return idx[d['serie_u'][idx] < f]
 
 
 def loss_weight() -> float:
@@ -340,7 +359,7 @@ def train(args) -> dict:
     # El umbral de rating filtra solo el entrenamiento: validación y prueba son las mismas para todas las variantes.
     if args.min_rating_q is not None:
         args.min_rating = int(np.quantile(d['rating'][d['split'] == 0], args.min_rating_q))
-    tr = np.flatnonzero((d['split'] == 0) & (d['rating'] >= args.min_rating))
+    tr = keep_frac(d, np.flatnonzero((d['split'] == 0) & (d['rating'] >= args.min_rating)))
     va = np.flatnonzero(d['split'] == 1)
     te = np.flatnonzero(d['split'] == 2)
     only = getattr(args, 'only_class', None)
@@ -435,6 +454,7 @@ def train(args) -> dict:
     res['pesos'] = weight_shares(w, d['reg'][tr], d['clase'][tr])
     res['balance_clases'] = class_balance()
     res['peso_perdidas'] = loss_weight()
+    res['parte_datos'] = data_frac()
     res['validacion'] = 'cuota' if groups else 'conjunta'
     res['rating_cond'] = rc
     if rc:

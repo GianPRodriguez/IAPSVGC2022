@@ -122,12 +122,13 @@ def load_rows(data: Path, limit: Optional[int] = None) -> Tuple[Dict[str, np.nda
             ys.append(y)
             meta.append((row.get('jugador') or '?', int(row.get('rating') or 0), int(row.get('split') or 0),
                          row.get('clase') or '?', int(len(row.get('llevados') or []) >= 4), int(row.get('reg') or 0),
-                         int(row.get('gano', -1))))
+                         int(row.get('gano', -1)), float(row.get('serie_u', -1.0))))
     d = {'obs': np.stack(obs), 'mask': np.stack(masks), 'y': np.stack(ys),
          'jugador': np.array([m[0] for m in meta]), 'rating': np.array([m[1] for m in meta], dtype=np.int16),
          'split': np.array([m[2] for m in meta], dtype=np.int8), 'clase': np.array([m[3] for m in meta]),
          'completo': np.array([m[4] for m in meta], dtype=bool), 'reg': np.array([m[5] for m in meta], dtype=np.int8),
-         'gano': np.array([m[6] for m in meta], dtype=np.int8)}
+         'gano': np.array([m[6] for m in meta], dtype=np.int8),
+         'serie_u': np.array([m[7] for m in meta], dtype=np.float64)}
     st['ejemplos'] = int(len(obs))
     from showdown.human_bc.train_bc import map_md_ratings
     map_md_ratings(d)  # rating M-D en escala M-C por percentil (como el combate)
@@ -213,6 +214,8 @@ def train(args) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     d, st = load_rows(data, limit=getattr(args, 'limit', None))
     idx = {s: np.nonzero(d['split'] == i)[0] for i, s in enumerate(SPLIT_NAMES)}
+    from showdown.human_bc.train_bc import keep_frac
+    idx[SPLIT_NAMES[0]] = keep_frac(d, idx[SPLIT_NAMES[0]])   # §4.60, curva de datos
     agent, info = build_agent(args.init, args.device)
     opt = torch.optim.Adam(agent.net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     w = sample_weights(d, idx['train'])

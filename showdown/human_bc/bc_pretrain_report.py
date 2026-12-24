@@ -10,6 +10,10 @@ Brazos (3 semillas cada uno): ``md`` = desde cero solo con M-D; ``pre`` = M-C y 
   excluye 0) y su NLL en las decisiones de partidas **ganadas** no empeora más del 1 %.
 - **Fuerza de ``pre`` frente a ``md``** contra F': descriptiva.
 
+- **Curva de datos (R-BC4, informativa):** el ganador de cada pieza con el 25, 50 y 100 % de las series M-D de
+  entrenamiento. «Faltan datos» si el 100 % baja la NLL frente al 50 % (mismo criterio y Holm, m = 2).
+
+    python -m showdown.human_bc.bc_pretrain_report curva --data DIR --root DIR    # curva.md / curva.json (tras decide)
     python -m showdown.human_bc.bc_pretrain_report nll --data DIR --root DIR      # nll.json y semilla de cada brazo
     python -m showdown.human_bc.bc_pretrain_report decide --root DIR              # pretrain.md / pretrain.json
 """
@@ -63,7 +67,7 @@ def improves(row: dict, h: dict) -> bool:
                 and sum(x < 0 for x in row['por_semilla']) >= 2)
 
 
-def _pair(sums: Dict[Tuple[str, int], np.ndarray], a: str, b: str, n, players, m) -> dict:
+def _pair(sums: Dict[tuple, np.ndarray], a, b, n, players, m) -> dict:
     mean = lambda x: np.mean([sums[(x, s)] for s in SEEDS], axis=0)  # noqa: E731
     r = boot(mean(a)[m], mean(b)[m], n[m], players[m])
     if r['n']:
@@ -100,6 +104,49 @@ def cmd_nll(data: Path, root: Path, device: str) -> dict:
         print(f'[bc_pretrain] {name}: {json.dumps(r["pre_md"])}', flush=True)
     (root / 'nll.json').write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding='utf-8')
     return res
+
+
+def curve(sums: Dict[str, dict], n: Dict[str, np.ndarray], pl: Dict[str, np.ndarray]) -> dict:
+    """``sums[pieza][(parte, semilla)]`` con partes 25, 50 y 100. Dice si el 100 % todavía mejora al 50 %."""
+    out: Dict[str, dict] = {}
+    for p, s in sums.items():
+        every = np.ones(len(n[p]), dtype=bool)
+        out[p] = {'50-25': _pair(s, 25, 50, n[p], pl[p], every), '100-50': _pair(s, 50, 100, n[p], pl[p], every)}
+    h = holm({p: out[p]['100-50']['p'] for p in out})
+    for p in out:
+        out[p]['p_holm'] = h[p]['p_holm']
+        out[p]['faltan_datos'] = improves(out[p]['100-50'], h[p])
+    return out
+
+
+def cmd_curve(data: Path, root: Path, device: str) -> dict:
+    from showdown.human_bc.bc_compare import combat_nll, preview_nll
+    from showdown.human_bc.preview_bc import load_rows
+    from showdown.human_bc.train_bc import load_dataset
+    dec = json.loads((root / 'pretrain.json').read_text(encoding='utf-8'))
+    sums, n, pl = {}, {}, {}
+    for name, d, fn, pre, f, arm in (('combate', load_dataset(data), combat_nll, '', 'bc.pt', dec['combate']),
+                                     ('vista previa', load_rows(data)[0], preview_nll, 'pv_', 'preview_bc.pt', dec['vista_previa'])):
+        te = np.flatnonzero(d['split'] == 2)
+        sums[name], pl[name] = {}, d['jugador'][te]
+        for part, a in ((25, 'c25'), (50, 'c50'), (100, arm)):
+            for s in SEEDS:
+                sums[name][(part, s)], n[name] = fn(root / f'{pre}{a}_s{s}' / f, d, te, device)
+    r = curve(sums, n, pl)
+    (root / 'curva.json').write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding='utf-8')
+    (root / 'curva.md').write_text(curve_md(r), encoding='utf-8')
+    return r
+
+
+def curve_md(r: dict) -> str:
+    L = ['# Curva de datos del BC (protocolo §4.60, R-BC4)', '',
+         '| Pieza | NLL 25 % | NLL 50 % | NLL 100 % | 50 → 100 % [IC 95 %] | p Holm | Lectura |', '|---|---|---|---|---|---|---|']
+    for p, x in r.items():
+        a, b = x['50-25'], x['100-50']
+        L.append(f"| {p} | {a['nll_viejo']:.3f} | {a['nll_nuevo']:.3f} | {b['nll_nuevo']:.3f} | {b['dif']:+.3f} "
+                 f"[{b['lo']:+.3f}, {b['hi']:+.3f}] | {x['p_holm']:.4f} | "
+                 f"{'faltan datos' if x['faltan_datos'] else 'sin mejora demostrada con más datos'} |")
+    return '\n'.join(L) + '\n'
 
 
 def strength(diag: Path) -> Dict[str, List[int]]:
@@ -171,15 +218,15 @@ def markdown(nll: dict, r: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('cmd', choices=('nll', 'decide'))
+    ap.add_argument('cmd', choices=('nll', 'decide', 'curva'))
     ap.add_argument('--data')
     ap.add_argument('--root', required=True)
     ap.add_argument('--device', default='cuda')
     a = ap.parse_args(argv)
     root = Path(os.path.expanduser(a.root))
-    if a.cmd == 'nll':
+    if a.cmd in ('nll', 'curva'):
         import torch
-        cmd_nll(Path(os.path.expanduser(a.data)), root, a.device if torch.cuda.is_available() else 'cpu')
+        (cmd_nll if a.cmd == 'nll' else cmd_curve)(Path(os.path.expanduser(a.data)), root, a.device if torch.cuda.is_available() else 'cpu')
         return 0
     nll = json.loads((root / 'nll.json').read_text(encoding='utf-8'))
     r = decide(nll, strength(root / 'diag'))

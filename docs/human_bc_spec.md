@@ -630,6 +630,7 @@ habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cam
 
 - **Conjunto:** `build_dataset.py` guarda `gano` (1 ganada, 0 perdida, −1 sin resultado) por decisión y por vista previa.
 - **Peso:** `HUMAN_BC_LOSS_WEIGHT` en (0, 1], 1 por defecto. Con un valor menor que 1 y un conjunto sin la columna, falla.
+- **Curva de datos:** `serie_u` (número estable por serie) y `HUMAN_BC_DATA_FRAC` en (0, 1] recortan solo el entrenamiento.
 - **Brazos, reglas y salida:** protocolo §4.60.
 
 **Diseños sin código** (cada uno pide su prerregistro y el OK del usuario):

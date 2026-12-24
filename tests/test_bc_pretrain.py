@@ -108,3 +108,31 @@ def test_f_report(tmp_path):
     assert c['n2amd|solo H']['n'] * 2 == c['n2amd']['n']
     with pytest.raises(FileNotFoundError):
         F.build(tmp_path / 'c')
+
+
+def test_data_fraction_nested_by_series(monkeypatch):
+    from showdown.human_bc.build_dataset import series_u
+    d = {'serie_u': np.array([series_u(f's{i // 5}') for i in range(2000)])}
+    ix = np.arange(2000)
+    monkeypatch.delenv('HUMAN_BC_DATA_FRAC', raising=False)
+    assert len(T.keep_frac(d, ix)) == 2000
+    monkeypatch.setenv('HUMAN_BC_DATA_FRAC', '0.25')
+    a = T.keep_frac(d, ix)
+    monkeypatch.setenv('HUMAN_BC_DATA_FRAC', '0.5')
+    b = T.keep_frac(d, ix)
+    assert set(a) < set(b) and 0.17 < len(a) / 2000 < 0.33 and 0.42 < len(b) / 2000 < 0.58
+    assert all((b // 5 == s).sum() == 5 for s in set(b // 5))      # series completas
+    with pytest.raises(ValueError):
+        T.keep_frac({'serie_u': np.full(2000, -1.0)}, ix)
+
+
+def test_curve_reads_missing_data():
+    rng = np.random.default_rng(1)
+    n, pl = np.ones(800), np.repeat(np.arange(40), 20)
+    base = rng.normal(1.5, 0.2, 800)
+    mk = lambda g50, g100: {(p, s): base + d + rng.normal(0, .01, 800) for p, d in ((25, .1), (50, g50), (100, g100))  # noqa: E731
+                            for s in range(3)}
+    r = P.curve({'combate': mk(.05, 0), 'vista previa': mk(.05, .06)}, {'combate': n, 'vista previa': n},
+                {'combate': pl, 'vista previa': pl})
+    assert r['combate']['faltan_datos'] and not r['vista previa']['faltan_datos']
+    assert 'faltan datos' in P.curve_md(r)

@@ -3742,7 +3742,7 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
 
 ### 4.60 BC: solo M-D frente a preentrenar con M-C y ajustar con M-D (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar (espera el OK del usuario). **Orden decidido por el usuario:** primero el BC, después F;
+**Estado:** encolada el 23-12 con el OK del usuario, tras §4.59. **Orden decidido por el usuario:** primero el BC, después F;
 todavía sin autojuego.
 
 **Pregunta.** §4.59 descarta M-C y con eso la mayoría de los datos. ¿Imita mejor a jugadores M-D un BC que aprende
@@ -3763,8 +3763,12 @@ primero con M-C y luego se ajusta con M-D? Además, ¿sirve dar menos peso a las
 | R-BC1 (combate) | NLL de `pre` < `md`: promedio de las 3 semillas por fila, un lado, remuestreo por jugador, Holm (m = 2, α = 0,05), ≥ 2 de 3 semillas a favor y ≥ 10 jugadores |
 | R-BC2 (vista previa) | Lo mismo con la vista previa |
 | R-BC3 (partidas ganadas) | Solo si R-BC1 ✅. `gana` reemplaza a `pre` si F' le gana menos (IC 95 % pareado que excluye 0) y su NLL en decisiones de partidas ganadas no empeora más de 1 % (límite superior de 95 %) |
+| R-BC4 (curva de datos, informativa) | El ganador de cada pieza se entrena también con el 25 y el 50 % de las series M-D de entrenamiento, 3 semillas. «Faltan datos» si el 100 % baja la NLL frente al 50 % con el criterio de R-BC1 (Holm propio, m = 2) |
 
 - Si R-BC1 o R-BC2 falla, esa pieza queda en `md`.
+- R-BC4 se pidió el 23-12, antes de medir. No cambia el BC elegido: orienta si conviene juntar más partidas o cambiar la
+  red. Los recortes son anidados y por serie completa (`HUMAN_BC_DATA_FRAC`); la etapa M-C no se recorta. Que no haya
+  mejora demostrada no prueba que los datos basten.
 - **Fuerza:** F' juega contra la semilla elegida por val de cada brazo, 200 partidas por clase (5 clases) en `eval_md`,
   con la misma semilla base y la misma vista previa BC. `pre` frente a `md` es descriptivo.
 - **Salida:** ajuste m3 (clima y trick room) desde el ganador y `base_v6.env`, que no se activa sola.
@@ -7298,5 +7302,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.58 enmienda E**: la cuenta sin registrar de K' no iniciaba sesión en el servidor oficial (assertion vacía de poke-env). Ahora usa `act=getassertion`, y sin sesión en 120 s el ejecutor sale con código 3. K' no había jugado ninguna serie. |
 | 2026-12-23 | **§4.59 prerregistrada**: base Reg M-D v5 solo M-D (decisión del usuario). BC con ≈ 6 000 BO3 M-D (robot + Showdown), sin M-C; pool v5 con las hojas nuevas y rivales de entrenamiento solo M-D (`PS_TEAM_MD_PROB=1`); adopción directa con comparación descriptiva contra el BC vigente; cola `md_base_v5_queue.sh`. |
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
+| 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |

@@ -1,9 +1,11 @@
 #!/bin/bash
-# BC: solo M-D frente a preentrenar con M-C y ajustar con M-D (protocolo §4.60). PREPARADA, NO ENCOLADA.
+# BC: solo M-D frente a preentrenar con M-C y ajustar con M-D (protocolo §4.60). 
 #   Brazos × 3 semillas: md (desde cero, solo M-D) | pre (M-C → ajuste M-D) | gana (pre, con las partidas perdidas a la mitad)
 #   y vista previa md | pre. Usa la foto congelada de mdbase5: todos los brazos ven las mismas partidas M-D.
 #   0. espera MDBASE5_DONE ok  1. pruebas  2. conjunto M-D con la columna gano  3. entrenamientos  4. NLL por jugador
 #   5. fuerza: F' contra cada BC, partidas pareadas  6. decisión  7. m3 del ganador y base_v6.env (no se activa sola)
+#   8. curva de datos (R-BC4): el ganador con el 25 y el 50 % de las series M-D frente al 100 %; última, no cambia nada
+#   Antes de lo caro corre un ensayo corto de toda la cola (ENSAYO=1).
 #   Marca: BCPRE_DONE. Reanudable. Sin autojuego.
 #   Ensayo: DRY=1 OUT=~/iapsvgc_runs/bcpre_ensayo DATA=~/iapsvgc_data/bcpre_ensayo_md bash scripts/server/bc_pretrain_queue.sh
 set -u
@@ -22,8 +24,9 @@ PROCS=${PROCS:-16}
 EPOCHS=${EPOCHS:-40}
 JOBS=${JOBS:-5}
 GAMES=${GAMES:-200}      # partidas de F' por clase rival y brazo (5 clases = 1 000 pares)
+ENSAYO=${ENSAYO:-1}
 LIMIT=()
-if [ "$DRY" = 1 ]; then EPOCHS=1; GAMES=2; LIMIT=(--limit-units 150); fi
+if [ "$DRY" = 1 ]; then EPOCHS=1; GAMES=2; ENSAYO=0; LIMIT=(--limit-units 400); fi
 CACHE_GB=${CACHE_GB:-120}
 CALC_PORT=${CALC_PORT:-8799}
 mkdir -p "$OUT/diag"
@@ -87,6 +90,15 @@ if [ ! -f "$OUT/TESTS_OK" ]; then
   touch "$OUT/TESTS_OK"
 fi
 
+# 1b. Ensayo de la cola completa con pocas series, 1 época y 2 partidas por celda.
+if [ "$ENSAYO" = 1 ] && [ ! -f "$OUT/ENSAYO_OK" ]; then
+  apartar "$OUT/ensayo"; mkdir -p "$OUT/ensayo"; touch "$OUT/ensayo/TESTS_OK"
+  DRY=1 WAIT=0 OUT="$OUT/ensayo" DATA="$OUT/ensayo/datos_md" BASE5="$BASE5" SNAP="$SNAP" CALC_PORT="$CALC_PORT" \
+    bash scripts/server/bc_pretrain_queue.sh
+  grep -q "BCPRE_DONE ok" "$OUT/ensayo/queue.log" || finish 1 "ERROR: el ensayo falla (ver ensayo/queue.log)"
+  touch "$OUT/ENSAYO_OK"; log "ensayo ok"
+fi
+
 # 2. Conjunto M-D con el resultado de la partida, desde la foto congelada.
 if [ ! -f "$DATA/DONE" ]; then
   [ -e "$DATA" ] && [ ! -f "$DATA/EN_CURSO" ] && finish 1 "ERROR: $DATA existe y no es de esta cola"
@@ -106,20 +118,28 @@ run() {  # módulo resultado carpeta datos flags...
   apartar "$OUT/$n"
   RL_OBS_SERIES_MEMORY=1 RL_OBS_ABILITIES=1 OMP_NUM_THREADS=4 python -m "showdown.human_bc.$mod" --data "$data" --out "$OUT/$n" \
     --name "$n" --epochs "$EPOCHS" "$@" > "$OUT/$n.log" 2>&1
-  rc=$?; log "$n rc=$rc"; [ $rc = 0 ] || finish 1 "ERROR: $n (ver $n.log)"
+  rc=$?; log "$n rc=$rc"; return $rc
+}
+por_semilla() {  # función: una cadena por semilla, las 3 a la vez
+  local fn=$1 s p rc=0 pids=()
+  for s in 0 1 2; do "$fn" "$s" & pids+=($!); done
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+  [ $rc = 0 ] || finish 1 "ERROR: entrenamientos de $fn (ver los .log con rc distinto de 0)"
 }
 bc() { run train_bc bc_result.json "$@"; }
 pv() { run preview_bc preview_bc_result.json "$@"; }
 FT=(--lr 1e-4)
-for s in 0 1 2; do
-  bc "md_s$s" "$DATA" --plan-obs --seed "$s"
-  bc "mc_s$s" "$DATA_MC" --plan-obs --seed "$s"
-  bc "pre_s$s" "$DATA" --init "$OUT/mc_s$s/bc.pt" --seed "$s" "${FT[@]}"
-  HUMAN_BC_LOSS_WEIGHT=0.5 bc "gana_s$s" "$DATA" --init "$OUT/mc_s$s/bc.pt" --seed "$s" "${FT[@]}"
-  pv "pv_md_s$s" "$DATA" --init "$PV" --seed "$s"
-  pv "pv_mc_s$s" "$DATA_MC" --init "$PV" --seed "$s"
+brazos() {
+  local s=$1
+  bc "md_s$s" "$DATA" --plan-obs --seed "$s" &&
+  bc "mc_s$s" "$DATA_MC" --plan-obs --seed "$s" &&
+  bc "pre_s$s" "$DATA" --init "$OUT/mc_s$s/bc.pt" --seed "$s" "${FT[@]}" &&
+  HUMAN_BC_LOSS_WEIGHT=0.5 bc "gana_s$s" "$DATA" --init "$OUT/mc_s$s/bc.pt" --seed "$s" "${FT[@]}" &&
+  pv "pv_md_s$s" "$DATA" --init "$PV" --seed "$s" &&
+  pv "pv_mc_s$s" "$DATA_MC" --init "$PV" --seed "$s" &&
   pv "pv_pre_s$s" "$DATA" --init "$OUT/pv_mc_s$s/preview_bc.pt" --seed "$s" "${FT[@]}"
-done
+}
+por_semilla brazos
 
 # 4. NLL en jugadores M-D no vistos.
 [ -s "$OUT/nll.json" ] || python -m showdown.human_bc.bc_pretrain_report nll --data "$DATA" --root "$OUT" > "$OUT/nll.log" 2>&1 \
@@ -169,8 +189,23 @@ log "decisión: combate $A s$S; vista previa $P s$PS"
 # 7. m3 del ganador (ajuste a clima y trick room, como §4.59, sin rating) y configuración para F.
 export CUDA_VISIBLE_DEVICES="$(pick_gpu)" HUMAN_BC_CLASS_BALANCE=por_reg
 LW=1; [ "$A" = gana ] && LW=0.5
-HUMAN_BC_LOSS_WEIGHT=$LW bc final_m3 "$DATA" --init "$OUT/${A}_s$S/bc.pt" --only-class clima,trick_room --lr 1e-4 --patience 3
+HUMAN_BC_LOSS_WEIGHT=$LW bc final_m3 "$DATA" --init "$OUT/${A}_s$S/bc.pt" --only-class clima,trick_room --lr 1e-4 --patience 3 \
+  || finish 1 "ERROR: final_m3 (ver final_m3.log)"
 sed -e "s#^MDBASE_BC=.*#MDBASE_BC=$OUT/final_m3/bc.pt#" -e "s#^MDBASE_BC_PREVIEW=.*#MDBASE_BC_PREVIEW=$OUT/pv_${P}_s$PS/preview_bc.pt#" \
   "$BASE5/base_v5.env" > "$OUT/base_v6.env"
+
+# 8. Curva de datos: misma receta del ganador, recortando las series M-D de entrenamiento (la etapa M-C no se recorta).
+curva() {
+  local s=$1 f ini=(--plan-obs) pini=(--init "$PV")
+  [ "$A" = md ] || ini=(--init "$OUT/mc_s$s/bc.pt" "${FT[@]}")
+  [ "$P" = md ] || pini=(--init "$OUT/pv_mc_s$s/preview_bc.pt" "${FT[@]}")
+  for f in 25 50; do
+    HUMAN_BC_DATA_FRAC=0.$f HUMAN_BC_LOSS_WEIGHT=$LW bc "c${f}_s$s" "$DATA" "${ini[@]}" --seed "$s" || return 1
+    HUMAN_BC_DATA_FRAC=0.$f pv "pv_c${f}_s$s" "$DATA" "${pini[@]}" --seed "$s" || return 1
+  done
+}
+por_semilla curva
+python -m showdown.human_bc.bc_pretrain_report curva --data "$DATA" --root "$OUT" > "$OUT/curva.log" 2>&1 || finish 1 "ERROR: curva (ver curva.log)"
+log "curva: $(python -c "import json; d=json.load(open('$OUT/curva.json')); print({k: v['faltan_datos'] for k, v in d.items()})")"
 cache_guard
 finish 0 ok
