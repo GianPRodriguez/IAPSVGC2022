@@ -3742,7 +3742,7 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
 
 ### 4.60 BC: solo M-D frente a preentrenar con M-C y ajustar con M-D (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** encolada el 23-12 con el OK del usuario, tras §4.59. **Orden decidido por el usuario:** primero el BC, después F;
+**Estado:** terminada el 23-12; resultados en §5.59. **Orden decidido por el usuario:** primero el BC, después F;
 todavía sin autojuego.
 
 **Pregunta.** §4.59 descarta M-C y con eso la mayoría de los datos. ¿Imita mejor a jugadores M-D un BC que aprende
@@ -3811,7 +3811,7 @@ favorecerse en ese rival; se informa además el resultado solo contra H. La prue
 
 ### 4.62 BC avanzado: memoria de turnos y vista previa con contexto (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar. Va después de §4.60 y antes de §4.61.
+**Estado:** encolada el 24-12 a las 00:04 con el OK del usuario (`_v18`, código `8654126`), con §4.60 ya terminada.
 
 **Pregunta.** El BC ve un solo turno y elige la vista previa sin saber qué pasó en la serie. ¿Imita mejor si ve sus últimas
 decisiones de la partida y el historial de la serie?
@@ -4979,6 +4979,74 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.59 BC con M-C y ajuste M-D (§4.60): el combate mejora y se adopta (R-BC1 ✅); la vista previa no pasa (R-BC2 ❌); faltan datos (23-12-2026, código `84e9023`)
+
+Cola `bc_pretrain_queue.sh` en `_v17`. Arrancó al terminar §4.59 (22:44) y escribió `BCPRE_DONE ok` a las 23:18.
+Prueba: 16 264 decisiones de combate de 73 jugadores M-D no vistos y 1 189 vistas previas de 71 jugadores.
+
+| Pieza | Comparación | NLL antes | NLL después | Diferencia [IC 95 %] | Semillas a favor | Regla |
+|---|---|---|---|---|---|---|
+| Combate | `pre` − `md` | 1,414 | 1,346 | −0,068 [−0,078, −0,060] | 3 de 3 | R-BC1 ✅ (p Holm 0,0002) |
+| Vista previa | `pre` − `md` | 4,348 | 4,279 | −0,069 [−0,159, +0,015] | 3 de 3 | R-BC2 ❌ (p Holm 0,078) |
+| Combate, partidas ganadas | `gana` − `pre` | 1,355 | 1,359 | +0,003 [−0,001, +0,009] | 0 de 3 | — |
+
+| Fuerza: victorias de F' (menos = BC más fuerte), 1 000 pares | Antes | Después | Diferencia [IC 95 %] |
+|---|---|---|---|
+| `pre` − `md` (descriptivo) | 82,4 % | 77,4 % | −5,0 [−8,1, −1,9] |
+| `gana` − `pre` (R-BC3 ❌) | 77,4 % | 78,4 % | +1,0 [−2,4, +4,3] |
+
+**Curva de datos (R-BC4, informativa):**
+
+| Pieza | NLL 25 % | NLL 50 % | NLL 100 % | 50 → 100 % [IC 95 %] | Lectura |
+|---|---|---|---|---|---|
+| Combate | 1,368 | 1,360 | 1,346 | −0,014 [−0,021, −0,007] | faltan datos |
+| Vista previa | 4,371 | 4,358 | 4,348 | −0,010 [−0,017, −0,005] | faltan datos |
+
+**Decisión.** Combate `pre` s2; vista previa `md` s1; peso normal a las partidas perdidas. `base_v6.env` = ajuste m3 de
+`pre` s2 más `pv_md_s1`. No se activa sola: es el punto de partida de §4.62 y §4.61.
+
+**Lectura.**
+- M-C sigue sirviendo como etapa previa del combate. Esto corrige la decisión de §4.59 de descartarlo.
+- La mejora del combate se repite en las cinco clases (−0,061 a −0,093, descriptivo).
+- La vista previa apunta en la misma dirección, pero con 71 jugadores el intervalo incluye 0. No se demostró mejora ni
+  tampoco igualdad.
+- Más partidas M-D todavía ayudan, así que conviene seguir descargando.
+
+### 5.58 Base Reg M-D v5, solo M-D (§4.59): pool v5 listo; el combate entrenado sin M-C imita peor que el vigente (23-12-2026, código `e689c4d`)
+
+Cola `md_base_v5_queue.sh` en `_v16`, de 20:52 a 22:44 (1 h 52 min, 98 min de descarga). `MDBASE5_DONE ok`.
+- Las descargas recorrieron todas sus listas (BO3 367 de 367; BO1 14 534, de las que 518 tenían hojas abiertas). BO1 cerró
+  con `rc=1` de todos modos. La revisión de bots se cortó por falta de respuesta de la web: quedaron 45 de 779 jugadores
+  sin revisar.
+
+| Foto `md_snapshot_v5` | Valor |
+|---|---|
+| Partidas | 7 599 (5 417 descargas BO3, 1 449 del robot, 733 BO1) |
+| Repetidas descartadas | 293 |
+| Jugadores / hojas únicas | 779 / 1 545 |
+| Muestras de combate del conjunto M-D | 91 041 |
+
+| Pool v5 | Total | M-D | clima | sin plan | tailwind | terreno | trick room |
+|---|---|---|---|---|---|---|---|
+| `train` | 1 015 | 846 | 115 | 154 | 290 | 154 | 133 |
+| `val` | 153 | 127 | 17 | 25 | 43 | 23 | 19 |
+| `eval` | 100 | 16 | 4 | 0 | 10 | 1 | 1 |
+| `eval_md` | 349 | 349 | 43 | 65 | 123 | 64 | 54 |
+
+- `eval_md` tiene 225 de 349 equipos con 5 de 6 Pokémon iguales a alguno de `train`: no equivale a equipos nuevos.
+
+**BC solo M-D frente al vigente** (jugadores M-D no vistos; las clases de combate van todas en el mismo sentido):
+
+| Pieza | NLL vigente | NLL nuevo | Diferencia | Límite sup. 95 % |
+|---|---|---|---|---|
+| m1 | 1,369 | 1,424 | +0,055 | +0,068 |
+| m2 | 1,372 | 1,423 | +0,051 | +0,064 |
+| m3 | 1,370 | 1,437 | +0,067 | +0,085 |
+| Vista previa | 4,357 | 4,351 | −0,005 | +0,007 |
+
+**Consecuencia.** El combate solo M-D es peor que el vigente, así que `base_v5.env` no se usa para entrenar agentes.
+§4.60 resolvió el problema con el preentrenamiento M-C (§5.59). El pool v5 y los rivales solo M-D sí se mantienen.
 
 ### 5.57 I', J' y K' desde F' (§4.58 parte A): ninguno se separa de F'; los cuatro van al ladder (23-12-2026, código `aba39f3`)
 
@@ -7416,5 +7484,8 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
+| 2026-12-24 | **§4.62 encolada** (usuario) en `_v18`, desde el BC de §5.59. |
+| 2026-12-23 | **§5.59 BC con M-C y ajuste M-D** (`BCPRE_DONE ok` 23:18): R-BC1 ✅ (NLL −0,068), R-BC2 ❌, R-BC3 ❌, R-BC4 «faltan datos» en las dos piezas; `base_v6.env`. |
+| 2026-12-23 | **§5.58 base M-D v5** (`MDBASE5_DONE ok` 22:44): 7 599 partidas, pool v5 con 846 equipos M-D en `train`; el BC de combate solo M-D imita peor que el vigente (+0,05 a +0,07) y no se usa. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |
