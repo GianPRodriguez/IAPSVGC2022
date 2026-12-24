@@ -90,3 +90,19 @@ def test_series_closes_when_ladder_never_returns(monkeypatch):
     p, row = asyncio.run(run())
     assert row['resultado'] == 'perdida' and row['derrotas'] == 2 and row['cierre_forzado'] is True
     assert p._battle_count_queue.empty() and p._battle_count_queue._unfinished_tasks == 0
+
+
+def test_unregistered_assertion_uses_getassertion():
+    """§4.58 enm. E: cuenta sin contraseña → act=getassertion con el userid normalizado."""
+    sent = {}
+
+    def fake_post(url, data, timeout):
+        sent.update(data)
+        return NS(text='abc123,assertion')
+
+    a = L.unregistered_assertion('https://x/action.php', 'Cuenta Uno', '4|xyz', post=fake_post)
+    assert a == 'abc123,assertion'
+    assert sent == {'act': 'getassertion', 'userid': 'cuentauno', 'challstr': '4|xyz'}
+    import pytest
+    with pytest.raises(RuntimeError):
+        L.unregistered_assertion('u', 'Cuenta Uno', 'c', post=lambda *a, **k: NS(text=';'))

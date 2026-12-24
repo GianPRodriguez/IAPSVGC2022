@@ -3683,6 +3683,17 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
   - Los campos que no se pueden recuperar (rating, decisiones, duración) quedan vacíos.
 - **Se informan:** el número de series con `cierre_forzado` por agente.
 
+**Enmienda E (23-12-2026, con el ladder en marcha): la cuenta sin registrar de K' no iniciaba sesión.**
+- **Falla.** El modo sin contraseña de poke-env manda una assertion vacía, que solo sirve en servidores locales. El
+  servidor oficial respondió «nametaken … authentication token was invalid». K' no jugó nada entre las 17:33 y las 19:05,
+  y la rotación quedó detenida en K'.
+- **Corrección** (`ladder_md_bo3.py`):
+  - Las cuentas sin contraseña piden su assertion al servidor de cuentas con `act=getassertion`, como hace el cliente web.
+  - Se probó contra el servidor oficial y la sesión abre con el nombre de K'.
+  - Si no hay sesión en 120 s, el ejecutor sale con código 3 y la rotación sigue con el agente siguiente.
+  - Hay una prueba nueva, y las 8 pruebas pasan.
+- **Tratamiento:** no se jugó ninguna serie de K', así que no hay nada que excluir.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7173,5 +7184,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.58 enmienda B** (usuario: 50 series por agente, arranca al terminar la cola, K' sin contraseña): credenciales fuera del repositorio (`--env-file`, `.env` versionado no se usa), agentes de a uno en rondas de 5 (`ladder_rotation.sh`) para que nuestras cuentas no se crucen, marca `contra_propia`, nombres de cuenta fuera del repositorio y del paper. |
 | 2026-12-23 | **§4.58 enmienda C** (con el ladder en marcha): las élites del repertorio venían de la GPU y no cargaban en el laptop → I' perdió o se trabó contra trick room y clima (series 0, 2 y 4) y J' se trabó en su serie 1. Corregido (`map_location='cpu'`, ensayo sin conexión carga todo el repertorio); series afectadas excluidas y repetidas. |
 | 2026-12-23 | **§4.58 enmienda D** (con el ladder en marcha): una serie BO3 decidida (J' serie 1, 0-2) no se cerraba porque `ladder(1)` de poke-env esperaba el «win» de la sala del BO3. Ahora `ladder(1)` corre en paralelo, el cierre lo decide el bucle propio y hay cancelación con vaciado del contador a los 90 s (`cierre_forzado`). La serie cuenta y se anotó desde las repeticiones locales. |
+| 2026-12-23 | **§4.58 enmienda E**: la cuenta sin registrar de K' no iniciaba sesión en el servidor oficial (assertion vacía de poke-env). Ahora usa `act=getassertion`, y sin sesión en 120 s el ejecutor sale con código 3. K' no había jugado ninguna serie. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |

@@ -49,6 +49,7 @@ MD_ENV = {
 SEED = 20261222
 IDLE_S = 240.0          # sin partida nueva ni turnos durante este tiempo → la serie se da por cerrada
 SERIES_MAX_S = 3 * 3600.0
+LOGIN_TIMEOUT_S = 120.0  # sin sesión en este tiempo → sale con código 3 y la rotación sigue
 LADDER_GRACE_S = 90.0   # tras decidirse la serie, espera máxima a que poke-env cierre su ladder(1)
 
 
@@ -135,6 +136,41 @@ def make_player(args, account, server, team_export: str):
     p._loaded_ck = str(Path(args.checkpoint).resolve())
     enable_live_series_memory(p)
     return p
+
+
+def unregistered_assertion(auth_url: str, username: str, challstr: str, post=None) -> str:
+    """Assertion del servidor de cuentas para un nombre NO registrado (act=getassertion).
+
+    El modo sin contraseña de poke-env manda una assertion vacía, que solo sirve en servidores locales; el
+    servidor oficial responde «nametaken … authentication token was invalid» (§4.58 enm. E)."""
+    if post is None:
+        import requests
+        post = requests.post
+    userid = ''.join(ch for ch in username.lower() if ch.isalnum())
+    r = post(auth_url, data={'act': 'getassertion', 'userid': userid, 'challstr': challstr}, timeout=10.0)
+    text = (r.text or '').strip()
+    if not text or text.startswith(';') or text.startswith(']'):
+        raise RuntimeError('el nombre está registrado o el servidor rechazó la assertion')
+    return text
+
+
+def use_unregistered_assertion(client) -> None:
+    """Cambia el log_in de poke-env para cuentas sin contraseña: pide la assertion con getassertion."""
+    async def log_in(split_message):
+        challstr = split_message[2] + '|' + split_message[3]
+        assertion = unregistered_assertion(client.server_configuration.authentication_url, client.username, challstr)
+        await client.send_message(f'/trn {client.username},0,{assertion}')
+        await client.change_avatar(client._avatar)
+    client.log_in = log_in
+
+
+async def wait_logged_in(p, timeout_s: float) -> bool:
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        if p.ps_client.logged_in.is_set():
+            return True
+        await asyncio.sleep(1)
+    return False
 
 
 async def close_ladder_task(p, task, grace_s: Optional[float] = None) -> bool:
@@ -270,6 +306,11 @@ async def main_async(args) -> int:
         return 2
     p = make_player(args, AccountConfiguration(user, pwd or None), ShowdownServerConfiguration,
                     to_showdown_export(teams[files.index(plan[0][1])]) if plan else '')
+    if not pwd:
+        use_unregistered_assertion(p.ps_client)
+    if plan and not await wait_logged_in(p, LOGIN_TIMEOUT_S):
+        print(f'[ladder] no se pudo iniciar sesión con la cuenta de {args.agent} en {LOGIN_TIMEOUT_S:.0f} s', flush=True)
+        return 3
     for k, name in plan:
         if (out / 'STOP').exists():
             print('[ladder] STOP encontrado: se detiene', flush=True)
