@@ -336,6 +336,7 @@ Pipeline familiar: **`team_preview_ppo` → DDQN**. Código compartido:
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.35** (pre-registrada) | 2026-12-23 | Protocolo §4.65: `--n-step n` (defecto 1, sin cambios): el objetivo suma n recompensas reales antes de apoyarse en Q; una transición descartada cierra las pendientes en el último estado bueno. `policy_diag --q-log` y `q_diag.py` comparan Q con el retorno real. |
 | **1.34** (fase 4: sin cambio de versión) | 2026-12-02 | Protocolo §5.24: recompensa con vida propia (R frente a C desde v3): TR +2,92 y NR −0,92 pts, no se confirman; hábitos iguales (cambios 6,6 frente a 6,7 %). El nivel 4 v3 sí es más difícil para DDQN v3 (−4,5 pts frente al nivel 3), pero la regla se fijó con PPO. **DDQN v3 sigue siendo L4.** |
 | **1.33** (pre-registrada, fase 4) | 2026-12-01 | Protocolo §4.25: brazos R / C desde DDQN v3 (L4) con `--reward-hp-self 1` frente al control, mezcla con el nivel 4 elegido en la revalidación del v3. |
 | **1.32** (fase 3: no confirmado) | 2026-12-01 | Protocolo §5.23: brazo M (DDQN v3 + memoria de serie + tarea auxiliar) frente a N: TM **−5,00 pts** en series contra el nivel 4 (p 0,91) y NM −0,92 (cota −3,0): **no se confirman, DDQN sigue en v3** (L4). La red sí aprende a usar la memoria (sonda H-M1: 62,0 → 76,5 %), pero juega peor (−10 pts en series contra joint y el nivel 3), igual que el brazo V (§5.16). Checkpoints M / N en `~/iapsvgc_runs/mem/` (no se publican). |

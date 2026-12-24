@@ -110,6 +110,7 @@ class GameRecord:
     active_turns: int = 0
     switches: int = 0  # cambios voluntarios del rival (no reemplazos tras un KO)
     fake_out_turn1: bool = False
+    own: Optional['GameRecord'] = None  # §4.62: la misma partida, lo que hizo el propio jugador (solo la vista previa del BC)
 
     def brought(self) -> List[str]:
         return sorted(k for k, m in self.mons.items() if m.brought)

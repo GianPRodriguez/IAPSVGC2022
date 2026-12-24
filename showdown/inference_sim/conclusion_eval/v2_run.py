@@ -140,7 +140,10 @@ def build_player(spec: Dict[str, Any], *, team, opp_team, account: str, fmt: str
         def finished(battle, _orig=orig, _p=p):
             _orig(battle)
             try:
-                _p.series_add_record(GameRecord.from_battle(battle))
+                rec = GameRecord.from_battle(battle)
+                foe_role = 'p2' if str(getattr(battle, 'player_role', None) or 'p1') == 'p1' else 'p1'
+                rec.own = GameRecord.from_messages(list(getattr(battle, '_replay_data', None) or []), our_role=foe_role)
+                _p.series_add_record(rec)
             except Exception:  # noqa: BLE001
                 _p.live_series_errors = getattr(_p, 'live_series_errors', 0) + 1
         p._battle_finished_callback = finished

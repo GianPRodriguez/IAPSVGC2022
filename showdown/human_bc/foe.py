@@ -360,6 +360,37 @@ def team_class(meta) -> Optional[str]:
         return None
 
 
+def decision_key(battle) -> tuple:
+    """Identifica la decisión en curso: la misma petición del simulador da la misma clave."""
+    req = getattr(battle, 'last_request', None) or {}
+    rq = req.get('rqid') if isinstance(req, dict) else None
+    if rq is not None:
+        return ('rqid', rq)
+    return ('turno', int(getattr(battle, 'turn', 0) or 0),
+            tuple(bool(x) for x in (getattr(battle, 'force_switch', None) or [])))
+
+
+class TurnHistory:
+    """Obs de las últimas decisiones de la partida en curso (§4.62). Repetir una decisión reemplaza, no duplica."""
+
+    def __init__(self, size: int = 32):
+        self.size, self.tag, self.rows = int(size), None, []
+
+    def stack(self, battle, obs, k: int):
+        """Las ``k`` últimas obs pegadas, la actual al final y ceros delante si faltan."""
+        import numpy as np
+        tag, key = getattr(battle, 'battle_tag', None), decision_key(battle)
+        if tag != self.tag:
+            self.tag, self.rows = tag, []
+        if self.rows and self.rows[-1][0] == key:
+            self.rows.pop()
+        self.rows = (self.rows + [(key, np.asarray(obs, dtype=np.float32))])[-self.size:]
+        last = [o for _k, o in self.rows[-k:]]
+        out = np.zeros((k, len(last[-1])), dtype=np.float32)
+        out[k - len(last):] = np.stack(last)
+        return out.reshape(-1)
+
+
 def foe_record_from_agent_battle(battle):
     """Partida terminada vista desde el rival: mismo protocolo, rol y resultado invertidos."""
     from showdown.rl.series_memory import GameRecord
@@ -367,8 +398,18 @@ def foe_record_from_agent_battle(battle):
     foe_role = 'p2' if role == 'p1' else 'p1'
     won = getattr(battle, 'won', None)          # None = empate
     foe_won = None if won is None else (not bool(won))
-    return GameRecord.from_messages(list(getattr(battle, '_replay_data', None) or []), our_role=foe_role,
-                                    won=foe_won)
+    msgs = list(getattr(battle, '_replay_data', None) or [])
+    rec = GameRecord.from_messages(msgs, our_role=foe_role, won=foe_won)
+    rec.own = GameRecord.from_messages(msgs, our_role=role, won=won)  # §4.62: lo que hizo el propio BC
+    return rec
+
+
+def fp_ctx(fp) -> bool:
+    """¿La vista previa usa el contexto de la serie (§4.62)?"""
+    if fp is None:
+        return False
+    fp._ensure()
+    return bool(getattr(fp, 'ctx_dim', 0))
 
 
 def build_human_bc_foe(*, account_configuration, battle_format, team, server_configuration, log_level,
@@ -412,6 +453,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             if fp is not None:
                 fp.greedy = self.preview_mode == 'bc_greedy'
                 fp.temperature = 1.0
+            self.turn_history = TurnHistory()   # §4.62
             self.series = SeriesMemory()
             self._mem_tag = None
             self._mem = SeriesMemory()
@@ -487,6 +529,9 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                 from showdown.rl.frozen_preview import preview_series_condition_on
                 if preview_series_condition_on():
                     foe_keep = self.series.foe_brought()
+            if fp_ctx(self._frozen_preview):  # §4.62: la vista previa ya ve las partidas anteriores con la hoja completa
+                self._frozen_preview.series_records = list(self.series.records)
+                foe_keep = None
             if self.preview_mode == 'arq':
                 try:
                     return archetype_preview(battle, foe_keep=foe_keep)
@@ -593,7 +638,9 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                                         foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
                                         vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'),
                                         mega_live=bool(getattr(self.agent.cfg, 'obs_mega_live', False)))
-            return with_plan(obs, battle, self.agent.cfg)
+            obs = with_plan(obs, battle, self.agent.cfg)
+            k = int(getattr(self.agent.cfg, 'turn_memory', 0) or 0)
+            return self.turn_history.stack(battle, obs, k) if k else obs
 
         def _act(self, obs, m1, m2_fn):
             """Como ``agent.act``, con sorteo recortado si ``HUMAN_BC_TOP_P`` < 1 (y τ > 0)."""

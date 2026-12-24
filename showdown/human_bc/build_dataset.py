@@ -232,6 +232,8 @@ def main(argv=None) -> int:
     if buf['obs']:
         write_shard(out, n_shards, buf)
         n_shards += 1
+    from showdown.human_bc import obs_flags
+    obs_flags.write(out)
     txt = report(stats, out, n_shards, time.time() - t0, obs_dim)
     sys.stdout.reconfigure(encoding='utf-8')
     print(txt, flush=True)

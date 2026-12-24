@@ -42,7 +42,8 @@ class ReplayBuffer:
     """
 
     # _aux_t / _aux_m: objetivos y máscara de la tarea auxiliar (fase 3, §4.24), en CPU (12 valores por transición).
-    _FIELDS = ('_s', '_a', '_r', '_s2', '_term', '_m2', '_opp', '_aux_t', '_aux_m')
+    # _k: turnos que suma ``r`` antes de ``s_next`` (retorno de n pasos, §4.65; 1 = lo de siempre).
+    _FIELDS = ('_s', '_a', '_r', '_s2', '_term', '_m2', '_opp', '_aux_t', '_aux_m', '_k')
     _GPU_FIELDS = ('_s', '_s2', '_m2')
 
     def __init__(self, capacity: int = 200_000, obs_dim: int = OBS_DIM, device: str = 'cpu'):
@@ -66,7 +67,7 @@ class ReplayBuffer:
             '_s': ((d,), np.float16), '_s2': ((d,), np.float16),
             '_a': ((), np.int64), '_r': ((), np.float32), '_term': ((), np.float32),
             '_m2': ((JOINT_ACTION_N,), np.uint8), '_opp': ((), np.int16),
-            '_aux_t': ((AUX_DIM,), np.uint8), '_aux_m': ((AUX_DIM,), np.uint8),
+            '_aux_t': ((AUX_DIM,), np.uint8), '_aux_m': ((AUX_DIM,), np.uint8), '_k': ((), np.int16),
         }[name]
 
     def _zeros(self, name: str, rows: int):
@@ -111,8 +112,9 @@ class ReplayBuffer:
         skip_buffer: bool = False,
         truncated: bool = False,
         opponent_code: int = 0,
+        steps: int = 1,
     ) -> bool:
-        """Insert transition. Returns False if dropped (L2/L3)."""
+        """Insert transition. Returns False if dropped (L2/L3). ``steps``: decisiones entre ``s`` y ``s_next``."""
         self.last_index = None
         if skip_buffer or truncated:
             return False
@@ -134,6 +136,7 @@ class ReplayBuffer:
             self._m2[i] = m8
         self._a[i] = int(a)
         self._r[i] = float(r)
+        self._k[i] = int(steps)
         self._term[i] = 1.0 if terminated else 0.0
         if self._n >= self.capacity:  # se sobrescribe la transición más vieja
             self._opp_counts[int(self._opp[i])] -= 1
@@ -154,6 +157,10 @@ class ReplayBuffer:
         """(objetivo, máscara) float32 del último lote muestreado."""
         idx = self._last_idx
         return self._aux_t[idx].astype(np.float32), self._aux_m[idx].astype(np.float32)
+
+    def steps_last(self) -> np.ndarray:
+        """Decisiones que abarca cada transición del último lote muestreado."""
+        return self._k[self._last_idx]
 
     def _sample_idx(self, batch_size: int, rng: Optional[np.random.Generator]) -> np.ndarray:
         if self._n < batch_size:

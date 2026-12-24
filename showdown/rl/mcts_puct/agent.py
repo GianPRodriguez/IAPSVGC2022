@@ -60,11 +60,12 @@ class MCTSPuctAgent:
         self.last_joint: int = 0
 
     def act(self, snap: BattleSnapshot, root_joints: Optional[Sequence[int]] = None,
-            stat_beliefs=None) -> int:
+            stat_beliefs=None, net_prior=None) -> int:
         """Joint más visitado tras N_sim simulaciones.
 
         ``root_joints``: joints legales reales (poke-env ``valid_orders``); v2/v3.
         ``stat_beliefs``: creencias de SP del rival (prior meta); solo v3.
+        ``net_prior``: (probabilidad de cada joint según F, peso) para la raíz (§4.64); None = sin red.
         """
         from showdown.rl.mcts_puct import arch_ext as _X
         root_joints = _X.filter_forced_switch(snap, root_joints)  # P (H-P1); sin efecto si está apagada
@@ -78,7 +79,7 @@ class MCTSPuctAgent:
             joint, _root, tel = search(snap, sc)
         else:
             joint, _root, tel = search_openloop(snap, self.cfg.openloop(), root_joints=root_joints,
-                                                stat_beliefs=stat_beliefs)
+                                                stat_beliefs=stat_beliefs, net_prior=net_prior)
         self.last_telemetry = tel
         self.last_joint = int(joint)
         return int(joint)

@@ -101,7 +101,7 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         family: str = '', series: bool = False, preview_series: bool = False,
         foe_tie: bool = False, mask_protect: str = 'auto', aux: bool = False,
         foe_class: str = '', paired: bool = False, obs_check: bool = False, foe_weather: str = '', foe_regulation: str = '',
-        save_replays: str = '') -> Dict[str, object]:
+        save_replays: str = '', q_log: str = '') -> Dict[str, object]:
     from showdown.inference_sim.team_factory import load_agent_team
     from showdown.rl.action_space import decode_joint_action, decode_slot_action
     from showdown.rl.ddqn.agent import DDQNAgent, DDQNConfig
@@ -130,6 +130,12 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         from showdown.rl.aux_probe import AuxProbe
         probe = AuxProbe.maybe(agent, agent_kind)
         print(f'[diag] sonda auxiliar: {"activa" if probe else "sin cabeza auxiliar en el checkpoint"}', flush=True)
+    qlog = None
+    if q_log:  # §4.65: Q de la jugada elegida frente al retorno real
+        if agent_kind != 'ddqn':
+            raise ValueError('--q-log es solo para DDQN')
+        from showdown.rl.ddqn.q_diag import QLog
+        qlog = QLog(q_log, gamma=float(agent.cfg.gamma))
     # §4.36 D6: comprobación de la obs contra el estado crudo de poke-env.
     checker = None
     if obs_check:
@@ -185,7 +191,9 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
         backend = PokeEnvBattleBackend(opponent=foe, start_ps=True, port=port, account_prefix='DdqnDiag',
                                        combat_family=family or 'ddqn', our_team=our_team, foe_tie=bool(foe_tie),
                                        series=bool(series))
-        env = VGCEnv(reward_candidate=RewardCandidate.SPARSE, backend=backend, max_episode_turns=40)
+        # Con --q-log se usa la recompensa del entrenamiento (densa); el resultado sale entonces de ``outcome``.
+        env = VGCEnv(reward_candidate=RewardCandidate.DENSE if qlog else RewardCandidate.SPARSE, backend=backend,
+                     max_episode_turns=40)
         # En modo serie, ``games`` = series; cada serie juega hasta 3 partidas (semilla de la 1.ª partida).
         plan = []
         for g in range(games):
@@ -229,8 +237,11 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                         obs = build_observation_ddqn(env._snap, abilities=bool(agent.cfg.obs_abilities),
                                                      memory=mem_on, field_turns=turns_on, foe_plan=foe_plan_on, vocab=vocab,
                                                     mega_live=mega_on)
-                        a = agent.act(obs, _joint_masks(env), epsilon=0.0)
+                        jm = _joint_masks(env)
+                        a = agent.act(obs, jm, epsilon=0.0)
                         a1, a2 = decode_joint_action(int(a))
+                        if qlog is not None:
+                            qlog.step(agent.q_values(obs), jm, int(a), int(getattr(battle, 'turn', 0) or 0))
                     if probe is not None:
                         probe.step(obs, env._snap, first=step_i == 0)
                     if checker is not None:
@@ -264,9 +275,11 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                                 for flag, v in CD.target_flags(env._snap, int(sa.target)).items():
                                     ctx_counts[c][flag] += v
                     _o, _r, term, trunc, info = env.step((a1, a2))
+                    if qlog is not None:
+                        qlog.reward(_r)
                     if term or trunc:
                         break
-                ret = float(info.get('episode_return', 0.0))
+                ret = float(info.get('outcome', 0.0) if qlog is not None else info.get('episode_return', 0.0))
                 res = 'win' if ret > 0.05 else ('loss' if ret < -0.05 else 'tie')
                 results[foe][res] += 1
                 eng = info.get('engine') if isinstance(info, dict) else None
@@ -284,6 +297,8 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 _ti = team_info(getattr(env.backend, 'last_foe_meta', None))  # §4.53: análisis por arquetipo
                 rec['clase_equipo'], rec['regulacion_equipo'] = _ti['clase_equipo'], _ti['regulacion_equipo']
                 rec['turnos'] = int(info.get('turn', 0) or 0)
+                if qlog is not None:
+                    qlog.end(bool(term), partida=f'{foe}:{g}:{k}', rival=foe, clase=rec['clase_equipo'], res=res)
                 if our_team is None or isinstance(our_team, list):
                     rec['nuestro_equipo'] = getattr(env.backend, 'last_our_team', None)
                 if isinstance(our_team, list):  # pool de equipos propios (§4.54): nombre y clase del equipo sorteado
@@ -433,6 +448,7 @@ def main(argv=None) -> int:
     ap.add_argument('--obs-check', action='store_true', help='§4.36 D6: obs frente al estado crudo de poke-env')
     ap.add_argument('--foe-regulation', default='', choices=('', 'mc', 'md'),
                     help='pool v2: con --foe-class, solo equipos rivales de esa regulación')
+    ap.add_argument('--q-log', default='', help='§4.65: jsonl con Q y retorno real de cada decisión (solo DDQN; ver q_diag.py)')
     ap.add_argument('--save-replays', default='', help='§4.38: jsonl con el log de Showdown de cada partida')
     args = ap.parse_args(argv)
     rep = run(checkpoint=args.checkpoint, games=args.games, port=args.port, seed=args.seed,
@@ -441,7 +457,7 @@ def main(argv=None) -> int:
               foes=tuple(f.strip() for f in args.foes.split(',') if f.strip()), family=args.family,
               series=bool(args.series), preview_series=bool(args.preview_series), foe_tie=bool(args.foe_tie),
               mask_protect=args.mask_protect, aux=bool(args.aux), foe_class=args.foe_class, foe_weather=args.foe_weather, foe_regulation=args.foe_regulation, paired=bool(args.paired),
-              obs_check=bool(args.obs_check), save_replays=args.save_replays)
+              obs_check=bool(args.obs_check), save_replays=args.save_replays, q_log=args.q_log)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(rep, fh, indent=1)
     print(format_table(rep))

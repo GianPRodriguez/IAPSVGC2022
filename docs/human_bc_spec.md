@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.52** (más datos M-D, pool v3 y BC reentrenado, §27) |
+| **Versión** | **0.55** (BC avanzado preparado, §30; vigente: §27) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -633,19 +633,23 @@ habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cam
 - **Curva de datos:** `serie_u` (número estable por serie) y `HUMAN_BC_DATA_FRAC` en (0, 1] recortan solo el entrenamiento.
 - **Brazos, reglas y salida:** protocolo §4.60.
 
-**Diseños sin código** (cada uno pide su prerregistro y el OK del usuario):
+Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vista previa), protocolo §4.63 (ancla) y §4.64 (G).
 
-| Diseño | Qué cambia | Por qué | Qué falta |
-|---|---|---|---|
-| Vista previa rehecha | Condicionar a los 4 elegidos por el rival y al resultado de las partidas previas de la serie, y al plan del equipo | La formación exacta acierta 5,6 % (azar 1,4 %; medido en M-C); la regla de plan `arq` lo compensa solo en parte | Extraer lo que trajo el rival en las partidas previas |
-| Memoria de turnos | Transformer pequeño sobre los últimos turnos, con el codificador actual | La red ve un turno y un resumen de la serie, no la secuencia | Más datos: el BC ya sobreajusta entre las épocas 1 y 7. Va después de §4.60 |
-| BC como ancla de F | Penalización KL hacia el BC durante el PPO, decreciente | Evitar que F se aleje de jugadas humanas | Coeficiente por val. piKL ya falló (§5.33), pero ajustaba el BC al jugar, no el entrenamiento de F |
-| BC o F como guía de G | Prior y valor de hojas con la red de F, en lugar del rollout heurístico | G-F1 refutada (FODA) | Medir el costo por decisión |
+## 30. BC avanzado y ancla humana (23-12-2026, protocolo §4.62 y §4.63; sin encolar)
+
+- **Memoria de turnos** (`train_bc --turn-memory K`): la red recibe las últimas K decisiones de la partida, con la actual al final y
+  ceros de relleno. Una atención pequeña (2 capas, 128) resume las anteriores y suma a la rama común; su salida empieza en cero.
+- **Vista previa con contexto** (`preview_bc --ctx`, `preview_ctx.py`): 52 entradas con lo que trajo cada lado en las partidas previas,
+  el marcador y el plan de cada equipo. En juego se usa con `HUMAN_BC_PREVIEW_MODE=bc`.
+- **En vivo:** `foe.py` apila el historial de la partida y toma el de la serie. Los BC anteriores siguen igual.
+- **Imitador para el ancla:** `train_bc --like <F>` entrena una red con la forma y las entradas de F. `build_dataset` guarda
+  `obs_flags.json` y el entrenamiento falla si las entradas del conjunto y de la red no coinciden.
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.55** | 2026-12-23 | BC con memoria de turnos, vista previa con contexto de la serie e imitador con las entradas de F (§30, protocolo §4.62 y §4.63): código y colas, sin encolar |
 | **0.54** | 2026-12-23 | Columna `gano`, `HUMAN_BC_LOSS_WEIGHT` y comparación solo M-D frente a M-C con ajuste M-D (§29, protocolo §4.60): prerregistro y cola, sin encolar |
 | **0.53** | 2026-12-23 | Base M-D v5 solo M-D (§28, protocolo §4.59) |
 | **0.52** | 2026-12-10 | Más datos M-D, pool v3 representativo por arquetipo y BC reentrenado con balance por regulación (§27, protocolo §4.51): pre-registro y cola |

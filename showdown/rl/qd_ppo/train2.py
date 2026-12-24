@@ -143,6 +143,9 @@ def run_training(
     log_every_sec: float = 120.0,
     mega_live: bool = False,
     reset_optim: bool = False,
+    bc_anchor: str = '',
+    bc_anchor_coef: float = 0.05,
+    bc_anchor_end: float = 0.0,
 ) -> Dict[str, Any]:
     from showdown.rl.parallel import describe_resources, raise_nofile_limit, resolve_device
 
@@ -179,6 +182,11 @@ def run_training(
     # La observación del checkpoint (P5) también en los workers, que heredan el entorno.
     base_meta = prepare_base(agent, tag='qd_ppo2')
     cfg = agent.cfg
+    if bc_anchor:  # §4.63: el imitador humano como freno, solo con --control
+        if not control:
+            raise ValueError('--bc-anchor solo se usa con --control')
+        agent.set_anchor(bc_anchor, bc_anchor_coef, bc_anchor_end, t_extra)
+        print(f'[qd_ppo2] ancla humana {bc_anchor} coef {bc_anchor_coef} -> {bc_anchor_end}', flush=True)
     init_state = _state(agent)
     print(f'[qd_ppo2] recursos: {describe_resources()} device={device} num_envs={num_envs} '
           f'init={init_checkpoint or "(nuevo)"} P5={cfg.obs_abilities} control={control} '
@@ -196,7 +204,9 @@ def run_training(
     summary: Dict[str, Any] = {'seed': seed, 'init_checkpoint': init_checkpoint, 'control': control,
                                'mosaic': mosaic, 'regulation': regulation, 'base': base_meta, 't_extra': t_extra, 'smoke': smoke,
                                'obs_mega_live': bool(cfg.obs_mega_live), 'reset_optim': bool(reset_optim or mega_info),
-                               'mega_warm_start': mega_info}
+                               'mega_warm_start': mega_info,
+                               'ancla': {'bc': str(bc_anchor), 'coef': float(bc_anchor_coef), 'coef_final': float(bc_anchor_end)}
+                               if bc_anchor else None}
     try:
         if control:
             summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir))
@@ -326,6 +336,9 @@ def main(argv: Optional[list] = None) -> int:
                    help='§4.56: forma actual + potencial Mega (amplía la primera capa desde --init-checkpoint)')
     p.add_argument('--reset-optim', action='store_true',
                    help='§4.56: optimizador nuevo al partir del checkpoint (el brazo Mega no puede reutilizarlo)')
+    p.add_argument('--bc-anchor', default='', help='§4.63: checkpoint del BC (misma obs) que frena a la política; con --control')
+    p.add_argument('--bc-anchor-coef', type=float, default=0.05, help='peso inicial de KL(política ‖ BC)')
+    p.add_argument('--bc-anchor-end', type=float, default=0.0, help='peso al final del entrenamiento (baja en línea recta)')
     p.add_argument('--start-ps', action='store_true')
     p.add_argument('--agent-team', default=DEFAULT_TEAM, help='"pool" = sorteo por reinicio')
     p.add_argument('--num-envs', type=int, default=1)
@@ -359,6 +372,7 @@ def main(argv: Optional[list] = None) -> int:
             agent_team='' if str(args.agent_team).lower() in ('pool', 'none', '') else args.agent_team,
             num_envs=args.num_envs, envs_per_server=args.envs_per_server, base_port=args.base_port,
             mega_live=bool(args.obs_mega_live), reset_optim=bool(args.reset_optim),
+            bc_anchor=args.bc_anchor, bc_anchor_coef=args.bc_anchor_coef, bc_anchor_end=args.bc_anchor_end,
         )
     return 0
 

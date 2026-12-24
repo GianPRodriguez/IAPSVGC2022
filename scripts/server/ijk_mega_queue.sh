@@ -74,18 +74,19 @@ if [ "$WAIT" = 1 ]; then
   while [ ! -e "$NOVEL5/NOVEL5_DONE" ]; do sleep 300; done
   log "equipos nuevos (§4.57) terminó ($(grep 'NOVEL5_DONE' "$NOVEL5/queue.log" | tail -1 | cut -c21-)); arranca (un método a la vez)"
 fi
-[ -s "$MDBASE/base_v3.env" ] || finish 1 "ERROR: falta base_v3.env"
+BASE_ENV=${BASE_ENV:-$MDBASE/base_v3.env}   # otra base, otro F y otro mosaico: ver ijk_next_queue.sh (§4.66)
+[ -s "$BASE_ENV" ] || finish 1 "ERROR: falta $BASE_ENV"
 # shellcheck disable=SC1091
-source "$MDBASE/base_v3.env"
+source "$BASE_ENV"
 export PREVIEW_VOCAB=md2 HUMAN_BC_MD_RATING=percentil HUMAN_BC_MD_SHARE=0.25 DAMAGE_CALC_PORT="$CALC_PORT" \
   DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite" PREVIEW_KIND=team_preview_ppo PS_TEAM_EXCLUDE_DIR="$POOL5"
 [ "$(ls "$POOL5"/*.txt 2>/dev/null | wc -l)" = 5 ] || finish 1 "ERROR: $POOL5 debe tener los 5 equipos del pool"
 # El F del corte: combate y vista previa elegidos por val (los mismos que ef.env).
 PICK="$EF/val/pick_ppo.json"
 [ -s "$PICK" ] || finish 1 "ERROR: falta $PICK (elección de F por val)"
-F_CK="$MEGA/mega/final.pt"   # F' (§4.56, brazo mega)
+F_CK=${F_CK:-$MEGA/mega/final.pt}   # F' (§4.56, brazo mega)
 grep -q "MEGA_DONE ok" "$MEGA/queue.log" || finish 1 "ERROR: mega_fix no terminó bien"
-F_PV="$EF/preview_ppo_$(jget "$PICK" vista_previa)/final.pt"
+F_PV=${F_PV:-$EF/preview_ppo_$(jget "$PICK" vista_previa)/final.pt}
 read -r _PV_CUR TR_SUP < <(python -c "import json; d=json.load(open('$MD1/decision.json')); print(d['preview_tr_curriculum'], d['tr_support'])")
 for f in "$F_CK" "$F_PV" "$MDBASE_BC" "$MDBASE_BC_PREVIEW" "$MDBASE_RIVAL" "$MDBASE_RIVAL_PREVIEW"; do
   [ -f "$f" ] || finish 1 "ERROR: falta $f"
@@ -102,7 +103,7 @@ print(' '.join(f'{k.replace(chr(32), chr(95))}={v}' for k, v in sorted(Counter(_
 log "arranca: F' = $F_CK, vista previa $F_PV; apoyo TR=$TR_SUP; eval_md: $CL_MD; puertos ${PORTS[*]}"
 
 k_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_BC" HUMAN_BC_TEMPERATURE=1.0 HUMAN_BC_TOP_P=0.95 HUMAN_BC_PLAN=tr \
-  HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
+  HUMAN_BC_PREVIEW_MODE="${MDBASE_BC_PREVIEW_MODE:-arq}" HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
 htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_TOP_P=1 HUMAN_BC_PLAN=tr \
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW"; }
 
@@ -119,7 +120,7 @@ train_arm() {  # brazo carpeta pasos [extra...]
   CUDA_VISIBLE_DEVICES="$(pick_gpu)" env PS_RL_STRICT=1 "${envs[@]}" python -m "$(module_of "$arm")" --seed 0 --device cuda \
     --start-ps --num-envs "$NENV" --envs-per-server 4 --base-port "$BASE_PORT" --init-checkpoint "$F_CK" \
     --preview-checkpoint "$F_PV" --require-preview --agent-team "$POOL5" $(budget_of "$arm" "$steps") \
-    ${extra[@]+"${extra[@]}"} --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
+    --mosaic "${MOS:-bcmd}" ${extra[@]+"${extra[@]}"} --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
   local rc=$?
   log "$(basename "$dir") rc=$rc $(( (SECONDS - t0) / 60 )) min; $(python -c "
 import json, sys

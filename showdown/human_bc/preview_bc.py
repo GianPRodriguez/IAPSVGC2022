@@ -81,8 +81,9 @@ def label_set(sheet: Sequence[dict], abre: Sequence[str], llevados: Sequence[str
 # --------------------------------------------------------------------------- datos
 
 
-def encode_row(row: dict, obs_abilities: bool = True) -> Tuple[np.ndarray, np.ndarray]:
-    """(obs de vista previa, máscara legal) para una fila de ``preview.jsonl.gz``."""
+def encode_row(row: dict, obs_abilities: bool = True, past=None) -> Tuple[np.ndarray, np.ndarray]:
+    """(obs de vista previa, máscara legal) para una fila de ``preview.jsonl.gz``. Con ``past`` (partidas anteriores de
+    la serie, ``preview_ctx.Past``) la obs lleva al final el contexto de §4.62."""
     from showdown.human_bc.teams import monset_from_sheet
     from showdown.rl.frozen_preview import _pad6
     from showdown.rl.team_preview_action import legal_mask
@@ -94,14 +95,25 @@ def encode_row(row: dict, obs_abilities: bool = True) -> Tuple[np.ndarray, np.nd
     )
     own = [mon_feat_from_monset(monset_from_sheet(m), public_only=False) for m in row['propios'][:6]]
     foe = [mon_feat_from_monset(monset_from_sheet(m), public_only=True) for m in (row.get('rival') or [])[:6]]
+    own, foe = _pad6(own), _pad6(foe)
     with obs_abilities_scope(obs_abilities):
-        obs = encode_preview_obs(PreviewObsBundle(our=_pad6(own), foe=_pad6(foe)))
+        obs = encode_preview_obs(PreviewObsBundle(our=own, foe=foe))
+    if past is not None:
+        from showdown.human_bc.preview_ctx import ctx_vector
+        obs = np.concatenate([obs, ctx_vector(own, foe, past, game=int(row.get('partida') or 0))])
     return obs.astype(np.float32), np.asarray(legal_mask(min(6, len(row['propios']))), dtype=np.uint8)
 
 
-def load_rows(data: Path, limit: Optional[int] = None) -> Tuple[Dict[str, np.ndarray], dict]:
+def load_rows(data: Path, limit: Optional[int] = None, ctx: bool = False) -> Tuple[Dict[str, np.ndarray], dict]:
+    """``ctx`` (§4.62): añade a cada obs el contexto de la serie. Los modelos sin contexto leen solo la obs de siempre."""
     obs, masks, ys, meta = [], [], [], []
     st = {'filas': 0, 'sin_etiqueta': 0, 'error': 0}
+    hist = None
+    if ctx:
+        from showdown.human_bc.preview_ctx import dataset_past, series_index
+        with gzip.open(data / 'preview.jsonl.gz', 'rt', encoding='utf-8') as f:
+            hist = series_index([json.loads(line) for line in f])
+        st['con_historia'] = 0
     with gzip.open(data / 'preview.jsonl.gz', 'rt', encoding='utf-8') as f:
         for line in f:
             if limit and st['filas'] >= limit:
@@ -113,21 +125,24 @@ def load_rows(data: Path, limit: Optional[int] = None) -> Tuple[Dict[str, np.nda
                 st['sin_etiqueta'] += 1
                 continue
             try:
-                o, m = encode_row(row)
+                past = dataset_past(row, *hist) if hist is not None else None
+                o, m = encode_row(row, past=past)
             except Exception:  # noqa: BLE001 - especie fuera del dex
                 st['error'] += 1
                 continue
+            if past:
+                st['con_historia'] += 1
             obs.append(o)
             masks.append(m)
             ys.append(y)
             meta.append((row.get('jugador') or '?', int(row.get('rating') or 0), int(row.get('split') or 0),
                          row.get('clase') or '?', int(len(row.get('llevados') or []) >= 4), int(row.get('reg') or 0),
-                         int(row.get('gano', -1)), float(row.get('serie_u', -1.0))))
+                         int(row.get('gano', -1)), float(row.get('serie_u', -1.0)), int(row.get('partida') or 0)))
     d = {'obs': np.stack(obs), 'mask': np.stack(masks), 'y': np.stack(ys),
          'jugador': np.array([m[0] for m in meta]), 'rating': np.array([m[1] for m in meta], dtype=np.int16),
          'split': np.array([m[2] for m in meta], dtype=np.int8), 'clase': np.array([m[3] for m in meta]),
          'completo': np.array([m[4] for m in meta], dtype=bool), 'reg': np.array([m[5] for m in meta], dtype=np.int8),
-         'gano': np.array([m[6] for m in meta], dtype=np.int8),
+         'gano': np.array([m[6] for m in meta], dtype=np.int8), 'partida': np.array([m[8] for m in meta], dtype=np.int8),
          'serie_u': np.array([m[7] for m in meta], dtype=np.float64)}
     st['ejemplos'] = int(len(obs))
     from showdown.human_bc.train_bc import map_md_ratings
@@ -162,6 +177,12 @@ def _save(agent, path: Path) -> None:
         agent.cfg.device = dev
 
 
+def obs_cols(agent) -> int:
+    """Columnas de la obs que lee este modelo (el conjunto puede llevar el contexto al final)."""
+    from showdown.rl.team_preview_obs import OBS_DIM
+    return OBS_DIM + int(agent.cfg.ctx_dim)
+
+
 def set_nll(z, y, torch):
     """−log Σ_{a∈y} p(a) con logits ya enmascarados ``z``."""
     logp = torch.log_softmax(z, dim=-1)
@@ -179,7 +200,7 @@ def evaluate(agent, d: Dict[str, np.ndarray], idx: np.ndarray, batch: int = 1024
     with torch.no_grad():
         for s in range(0, len(idx), batch):
             j = idx[s:s + batch]
-            o = torch.as_tensor(d['obs'][j], device=agent.device)
+            o = torch.as_tensor(d['obs'][j][:, :obs_cols(agent)], device=agent.device)
             m = torch.as_tensor(d['mask'][j].astype(np.float32), device=agent.device)
             y = torch.as_tensor(d['y'][j], device=agent.device)
             logits, _v = agent.net(o)
@@ -212,11 +233,14 @@ def train(args) -> dict:
     data = Path(os.path.expanduser(args.data))
     out = Path(os.path.expanduser(args.out))
     out.mkdir(parents=True, exist_ok=True)
-    d, st = load_rows(data, limit=getattr(args, 'limit', None))
+    agent, info = build_agent(args.init, args.device)
+    if getattr(args, 'ctx', False):  # §4.62
+        from showdown.human_bc.preview_ctx import CTX_DIM
+        agent.add_ctx(CTX_DIM)
+    d, st = load_rows(data, limit=getattr(args, 'limit', None), ctx=bool(agent.cfg.ctx_dim))
     idx = {s: np.nonzero(d['split'] == i)[0] for i, s in enumerate(SPLIT_NAMES)}
     from showdown.human_bc.train_bc import keep_frac
     idx[SPLIT_NAMES[0]] = keep_frac(d, idx[SPLIT_NAMES[0]])   # §4.60, curva de datos
-    agent, info = build_agent(args.init, args.device)
     opt = torch.optim.Adam(agent.net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     w = sample_weights(d, idx['train'])
     p = w / w.sum()
@@ -232,7 +256,7 @@ def train(args) -> dict:
             o = torch.as_tensor(d['obs'][j], device=agent.device)
             m = torch.as_tensor(d['mask'][j].astype(np.float32), device=agent.device)
             y = torch.as_tensor(d['y'][j], device=agent.device)
-            logits, _v = agent.net(o)
+            logits, _v = agent.net(o)   # sin rama de contexto el conjunto tampoco lo lleva
             loss = set_nll(agent._masked_logits(logits, m), y, torch).mean()
             opt.zero_grad()
             loss.backward()
@@ -314,6 +338,7 @@ def main(argv=None) -> int:
     ap.add_argument('--name', default='preview')
     ap.add_argument('--init', default=None)
     ap.add_argument('--compare', default=None)
+    ap.add_argument('--ctx', action='store_true', help='contexto de la serie y de los planes en la entrada (§4.62)')
     ap.add_argument('--epochs', type=int, default=60)
     ap.add_argument('--patience', type=int, default=6)
     ap.add_argument('--batch', type=int, default=256)

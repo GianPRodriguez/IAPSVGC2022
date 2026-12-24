@@ -484,6 +484,7 @@ y turno.
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **2.3** (sin cambio) | 2026-12-23 | Protocolo §4.65: medición pendiente de las celdas sin visitar con 200 y 800 simulaciones (`diag.py`). |
 | **2.3** (confirmada, **default**) | 2026-11-29 | Protocolo §5.20: **H 2.3 = H 2.2 + arquetipos + memoria de serie BO3** (`MCTS_ARCH` + `MCTS_SERIES`, default del player vía `ext_defaults`). Sup_HAS +3,28 pts contra el nivel 3 (p Holm 2·10⁻⁵) y NI_HAS +2,51 contra joint normal. También se confirman HA (+1,13) y HS (+2,89). A igual costo (380 simulaciones) H 2.3 sigue +2,27 arriba. Costo +78 % por semilla. |
 | **2.4** (pre-registrada) | 2026-11-29 | Extensión P, plan propio (protocolo §4.22, H-P1), la misma de G (preview y cambio forzado en `MCTSPuctNashAgent.act`). Si P1_H y NI_H se confirman: H 2.4 = H 2.3 + P. |
 | 2.3 (análisis exploratorio) | 2026-11-29 | Pilotaje por arquetipo (protocolo §5.20b): H pilota cualquier clase con una ventaja de +26 a +39 pts sobre joint contra el nivel 0. La extensión A no mejora el pilotaje de equipos de clima (−1,4 contra el nivel 3); su ganancia viene del modelo del rival. Hipótesis H-P1: preview y cambio forzado conscientes del plan propio. |

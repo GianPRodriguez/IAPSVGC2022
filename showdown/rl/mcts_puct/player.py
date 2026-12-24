@@ -178,6 +178,8 @@ class MCTSPuctPlayer(FamilyPreviewMixin, Player):
             )
         )
         self.last_joint = 0
+        from showdown.rl.mcts_puct import net_guide as _NG
+        self.net_guide = _NG.NetGuide(_NG.net_path()) if _NG.net_path() else None   # §4.64
         self.mcts_stats = {
             'decisions': 0, 'exceptions': 0, 'adapter_fallbacks': 0,
             'trivial': 0, 'search_sec': 0.0,
@@ -282,7 +284,14 @@ class MCTSPuctPlayer(FamilyPreviewMixin, Player):
             snap = snapshot_from_battle(battle)
             root = self._root_joints(battle) if int(self.agent.cfg.version) >= 2 else None
             beliefs = getattr(getattr(self, 'iap_battle', None), 'stat_beliefs', None)
-            joint = act_with_series(self, battle, lambda: self.agent.act(snap, root_joints=root, stat_beliefs=beliefs))
+            net = {}
+            if self.net_guide is not None and root:
+                try:
+                    net = {'net_prior': (self.net_guide.prior(self, battle, root), self.net_guide.w)}
+                    st['net_priors'] = st.get('net_priors', 0) + 1
+                except Exception as exc:  # noqa: BLE001 - se anota y busca con el prior de siempre
+                    _record_anomaly('net_prior', battle, repr(exc)[:200])
+            joint = act_with_series(self, battle, lambda: self.agent.act(snap, root_joints=root, stat_beliefs=beliefs, **net))
             tel = self.agent.last_telemetry
             if tel is not None:
                 st['search_sec'] += float(getattr(tel, 'elapsed_sec', 0.0) or 0.0)

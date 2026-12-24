@@ -634,6 +634,7 @@ def run_training(
     foe_bench_dropout: Optional[float] = None,
     q_head: Optional[str] = None,
     q_rank: Optional[int] = None,
+    n_step: Optional[int] = None,
     obs_abilities: Optional[bool] = None,
     train_freq: Optional[int] = None,
     batch_size: Optional[int] = None,
@@ -681,6 +682,8 @@ def run_training(
         cfg.target_update_every = int(target_update_every)
     if target_clip is not None:
         cfg.target_clip = float(target_clip)
+    if n_step is not None:
+        cfg.n_step = max(1, int(n_step))   # §4.65
     if cfg.target_update_every or cfg.target_clip:
         print(f'[ddqn] objetivo: copia dura cada {cfg.target_update_every} pasos de gradiente '
               f'| clip={cfg.target_clip}', flush=True)
@@ -688,6 +691,8 @@ def run_training(
     resume_skip = 0
     if resume:
         agent.load(resume, map_location=str(device))
+        if n_step is not None:
+            agent.cfg.n_step = max(1, int(n_step))
         agent.min_replay_to_learn = int(cfg.warmup_steps)
         resume_skip = int(agent.env_steps)
         print(f'[ddqn] reanudando desde {resume}: {resume_skip} pasos hechos, grad_steps='
@@ -760,7 +765,7 @@ def run_training(
         'layer_norm': bool(cfg.layer_norm), 'train_freq': int(cfg.train_freq),
         'regularization': {'weight_decay': float(cfg.weight_decay), 'dropout': float(cfg.dropout),
                            'foe_bench_dropout': float(cfg.foe_bench_dropout)},
-        'q_head': str(cfg.q_head), 'q_rank': int(cfg.q_rank),
+        'q_head': str(cfg.q_head), 'q_rank': int(cfg.q_rank), 'n_step': int(cfg.n_step),
         'batch_size': int(cfg.batch_size), 'agent_team': _AGENT_TEAM,
         'schedule': [{'unlock': p.unlock, 'steps': p.steps, 'omega': list(p.omega)}
                      for p in expand_sched],
@@ -1076,6 +1081,8 @@ def _main(argv: Optional[list] = None) -> int:
     p.add_argument('--obs-abilities', type=int, choices=(0, 1), default=None, help='corrección de habilidades en la observación (P5): 1 = sí (por defecto en entrenamientos nuevos), 0 = como PPO v1')
     p.add_argument('--q-rank', type=int, default=None,
                    help='Rango de la interacción entre huecos con --q-head factored (0 = aditiva)')
+    p.add_argument('--n-step', type=int, default=None,
+                   help='Recompensas reales que suma el objetivo antes de apoyarse en Q (§4.65; defecto 1)')
     p.add_argument('--train-freq', type=int, default=None, help='Pasos de entorno por paso de gradiente (defecto 4)')
     p.add_argument('--batch-size', type=int, default=None, help='Lote del aprendiz (defecto 256)')
     p.add_argument('--resume', default='',
@@ -1141,7 +1148,7 @@ def _main(argv: Optional[list] = None) -> int:
         layer_norm=bool(args.layer_norm),
         weight_decay=args.weight_decay, dropout=args.dropout,
         foe_bench_dropout=args.foe_bench_dropout,
-        q_head=args.q_head, q_rank=args.q_rank,
+        q_head=args.q_head, q_rank=args.q_rank, n_step=args.n_step,
         obs_abilities=None if args.obs_abilities is None else bool(args.obs_abilities),
         train_freq=args.train_freq,
         batch_size=args.batch_size,

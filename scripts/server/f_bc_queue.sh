@@ -1,14 +1,26 @@
 #!/bin/bash
-# F con más peso del BC humano (protocolo §4.61). PREPARADA, NO ENCOLADA. Sin autojuego ni copias propias como rivales.
-#   Dos brazos desde F' (§4.56, brazo mega), +1M pasos y 3 semillas de entrenamiento cada uno:
-#     ctl = mosaico bcmd (BC 25 %);  bch = mosaico humano (BC 50 %).
-#   Los dos usan el BC que dejó §4.60 (base_v6.env) y rivales solo M-D. Evaluación pareada como §4.56, sin series.
-#   0. espera BCPRE_DONE ok  1. pruebas  2. humo  3. seis entrenamientos, en serie  4. evaluación  5. informe f_bc.md
+# F con el BC humano (protocolo §4.61 y §4.63). PREPARADA, NO ENCOLADA. Sin autojuego ni copias propias como rivales.
+#   Dos brazos desde F' (§4.56, brazo mega), +1M pasos y 3 semillas de entrenamiento cada uno. EXP elige el experimento:
+#     bc50  (§4.61): ctl = mosaico bcmd (BC 25 %);  bch = mosaico humano (BC 50 %).
+#     ancla (§4.63): ctl = mosaico $MOS_CTL;        anc = el mismo mosaico + castigo por alejarse del imitador humano.
+#   Los dos usan el BC de $BASE_ENV (§4.60, o base_v7.env si pasa §4.62) y rivales solo M-D. Evaluación pareada como §4.56.
+#   0. espera BCPRE_DONE ok  1. pruebas  1b. (ancla) imitador con la obs de F y piloto del peso  2. humo
+#   3. seis entrenamientos, en serie  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
 #   Marca: FBC_DONE. Reanudable.
+#   Ancla: EXP=ancla bash scripts/server/f_bc_queue.sh
 #   Ensayo: SMOKE_ONLY=1 OUT=~/iapsvgc_runs/f_bc_ensayo CALC_PORT=8789 BASE_PORT=8700 bash scripts/server/f_bc_queue.sh
 set -u
-OUT=${OUT:-$HOME/iapsvgc_runs/f_bc}
+EXP=${EXP:-bc50}
+case "$EXP" in bc50) ARM=bch; OUT=${OUT:-$HOME/iapsvgc_runs/f_bc} ;; ancla) ARM=anc; OUT=${OUT:-$HOME/iapsvgc_runs/f_ancla} ;;
+  *) echo "EXP debe ser bc50 o ancla"; exit 2 ;; esac
 BCPRE=${BCPRE:-$HOME/iapsvgc_runs/bc_pretrain}
+BASE_ENV=${BASE_ENV:-$BCPRE/base_v6.env}
+MOS_CTL=${MOS_CTL:-bcmd}
+SNAP=${SNAP:-$HOME/iapsvgc_data/human_replays/md_snapshot_v5}      # ancla: mismas partidas humanas que §4.60
+ANCLA_DATA=${ANCLA_DATA:-$HOME/iapsvgc_data/human_bc_dataset_md_v5_obsF}
+COEFS=(0.02 0.05 0.1)
+T_PILOT=${T_PILOT:-200000}
+PROCS=${PROCS:-16}
 EF=${EF:-$HOME/iapsvgc_runs/corte_ef}
 MD1=${MD1:-$HOME/iapsvgc_runs/md1}
 POOL5=${POOL5:-$HOME/iapsvgc_data/pool5}
@@ -25,7 +37,7 @@ T_EXTRA=${T_EXTRA:-1000000}
 G_RULE=${G_RULE:-160}
 G_NB=${G_NB:-240}
 G_DESC=${G_DESC:-80}
-SEED_BASE=${SEED_BASE:-81000}
+SEED_BASE=${SEED_BASE:-$([ "$EXP" = ancla ] && echo 91000 || echo 81000)}   # partidas de evaluación nuevas en cada experimento
 NI=greedy_solo,greedy_joint,expectimax_bayesian,greedy_joint_arq3
 mkdir -p "$OUT"
 source ~/miniconda3/etc/profile.d/conda.sh 2>/dev/null || source ~/anaconda3/etc/profile.d/conda.sh
@@ -63,12 +75,12 @@ port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
 apartar() { [ -e "$1" ] && mv "$1" "$1.parcial_$(date +%s)"; return 0; }   # restos de un intento a medias: se renombran
 jget() { python -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
 
-log "F con más BC (§4.61) en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
+log "F con el BC, experimento $EXP (§4.61 / §4.63), en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 if [ "$WAIT" = 1 ]; then while [ ! -e "$BCPRE/BCPRE_DONE" ]; do sleep 600; done; fi
 grep -q "BCPRE_DONE ok" "$BCPRE/queue.log" || finish 1 "ERROR: §4.60 no terminó bien"
 # shellcheck disable=SC1091
-source "$BCPRE/base_v6.env" || finish 1 "ERROR: falta base_v6.env"
+source "$BASE_ENV" || finish 1 "ERROR: falta $BASE_ENV"
 export PREVIEW_VOCAB=md2 DAMAGE_CALC_PORT="$CALC_PORT" DAMAGE_CALC_CACHE="$OUT/calc_cache.sqlite" \
   PREVIEW_KIND=team_preview_ppo PS_TEAM_EXCLUDE_DIR="$POOL5"
 [ "$(ls "$POOL5"/*.txt 2>/dev/null | wc -l)" = 5 ] || finish 1 "ERROR: $POOL5 debe tener los 5 equipos del pool"
@@ -88,20 +100,21 @@ print(' '.join(f'{k.replace(chr(32), chr(95))}={v}' for k, v in sorted(Counter(_
   || finish 1 "ERROR: no se puede leer eval_md"
 log "arranca: F = $F_CK, BC $MDBASE_BC; eval_md: $CL_MD; puertos ${PORTS[*]}"
 k_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_BC" HUMAN_BC_TEMPERATURE=1.0 HUMAN_BC_TOP_P=0.95 HUMAN_BC_PLAN=tr \
-  HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
+  HUMAN_BC_PREVIEW_MODE="${MDBASE_BC_PREVIEW_MODE:-arq}" HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
 htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_TOP_P=1 HUMAN_BC_PLAN=tr \
   HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW"; }
 
 train_arm() {  # brazo semilla carpeta pasos [extra...]
-  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=bcmd rc; shift 4
+  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() rc; shift 4
   [ -f "$dir/summary.json" ] && { log "$dir ya entrenado (reanudación)"; return 0; }
   apartar "$dir"
   [ "$arm" = bch ] && mos=humano
+  [ "$arm" = anc ] && anc=(--bc-anchor "$ANCLA" --bc-anchor-coef "${COEF:-$(cat "$OUT/COEF")}" --bc-anchor-end 0)
   read -ra envs <<< "$(k_env) RL_TR_CURRICULUM=0.6 RL_TR_CURRICULUM_FOES=human_bc"
   CUDA_VISIBLE_DEVICES="$(pick_gpu)" env PS_RL_STRICT=1 "${envs[@]}" python -m showdown.rl.qd_ppo.train2 --seed "$seed" --device cuda \
     --start-ps --num-envs "$NENV" --envs-per-server 4 --base-port "$BASE_PORT" --init-checkpoint "$F_CK" \
     --preview-checkpoint "$F_PV" --require-preview --agent-team "$POOL5" --t-extra "$steps" --control --reset-optim \
-    --obs-mega-live 1 --mosaic "$mos" --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
+    --obs-mega-live 1 --mosaic "$mos" ${anc[@]+"${anc[@]}"} --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
   rc=$?; log "$dir rc=$rc $(( (SECONDS - t0) / 60 )) min"
   clean_ps; cache_guard
   return $rc
@@ -150,7 +163,7 @@ finish_eval() {
   local o miss s a
   for _ in 1 2; do
     EXPECT=()
-    for s in "${SEEDS[@]}"; do for a in ctl bch; do arm_eval "$a" "$s"; done; done
+    for s in "${SEEDS[@]}"; do for a in ctl $ARM; do arm_eval "$a" "$s"; done; done
     wait; miss=0
     for o in "${EXPECT[@]}"; do [ -s "$o.json" ] || miss=$((miss + 1)); done
     [ $miss = 0 ] && break
@@ -164,7 +177,7 @@ finish_eval() {
 # 1. Pruebas (en paralelo).
 if [ ! -f "$OUT/TESTS_OK" ]; then
   pids=(); rc=0
-  for t in test_bc_pretrain test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool; do
+  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool; do
     env -u PS_TEAM_POOL -u PS_POOL_V3_DIR -u PS_TEAM_MD_PROB OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider "tests/$t.py" > "$OUT/$t.txt" 2>&1 &
     pids+=($!)
   done
@@ -173,13 +186,44 @@ if [ ! -f "$OUT/TESTS_OK" ]; then
   touch "$OUT/TESTS_OK"
 fi
 
+# 1b. Ancla: el imitador humano tiene que leer la obs de F. Mismo conjunto de partidas que §4.60 con las opciones de F;
+#     dos arranques (desde cero y desde F), gana el de menor NLL de validación.
+if [ "$EXP" = ancla ]; then
+  ANCLA="$OUT/ancla.pt"
+  if [ ! -f "$ANCLA_DATA/DONE" ]; then
+    [ -e "$ANCLA_DATA" ] && [ ! -f "$ANCLA_DATA/EN_CURSO" ] && finish 1 "ERROR: $ANCLA_DATA existe y no es de esta cola"
+    apartar "$ANCLA_DATA"; mkdir -p "$ANCLA_DATA"; touch "$ANCLA_DATA/EN_CURSO"
+    python -m showdown.human_bc.obs_flags --checkpoint "$F_CK" > "$OUT/obs_F.env" 2>> "$LOG" || finish 1 "ERROR: obs de F"
+    ( set -a; source "$OUT/obs_F.env"; OMP_NUM_THREADS=1 python -m showdown.human_bc.build_dataset --out "$ANCLA_DATA" \
+        --bots "$SNAP/bots.json" --procs "$PROCS" "$SNAP" ) > "$OUT/ancla_datos.log" 2>&1 || finish 1 "ERROR: conjunto del ancla (ver ancla_datos.log)"
+    touch "$ANCLA_DATA/DONE"; cache_guard
+  fi
+  if [ ! -f "$ANCLA" ]; then
+    for v in cero desdeF; do
+      [ -f "$OUT/ancla_$v/bc_result.json" ] && continue
+      apartar "$OUT/ancla_$v"
+      ini=(--like "$F_CK"); [ "$v" = desdeF ] && ini=(--init "$F_CK" --lr 1e-4)
+      CUDA_VISIBLE_DEVICES="$(pick_gpu)" HUMAN_BC_CLASS_BALANCE=por_reg python -m showdown.human_bc.train_bc --data "$ANCLA_DATA" \
+        --out "$OUT/ancla_$v" --name "ancla_$v" "${ini[@]}" > "$OUT/ancla_$v.log" 2>&1 || finish 1 "ERROR: ancla_$v (ver el log)"
+    done
+    V=$(python -c "
+import json
+r = {v: json.load(open('$OUT/ancla_' + v + '/bc_result.json'))['val']['nll'] for v in ('cero', 'desdeF')}
+print(min(r, key=r.get))") || finish 1 "ERROR: elección del ancla"
+    cp "$OUT/ancla_$V/bc.pt" "$ANCLA"; log "ancla: $V"
+  fi
+fi
+
 # 2. Humo en vivo de los 2 brazos.
 if [ ! -f "$OUT/HUMO_OK" ]; then
   apartar "$OUT/humo"; mkdir -p "$OUT/humo/diag"
-  for a in ctl bch; do
+  for a in ctl $ARM; do
+    COEF=0.05
     NENV=4 train_arm "$a" 0 "$OUT/humo/$a" 4096 --calibrate-games 8 --paired-games 4 --g-min 1 --reeval-top 2 --reeval-games 8 \
       --reeval-class-games 4 || finish 1 "ERROR: humo $a (ver humo/$a.txt)"
-    want=bcmd; [ "$a" = bch ] && want=humano
+    unset COEF
+    want=$MOS_CTL; [ "$a" = bch ] && want=humano
+    if [ "$a" = anc ]; then grep -q "'ancla_kl'\|ancla_kl" "$OUT/humo/$a/summary.json" || finish 1 "ERROR: humo sin KL del ancla"; fi
     [ "$(jget "$OUT/humo/$a/summary.json" mosaic)" = "$want" ] || finish 1 "ERROR: humo $a sin el mosaico $want"
     [ "$(jget "$OUT/humo/$a/summary.json" obs_mega_live)" = True ] || finish 1 "ERROR: humo $a sin obs_mega_live"
     diag_port "${PORTS[0]}" "$OUT/humo/diag/$a" ppo "$OUT/humo/$a/final.pt" eval_md 99000 htr_env human_bc,mcts_h \
@@ -190,10 +234,23 @@ if [ ! -f "$OUT/HUMO_OK" ]; then
 fi
 [ "$SMOKE_ONLY" = 1 ] && finish 0 "ok (solo pruebas y humo)"
 
+# 2b. Ancla: peso elegido con un piloto corto por peso, por el puntaje de validación que calcula el entrenador (nunca eval).
+if [ "$EXP" = ancla ] && [ ! -s "$OUT/COEF" ]; then
+  for c in "${COEFS[@]}"; do
+    COEF=$c; train_arm anc 9 "$OUT/piloto_$c" "$T_PILOT" || finish 1 "ERROR: piloto $c"
+  done
+  unset COEF
+  python -c "
+import json, sys
+r = {c: json.load(open(f'$OUT/piloto_{c}/summary.json'))['reeval'][0]['score'] for c in sys.argv[1:]}
+print(max(r, key=r.get)); print(r, file=sys.stderr)" "${COEFS[@]}" > "$OUT/COEF" 2>> "$LOG" || finish 1 "ERROR: elección del peso"
+  log "peso del ancla: $(cat "$OUT/COEF")"
+fi
+
 # 3. Entrenamientos en serie, alternando brazos.
 for s in "${SEEDS[@]}"; do
   mkdir -p "$OUT/s$s"
-  for a in ctl bch; do
+  for a in ctl $ARM; do
     train_arm "$a" "$s" "$OUT/s$s/$a" "$T_EXTRA" || finish 1 "ERROR: entrenamiento $a s$s"
     [ -f "$OUT/s$s/$a/final.pt" ] || finish 1 "ERROR: $a s$s sin final.pt"
   done
@@ -201,6 +258,9 @@ done
 
 # 4. Evaluación pareada y 5. informe.
 finish_eval
-python -m showdown.rl.f_bc_report "$OUT" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
+python -m showdown.rl.f_bc_report "$OUT" "$ARM" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
+# F para lo que siga: si se adopta, la semilla del brazo con mejor puntaje de validación; si no, F' sin cambios.
+python -m showdown.rl.f_bc_report next "$OUT" "$ARM" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
+printf 'F_PV=%s\nBASE_ENV=%s\n' "$F_PV" "$BASE_ENV" >> "$OUT/f_next.env"
 log "R-FB1 $(jget "$OUT/f_bc.json" R-FB1), R-FB2 $(jget "$OUT/f_bc.json" R-FB2), adopta $(jget "$OUT/f_bc.json" adopta)"
 finish 0 ok

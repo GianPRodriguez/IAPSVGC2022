@@ -34,6 +34,8 @@ class PreviewPPOConfig:
     # Opción 2 (§4.48, rl_env_spec v1.46): matrices de pares con clima, campo y auras cruzados. Los checkpoints
     # anteriores cargan con False.
     obs_field: bool = False
+    # §4.62 (solo BC): tamaño del contexto de la serie al final de la obs (human_bc/preview_ctx.py). 0 = sin contexto.
+    ctx_dim: int = 0
 
 
 class PreviewPPOAgent:
@@ -70,9 +72,24 @@ class PreviewPPOAgent:
         self._masked_ent = masked_entropy
         device = torch.device(self.cfg.device)
         self.device = device
-        self.net = PreviewActorCritic(OBS_DIM, N_ACTIONS).to(device)
+        self.net = PreviewActorCritic(OBS_DIM, N_ACTIONS, ctx_dim=int(self.cfg.ctx_dim)).to(device)
         self.optim = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.buffer = PreviewRolloutBuffer(self.cfg.rollout_episodes, OBS_DIM)
+
+    def add_ctx(self, dim: int) -> None:
+        """Añade la rama de contexto (§4.62) conservando los pesos: la salida inicial no cambia."""
+        from showdown.rl.team_preview_ppo.network import PreviewActorCritic
+        if int(self.cfg.ctx_dim) == int(dim):
+            return
+        if int(self.cfg.ctx_dim):
+            raise ValueError(f'la vista previa ya tiene un contexto de {self.cfg.ctx_dim}, no {dim}')
+        old = self.net.state_dict()
+        self.cfg.ctx_dim = int(dim)
+        self.net = PreviewActorCritic(OBS_DIM, N_ACTIONS, ctx_dim=int(dim)).to(self.device)
+        new = self.net.state_dict()
+        new.update(old)
+        self.net.load_state_dict(new)
+        self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
 
     def _masked_logits(self, logits, m):
         """Máscara legal (y canónica si ``cfg.canonical``; se lee en cada llamada, así que un
@@ -213,6 +230,7 @@ class PreviewPPOAgent:
             cfg = payload.get('cfg') or {}
             self.cfg.obs_abilities = False  # anteriores a P5 (preview v2)
             self.cfg.obs_field = False  # anteriores a la opción 2
+            self.cfg.ctx_dim = 0  # anteriores a §4.62
             if isinstance(cfg, dict):
                 for k, v in cfg.items():
                     if hasattr(self.cfg, k):
@@ -221,6 +239,10 @@ class PreviewPPOAgent:
             self.update_steps = int(payload.get('update_steps', 0))
         else:
             sd = payload
+        if self.net.ctx_dim != int(self.cfg.ctx_dim):
+            from showdown.rl.team_preview_ppo.network import PreviewActorCritic
+            self.net = PreviewActorCritic(OBS_DIM, N_ACTIONS, ctx_dim=int(self.cfg.ctx_dim)).to(self.device)
+            self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         try:
             self.net.load_state_dict(sd)
         except RuntimeError:
@@ -234,7 +256,7 @@ class PreviewPPOAgent:
             if widen:
                 self.net.load_state_dict(widen_state_dict(sd))
             else:
-                self.net = PreviewActorCritic(src, N_ACTIONS).to(self.device)
+                self.net = PreviewActorCritic(src, N_ACTIONS, ctx_dim=int(self.cfg.ctx_dim)).to(self.device)
                 self.net.load_state_dict(sd)
                 self.optim = self._torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.net.to(self.device)

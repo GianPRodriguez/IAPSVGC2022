@@ -70,6 +70,8 @@ class DDQNConfig:
     # anteriores queda en False.
     obs_abilities: bool = True
     q_rank: int = 0
+    # Retorno de n pasos (§4.65): el objetivo suma n recompensas reales antes de apoyarse en Q(s'). 1 = como siempre.
+    n_step: int = 1
     # DDQN v2 (ddqn_spec 1.26, protocolo §4.16), igual que PPO v3 por juego limpio: memoria de serie BO3 al
     # final de la obs (rl_env_spec v1.35) y máscara del Protect consecutivo. Checkpoints anteriores: False.
     series_memory: bool = False
@@ -124,6 +126,7 @@ class DDQNAgent:
         kw = dict(obs_dim=self.obs_dim, layer_norm=bool(self.cfg.layer_norm), dropout=float(self.cfg.dropout),
                   q_head=str(self.cfg.q_head), q_rank=int(self.cfg.q_rank),
                   aux_dim=AUX_DIM if float(getattr(self.cfg, 'aux_coef', 0.0) or 0.0) > 0 else 0)
+        self._pending: Dict[int, list] = {}  # §4.65: últimas decisiones de cada entorno, aún sin n recompensas
         self._aux_ep: Dict[int, list] = {}   # fase 3: (índice en el replay, especies) del episodio en curso
         self.online = QNetwork(**kw).to(device)
         self.target = QNetwork(**kw).to(device)
@@ -223,15 +226,17 @@ class DDQNAgent:
                 out[i] = int(np.argmax(apply_q_mask(q[i], masks[i])))
         return out
 
-    def greedy(self, obs: np.ndarray, mask: np.ndarray) -> int:
+    def q_values(self, obs: np.ndarray) -> np.ndarray:
+        """Q de todas las jugadas, sin máscara."""
         self._ensure_torch()
         torch = self._torch
         self.online.eval()
         with torch.no_grad():
             x = torch.as_tensor(obs, dtype=torch.float32, device=self.device).view(1, -1)
-            q = self.online(x).cpu().numpy().reshape(-1)
-        q_m = apply_q_mask(q, mask)
-        return int(np.argmax(q_m))
+            return self.online(x).cpu().numpy().reshape(-1)
+
+    def greedy(self, obs: np.ndarray, mask: np.ndarray) -> int:
+        return int(np.argmax(apply_q_mask(self.q_values(obs), mask)))
 
     def observe(
         self,
@@ -255,15 +260,10 @@ class DDQNAgent:
         ``aux_labels`` completa los objetivos auxiliares de las transiciones del episodio de ese entorno."""
         self._ensure_torch()
         self.env_steps += 1
-        self.replay.add(
-            s=s, a=a, r=r, s_next=s_next, terminated=terminated, m_next=m_next,
-            skip_buffer=skip_buffer, truncated=truncated,
-            opponent_code=int(opponent_code),
-        )
+        self._store(int(env_index), dict(s=s, a=a, r=float(r), opp=int(opponent_code), sp=aux_species), s_next, m_next,
+                    terminated=bool(terminated), drop=bool(skip_buffer or truncated))
         if self.online.aux is not None:
             ep = self._aux_ep.setdefault(int(env_index), [])
-            if self.replay.last_index is not None and aux_species:
-                ep.append((self.replay.last_index, tuple(aux_species)))
             if terminated or truncated:
                 if terminated and aux_labels:
                     from showdown.rl.aux_targets import targets_for
@@ -279,6 +279,38 @@ class DDQNAgent:
         if len(self.replay) < self.cfg.batch_size:
             return None
         return self.learn()
+
+    def _store(self, env: int, now: dict, s_next, m_next, *, terminated: bool, drop: bool) -> None:
+        """Guarda en el replay las decisiones que ya tienen sus ``n_step`` recompensas, o todas si la partida termina.
+
+        Una transición descartada (``drop``: respaldo del simulador o corte por turnos) no entra; las pendientes se
+        cierran en el último estado bueno, con las recompensas que alcanzaron a juntar."""
+        pend = self._pending.setdefault(env, [])
+        if drop:
+            self._flush(env, pend, terminated=False)
+            return
+        pend.append({**now, 's2': s_next, 'm2': m_next})
+        if terminated:
+            self._flush(env, pend, terminated=True)
+        elif len(pend) >= max(1, int(self.cfg.n_step)):
+            self._emit(env, pend, terminated=False)
+            pend.pop(0)
+
+    def _flush(self, env: int, pend: list, *, terminated: bool) -> None:
+        while pend:
+            self._emit(env, pend, terminated=terminated)
+            pend.pop(0)
+
+    def _emit(self, env: int, pend: list, *, terminated: bool) -> None:
+        """Transición de la decisión más vieja de ``pend`` hasta la más nueva."""
+        first, last = pend[0], pend[-1]
+        ret = first['r']
+        for k, x in enumerate(pend[1:], start=1):
+            ret += float(self.cfg.gamma) ** k * x['r']
+        self.replay.add(s=first['s'], a=first['a'], r=ret, s_next=last['s2'], terminated=terminated, m_next=last['m2'],
+                        opponent_code=first['opp'], steps=len(pend))
+        if self.online.aux is not None and self.replay.last_index is not None and first['sp']:
+            self._aux_ep.setdefault(env, []).append((self.replay.last_index, tuple(first['sp'])))
 
     def learn(self) -> Dict[str, float]:
         self._ensure_torch()
@@ -332,7 +364,10 @@ class DDQNAgent:
             q_online_next = q_online_next + (1.0 - m2_t) * (-1.0e9)
             a_star = q_online_next.argmax(dim=1)
             q_target_next = self.target(s2_t).gather(1, a_star.view(-1, 1)).squeeze(1)
-            y = r_t + (1.0 - done) * self.cfg.gamma * q_target_next
+            disc = self.cfg.gamma
+            if int(self.cfg.n_step) > 1:
+                disc = disc ** torch.as_tensor(self.replay.steps_last(), dtype=torch.float32, device=self.device)
+            y = r_t + (1.0 - done) * disc * q_target_next
             if float(self.cfg.target_clip) > 0.0:
                 c = float(self.cfg.target_clip)
                 y = y.clamp(-c, c)
@@ -442,6 +477,7 @@ class DDQNAgent:
             self.cfg.obs_foe_plan = False
             self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
             self.cfg.obs_mega_live = False  # anteriores a §4.56
+            self.cfg.n_step = 1  # anteriores a §4.65
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)

@@ -163,6 +163,10 @@ class FrozenPreviewPolicy:
     last_greedy_order: Optional[Tuple[int, ...]] = None
     # Especies rivales que vio el preview en la última batalla si estuvo condicionado a la serie (diagnóstico).
     last_foe_keep: Optional[Tuple[str, ...]] = None
+    # §4.62 (vista previa del BC): tamaño del contexto de la serie que pide el checkpoint, y las partidas anteriores
+    # (GameRecord) que pone el jugador antes de cada vista previa.
+    ctx_dim: int = 0
+    series_records: Tuple = ()
     _agent: Any = None  # PreviewPPOAgent (solo team_preview_ppo): para la distribución completa
 
     @property
@@ -188,6 +192,7 @@ class FrozenPreviewPolicy:
                 agent.load(path)
                 self.obs_abilities = bool(getattr(agent.cfg, 'obs_abilities', False))
                 self.obs_field = bool(getattr(agent.cfg, 'obs_field', False))
+                self.ctx_dim = int(getattr(agent.cfg, 'ctx_dim', 0) or 0)
                 self._agent = agent
 
                 canon = np.asarray(canonical_mask(), dtype=np.float32) if getattr(agent.cfg, 'canonical', False) else None
@@ -267,6 +272,13 @@ class FrozenPreviewPolicy:
             self._load_error = f'load_failed:{exc}'
             self._chooser = None
 
+    def _with_ctx(self, obs: np.ndarray, our: Sequence[PreviewMonFeat], foe: Sequence[PreviewMonFeat]) -> np.ndarray:
+        """Añade el contexto de la serie (§4.62) si el checkpoint lo usa."""
+        if not self.ctx_dim:
+            return obs
+        from showdown.human_bc.preview_ctx import live_ctx
+        return np.concatenate([obs, live_ctx(our, foe, self.series_records)])
+
     def choose_from_species(
         self,
         our_species: Sequence[str],
@@ -288,7 +300,9 @@ class FrozenPreviewPolicy:
             return 0, FIXED_EXPORT_ORDER
         from showdown.rl.team_preview_obs import preview_obs_scope
         with preview_obs_scope(self.obs_abilities, self.obs_field):
-            obs = encode_preview_obs(PreviewObsBundle(our=_pad6(our), foe=_pad6(foe)))
+            our, foe = _pad6(our), _pad6(foe)
+            obs = encode_preview_obs(PreviewObsBundle(our=our, foe=foe))
+        obs = self._with_ctx(obs, our, foe)
         mask = np.asarray(legal_mask(6), dtype=np.float32)
         a = int(self._chooser(obs, mask))
         return a, f'/team {action_to_team_string(a)}'
@@ -312,7 +326,9 @@ class FrozenPreviewPolicy:
         import torch
         from showdown.rl.team_preview_obs import preview_obs_scope
         with preview_obs_scope(self.obs_abilities, self.obs_field):
-            obs = encode_preview_obs(PreviewObsBundle(our=_pad6(our), foe=_pad6(foe)))
+            our, foe = _pad6(our), _pad6(foe)
+            obs = encode_preview_obs(PreviewObsBundle(our=our, foe=foe))
+        obs = self._with_ctx(obs, our, foe)
         mask = np.asarray(legal_mask(6), dtype=np.float32)
         canon = getattr(self, '_canon', None)
         if canon is not None:
@@ -349,6 +365,7 @@ class FrozenPreviewPolicy:
         with preview_obs_scope(self.obs_abilities, self.obs_field):
             bundle = obs_bundle_from_pokeenv_battle(battle, foe_keep=foe_keep)
             obs = encode_preview_obs(bundle)
+        obs = self._with_ctx(obs, bundle.our, bundle.foe)
         mask = exclude_mask(np.asarray(legal_mask(6), dtype=np.float32), [m.species for m in bundle.our])
         a = int(self._chooser(obs, mask))
         return a, f'/team {action_to_team_string(a)}'

@@ -237,7 +237,7 @@ def _step(s: BattleSnapshot, a_self: int, a_opp: int, rng, ctx: '_Ctx') -> Battl
 
 
 def _expand(node: OLNode, s: BattleSnapshot, ctx: '_Ctx',
-            joints: Optional[Sequence[int]] = None, *, root: bool = False) -> None:
+            joints: Optional[Sequence[int]] = None, *, root: bool = False, net_prior=None) -> None:
     cfg = ctx.cfg
     if joints is None:
         joints = A.pruned_joints(s, ctx.target_fn)
@@ -248,6 +248,9 @@ def _expand(node: OLNode, s: BattleSnapshot, ctx: '_Ctx',
     if not root:
         joints, scores = A.top_k(joints, scores, cfg.inner_top_k)
     pri = A.prior_from_scores(scores, cfg.prior_temperature, cfg.prior_eps)
+    if net_prior is not None:  # §4.64: (probabilidades de F por joint, peso)
+        from showdown.rl.mcts_puct.net_guide import mix_prior
+        pri = mix_prior(joints, pri, *net_prior)
     for j, p in zip(joints, pri):
         node.edges[int(j)] = Edge(P=float(p))
     node.expanded = True
@@ -336,6 +339,7 @@ def search_openloop(
     root_joints: Optional[Sequence[int]] = None,
     stat_beliefs=None,
     ranges_fn=None,
+    net_prior=None,
 ) -> Tuple[int, OLNode, OpenLoopTelemetry]:
     """N_sim simulaciones open-loop; devuelve el joint más visitado (desempate Q, id).
 
@@ -357,7 +361,7 @@ def search_openloop(
         tel.calc_error, tel.foe_no_moves, tel.foe_point_stats = ms.error, ms.foe_no_moves, ms.foe_point_stats
     ctx = _Ctx(cfg, model)
     root = OLNode()
-    _expand(root, s0, ctx, joints=root_joints, root=True)
+    _expand(root, s0, ctx, joints=root_joints, root=True, net_prior=net_prior)
     tel.root_actions = len(root.edges)
     if not root.edges:
         tel.trivial = True

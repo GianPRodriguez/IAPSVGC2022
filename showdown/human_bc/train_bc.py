@@ -53,12 +53,39 @@ def load_dataset(data: Path) -> Dict[str, np.ndarray]:
         parts['jugador'].append(names[z['jugador'][keep]])
         parts['reg'].append(z['reg'][keep] if 'reg' in z.files else np.zeros(int(keep.sum()), dtype=np.int8))
         parts['gano'].append(z['gano'][keep] if 'gano' in z.files else np.full(int(keep.sum()), -1, dtype=np.int8))
+        if 'partida_id' in z.files:  # §4.62: partida y jugador identifican la historia de turnos
+            parts['partida_id'].append(z['partida_id'][keep])
         parts['serie_u'].append(z['serie_u'][keep] if 'serie_u' in z.files else np.full(int(keep.sum()), -1.0))
     if not parts:
         raise FileNotFoundError(f'sin fragmentos turnos_*.npz en {data}')
     d = {k: np.concatenate(v) for k, v in parts.items()}
     map_md_ratings(d)
     return d
+
+
+def history_index(d: Dict[str, np.ndarray], k: int) -> np.ndarray:
+    """[n, k] filas de las últimas ``k`` decisiones del mismo jugador en la misma partida, la actual al final; −1 = no hay.
+
+    El conversor guarda las decisiones de una perspectiva seguidas y en orden, también entre fragmentos."""
+    if 'partida_id' not in d or len(d['partida_id']) != len(d['jugador']):
+        raise ValueError('la memoria por turnos pide un conjunto con partida_id')
+    n = len(d['jugador'])
+    new = np.ones(n, dtype=bool)
+    new[1:] = (d['partida_id'][1:] != d['partida_id'][:-1]) | (d['jugador'][1:] != d['jugador'][:-1])
+    start = np.maximum.accumulate(np.where(new, np.arange(n), 0))
+    ix = np.arange(n)[:, None] - np.arange(k - 1, -1, -1)[None, :]
+    return np.where(ix >= start[:, None], ix, -1)
+
+
+def gather_obs(obs, b: np.ndarray, hist: Optional[np.ndarray] = None, cols: Optional[int] = None) -> np.ndarray:
+    """Entrada de la red para las filas ``b`` (float32): la obs, o las ``k`` obs de ``hist`` pegadas (ceros si no hay)."""
+    o = obs if cols is None else obs[:, :cols]
+    if hist is None:
+        return o[b].astype(np.float32)
+    h = hist[b]
+    x = o[np.maximum(h, 0).ravel()].astype(np.float32).reshape(len(b), h.shape[1], -1)
+    x[h < 0] = 0.0
+    return x.reshape(len(b), -1)
 
 
 def md_rating_mode() -> str:
@@ -284,12 +311,21 @@ def topk_hits(logits, mask, y, k, torch):
 # --------------------------------------------------------------------------- entrenamiento
 
 
-def build_agent(init: Optional[str], device: str, plan_obs: bool = False):
+def build_agent(init: Optional[str], device: str, plan_obs: bool = False, like: Optional[str] = None):
+    """``like`` (§4.63): red desde cero que lee la misma obs que ese checkpoint."""
     from showdown.rl.ppo.agent import PPOAgent, PPOConfig
     cfg = PPOConfig(device=device, series_memory=True, obs_abilities=True, aux_coef=0.0,
                     mask_protect_streak=False, lr=3e-4, plan_obs=plan_obs)
+    if like:
+        if init or plan_obs:
+            raise ValueError('--like no se combina con --init ni con --plan-obs')
+        from showdown.human_bc.obs_flags import of_cfg
+        ref = PPOAgent(PPOConfig(device='cpu'))
+        ref.load(like)
+        for k, v in of_cfg(ref.cfg).items():
+            setattr(cfg, k, v)
     agent = PPOAgent(cfg)
-    info = {'init': 'cero'}
+    info = {'init': 'cero', **({'obs_de': str(like)} if like else {})}
     if init:
         agent.load(init)
         agent.cfg.mask_protect_streak = False  # las personas pueden repetir Protect: sin filtro de racha
@@ -300,13 +336,14 @@ def build_agent(init: Optional[str], device: str, plan_obs: bool = False):
 def evaluate(net, d, idx, device, torch, batch=2048, obs_cols: Optional[int] = None) -> Dict[str, float]:
     """``obs_cols``: usa solo las primeras columnas de la obs (PPO v4 frente a un BC con bloque de plan)."""
     net.eval()
+    k = int(getattr(net, 'turn_memory', 0) or 0)
+    hist = history_index(d, k) if k else None
     tot = defaultdict(float)
     per = defaultdict(lambda: defaultdict(float))
     with torch.no_grad():
         for s in range(0, len(idx), batch):
             b = idx[s:s + batch]
-            ob = d['obs'][b] if obs_cols is None else d['obs'][b][:, :obs_cols]
-            obs = torch.as_tensor(ob.astype(np.float32), device=device)
+            obs = torch.as_tensor(gather_obs(d['obs'], b, hist, obs_cols), device=device)
             m0 = torch.as_tensor(d['mask0'][b], device=device)
             m1 = torch.as_tensor(d['mask1'][b], device=device)
             y0 = torch.as_tensor(d['y0'][b], device=device)
@@ -371,16 +408,24 @@ def train(args) -> dict:
         if len(tr) == 0 or len(va) == 0:
             raise ValueError(f'--only-class {only!r}: sin muestras de entrenamiento o validación')
     plan = bool(getattr(args, 'plan_obs', False))
-    agent, info = build_agent(args.init, device, plan_obs=plan)
+    agent, info = build_agent(args.init, device, plan_obs=plan, like=getattr(args, 'like', None))
+    from showdown.human_bc import obs_flags
+    obs_flags.check(Path(os.path.expanduser(args.data)), agent.cfg)
     plan = plan or bool(getattr(agent.cfg, 'plan_obs', False))  # M3 hereda el bloque de M2
+    if int(getattr(args, 'turn_memory', 0) or 0) > 0:  # §4.62
+        agent.add_turn_memory(int(args.turn_memory))
+    k_mem = int(agent.cfg.turn_memory)
+    hist = history_index(d, k_mem) if k_mem else None
     from showdown.human_bc.plan_obs import normalize_rating, rating_column
     from showdown.rl.constants import obs_dim_for
     base = obs_dim_for(True)
     if plan and d['obs'].shape[1] != agent.obs_dim:
         raise ValueError(f'--plan-obs: el conjunto tiene obs de {d["obs"].shape[1]} y la red espera {agent.obs_dim} '
                          f'(¿conjunto armado con RL_OBS_PLAN=1?)')
-    if not plan and d['obs'].shape[1] > base:
-        d['obs'] = d['obs'][:, :base]  # conjunto con bloque, modelo sin él
+    if not plan and d['obs'].shape[1] < agent.obs_dim:
+        raise ValueError(f'el conjunto tiene obs de {d["obs"].shape[1]} y la red espera {agent.obs_dim}')
+    if not plan and d['obs'].shape[1] > agent.obs_dim:
+        d['obs'] = d['obs'][:, :agent.obs_dim]  # conjunto con bloque de plan, modelo sin él
     rc = bool(getattr(args, 'rating_cond', False)) or bool(getattr(agent.cfg, 'rating_cond', False))
     if rc:  # §4.32 M2 / M3: rating como entrada; normalización y rating de juego con el entrenamiento
         if not plan:
@@ -397,8 +442,9 @@ def train(args) -> dict:
     out = Path(os.path.expanduser(args.out))
     out.mkdir(parents=True, exist_ok=True)
     groups = val_groups(d, va, 200)
-    hist, best, bad = [], (float('inf'), -1), 0
+    curve, best, bad = [], (float('inf'), -1), 0
     obs_all = torch.as_tensor(d['obs'], device=device)  # float16 en la GPU (~1 GB)
+    hist_t = torch.as_tensor(hist, device=device) if hist is not None else None
     t0 = time.time()
     for ep in range(1, args.epochs + 1):
         perm = rng.choice(tr, size=len(tr), replace=True, p=w / w.sum())  # muestreo ponderado
@@ -406,7 +452,11 @@ def train(args) -> dict:
         for s in range(0, len(perm), args.batch):
             b = perm[s:s + args.batch]
             bt = torch.as_tensor(b, device=device)
-            obs = obs_all[bt].float()
+            if hist_t is None:
+                obs = obs_all[bt].float()
+            else:
+                h = hist_t[bt]
+                obs = (obs_all[h.clamp(min=0)].float() * (h >= 0).unsqueeze(-1)).reshape(len(b), -1)
             m0 = torch.as_tensor(d['mask0'][b], device=device)
             m1 = torch.as_tensor(d['mask1'][b], device=device)
             y0 = torch.as_tensor(d['y0'][b], device=device)
@@ -429,7 +479,7 @@ def train(args) -> dict:
             by = {g: evaluate(net, d, ix, device, torch)['nll'] for g, (_q, ix) in groups.items()}
             ev['nll'] = sum(q * by[g] for g, (q, _ix) in groups.items())
             rec.update({'nll_val_cuota': ev['nll'], **{f'nll_val_{g}': x for g, x in by.items()}})
-        hist.append(rec)
+        curve.append(rec)
         print(f'[bc] {rec}', flush=True)
         with (out / 'progress.jsonl').open('a', encoding='utf-8') as fh:
             fh.write(json.dumps(rec) + '\n')
@@ -447,7 +497,7 @@ def train(args) -> dict:
            'jugadores': {k: int(len(np.unique(d['jugador'][ix]))) for k, ix in
                          (('train', tr), ('val', va), ('test', te))},
            'val': evaluate(agent.net, d, va, device, torch), 'test': evaluate(agent.net, d, te, device, torch),
-           'historial': hist, 'device': device}
+           'historial': curve, 'device': device, 'memoria_turnos': k_mem}
     if only:  # §4.32: el desempate del paso 3 compara la NLL de validación de todas las clases
         res['val_todo'] = evaluate(agent.net, d, va_all, device, torch)
     res['plan_obs'] = plan
@@ -484,6 +534,9 @@ def main(argv=None) -> int:
                     help='afinar solo con decisiones de estas clases de arquetipo (separadas por comas)')
     ap.add_argument('--plan-obs', action='store_true', help='bloque de plan en la obs (§4.32; conjunto con RL_OBS_PLAN=1)')
     ap.add_argument('--rating-cond', action='store_true', help='rating como entrada (§4.32 M2; requiere --plan-obs)')
+    ap.add_argument('--like', default=None, help='red desde cero con la misma obs que este checkpoint (§4.63, ancla de F)')
+    ap.add_argument('--turn-memory', type=int, default=0,
+                    help='decisiones de la partida que ve la red, la actual incluida (§4.62; 0 = solo la actual)')
     ap.add_argument('--epochs', type=int, default=40)
     ap.add_argument('--patience', type=int, default=5)
     ap.add_argument('--batch', type=int, default=512)

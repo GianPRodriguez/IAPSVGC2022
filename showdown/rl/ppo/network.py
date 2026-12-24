@@ -9,6 +9,31 @@ from showdown.rl.constants import ILLEGAL_LOGIT, OBS_DIM, SLOT_ACTION_N
 from showdown.rl.encoders import combat_encoder
 
 
+class TurnMemory(nn.Module):
+    """Memoria de los turnos de la partida (§4.62): atención sobre las últimas ``k`` decisiones, la actual al final.
+
+    Entra el vector de cada decisión tras ``fc1`` y sale una corrección que se suma al de la decisión actual. La capa de
+    salida empieza en cero: una red ampliada calcula lo mismo que la de origen hasta que el entrenamiento la mueva."""
+
+    def __init__(self, k: int, dim: int = 512, d: int = 128, heads: int = 4, layers: int = 2, dropout: float = 0.1):
+        super().__init__()
+        self.k = int(k)
+        self.inp = nn.Linear(dim, d)
+        self.pos = nn.Parameter(torch.zeros(self.k, d))     # 0 = decisión actual, 1 = la anterior…
+        nn.init.normal_(self.pos, std=0.02)
+        self.body = nn.TransformerEncoder(
+            nn.TransformerEncoderLayer(d, heads, 2 * d, dropout, batch_first=True, norm_first=True),
+            layers, enable_nested_tensor=False)
+        self.out = nn.Linear(d, dim)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, h: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+        """``h`` [B, T, dim] con T ≤ k; ``valid`` [B, T] (False = relleno)."""
+        x = self.inp(h) + self.pos[:h.shape[1]].flip(0)
+        return self.out(self.body(x, src_key_padding_mask=~valid)[:, -1])
+
+
 class ActorCritic(nn.Module):
     """
     Codificador estructurado → torso 512→512, Slot1 head 40,
@@ -16,7 +41,7 @@ class ActorCritic(nn.Module):
     """
 
     def __init__(self, obs_dim: int = OBS_DIM, n_actions: int = SLOT_ACTION_N,
-                 encoder: str | None = None, aux_dim: int = 0):
+                 encoder: str | None = None, aux_dim: int = 0, turn_memory: int = 0):
         super().__init__()
         self.n_actions = int(n_actions)
         self.encoder = combat_encoder(obs_dim, encoder)
@@ -27,10 +52,23 @@ class ActorCritic(nn.Module):
         self.value = nn.Linear(512, 1)
         # Fase 3 (§4.24): cabeza auxiliar de modelado del rival (traído / abrió por bloque rival), solo si aux_dim > 0.
         self.aux = nn.Linear(512, int(aux_dim)) if int(aux_dim) > 0 else None
+        # §4.62: con memoria por turnos la entrada puede ser [B, k·D] (k decisiones pegadas, la actual al final, ceros
+        # donde no hay) o [B, D] (solo la actual).
+        self.obs_dim = int(obs_dim)
+        self.tmem = TurnMemory(turn_memory) if int(turn_memory) > 0 else None
+
+    @property
+    def turn_memory(self) -> int:
+        return self.tmem.k if self.tmem is not None else 0
 
     def features(self, obs: torch.Tensor) -> torch.Tensor:
-        h = F.relu(self.fc1(self.encoder(obs)))
-        return F.relu(self.fc2(h))
+        if self.tmem is None:
+            return F.relu(self.fc2(F.relu(self.fc1(self.encoder(obs)))))
+        seq = obs.reshape(obs.shape[0], -1, self.obs_dim)
+        valid = seq.abs().sum(-1) > 0
+        valid[:, -1] = True
+        h1 = F.relu(self.fc1(self.encoder(seq)))
+        return F.relu(self.fc2(h1[:, -1] + self.tmem(h1, valid)))
 
     def forward(
         self,

@@ -59,6 +59,9 @@ class PPOConfig:
     # §4.56: perfil con la forma actual (no la Mega antes de megaevolucionar) + potencial Mega en paralelo (MEGA_DIM).
     # Anteriores: False.
     obs_mega_live: bool = False
+    # §4.62: memoria por turnos (solo BC): cuántas decisiones ve la red, la actual incluida; 0 = solo la actual, como
+    # siempre. El entrenamiento por refuerzo no la usa (sus buffers guardan una decisión suelta).
+    turn_memory: int = 0
 
 
 class PPOAgent:
@@ -71,6 +74,7 @@ class PPOAgent:
         self._rng = np.random.default_rng(int(self.cfg.seed))
         self.env_steps = 0
         self.update_steps = 0
+        self._anchor = None  # §4.63: imitador humano congelado que frena el desvío de la política
         self._ensure_torch()
 
     def _ensure_torch(self) -> None:
@@ -95,7 +99,8 @@ class PPOAgent:
         self._masked_ent = masked_categorical_entropy
         device = torch.device(self.cfg.device)
         self.device = device
-        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim).to(device)
+        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim,
+                               turn_memory=int(self.cfg.turn_memory)).to(device)
         self.optim = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.buffer = RolloutBuffer(capacity=self.cfg.rollout_steps, obs_dim=self.obs_dim)
 
@@ -227,11 +232,56 @@ class PPOAgent:
         assert z2 is not None
         z1m = self._apply_mask(z1, m1)
         z2m = self._apply_mask(z2, m2)
+        self._last_logits = (z1m, z2m) if self._anchor is not None else None
         dist1 = torch.distributions.Categorical(logits=z1m)
         dist2 = torch.distributions.Categorical(logits=z2m)
         logp = dist1.log_prob(a1) + dist2.log_prob(a2)
         ent = self._masked_ent(z1, m1) + self._masked_ent(z2, m2)
         return logp, ent, v, z1m
+
+    # --- ancla humana (§4.63) ---------------------------------------------
+
+    ANCHOR_EPS = 0.01  # parte uniforme sobre las legales: acota el castigo por jugadas que el imitador no conoce
+
+    def set_anchor(self, path: Path | str, coef: float, coef_end: float, total_steps: int) -> None:
+        """Suma a la pérdida ``coef · KL(π ‖ π_humano)`` con el imitador ``path`` congelado; ``coef`` baja en línea recta
+        hasta ``coef_end`` en ``total_steps`` pasos. El imitador debe leer exactamente la misma obs que este agente."""
+        if not 0.0 <= float(coef_end) <= float(coef):
+            raise ValueError(f'ancla: se espera 0 <= coef_end <= coef ({coef_end}, {coef})')
+        ref = PPOAgent(PPOConfig(device=str(self.cfg.device)))
+        ref.load(path)
+        flags = ('obs_abilities', 'series_memory', 'plan_obs', 'obs_field_turns', 'obs_foe_plan', 'combat_vocab',
+                 'obs_mega_live', 'turn_memory')
+        diff = {k: (getattr(ref.cfg, k), getattr(self.cfg, k)) for k in flags if getattr(ref.cfg, k) != getattr(self.cfg, k)}
+        if diff or ref.cfg.rating_cond or ref.obs_dim != self.obs_dim:
+            raise ValueError(f'ancla: {path} lee otra obs que el agente: {diff}')
+        ref.net.eval()
+        for p in ref.net.parameters():
+            p.requires_grad_(False)
+        self._anchor = {'net': ref.net, 'coef': float(coef), 'coef_end': float(coef_end),
+                        'total': max(1, int(total_steps)), 't0': int(self.env_steps)}
+
+    def anchor_coef(self) -> float:
+        a = self._anchor
+        if a is None:
+            return 0.0
+        t = min(1.0, max(0, self.env_steps - a['t0']) / a['total'])
+        return a['coef'] + t * (a['coef_end'] - a['coef'])
+
+    def anchor_kl(self, obs, a1, m1, m2):
+        """KL(π ‖ π_humano) media del último ``evaluate_actions``: hueco 1 + hueco 2 dado el a1 jugado."""
+        torch = self._torch
+        with torch.no_grad():
+            r1, r2, _v = self._anchor['net'](obs, a1=a1)
+        total = 0.0
+        for z, r, m in zip(self._last_logits, (r1, r2), (m1, m2)):
+            lp = torch.log_softmax(z, dim=-1)
+            legal = (m > 0.5).float()
+            q = torch.softmax(self._apply_mask(r, m), dim=-1) * (1 - self.ANCHOR_EPS)
+            q = q + self.ANCHOR_EPS * legal / legal.sum(-1, keepdim=True).clamp(min=1.0)
+            kl = (lp.exp() * (lp - q.clamp(min=1e-8).log()) * legal).sum(-1)
+            total = total + kl.mean()
+        return total
 
     def symmetry_terms(self, batch: Dict[str, np.ndarray], logp: 'torch.Tensor',
                        ret: Optional['torch.Tensor'] = None):
@@ -310,10 +360,15 @@ class PPOAgent:
         from showdown.rl.ppo.buffer import VecRolloutBuffer
 
         self._ensure_torch()
+        self._no_turn_memory()
         n = max(1, int(num_envs))
         self.cfg.num_envs = n
         per_env = max(1, -(-int(self.cfg.rollout_steps) // n))  # ceil
         self.buffer = VecRolloutBuffer(n, capacity=per_env, obs_dim=self.obs_dim)
+
+    def _no_turn_memory(self) -> None:
+        if int(self.cfg.turn_memory) > 0:
+            raise ValueError('turn_memory (§4.62) es solo del BC: el entrenamiento por refuerzo no guarda la historia')
 
     def values_batch(self, obs: np.ndarray) -> np.ndarray:
         """V(s) para un lote ``[N, OBS_DIM]``."""
@@ -394,6 +449,7 @@ class PPOAgent:
         self._ensure_torch()
         torch = self._torch
         F = self._F
+        self._no_turn_memory()
         if len(self.buffer) == 0:
             return {}
         self.buffer.compute_gae(
@@ -445,6 +501,11 @@ class PPOAgent:
                             acc = (((z > 0).float() == at).float() * am).sum() / am.sum()
                         sym_acc.setdefault('aux_loss', []).append(float(aux_loss.item()))
                         sym_acc.setdefault('aux_acc', []).append(float(acc.item()))
+                if self._anchor is not None:  # antes de la simetría, que vuelve a evaluar la política
+                    kl = self.anchor_kl(obs, a1, m1, m2)
+                    loss = loss + self.anchor_coef() * kl
+                    sym_acc.setdefault('ancla_kl', []).append(float(kl.item()))
+                    sym_acc.setdefault('ancla_coef', []).append(self.anchor_coef())
                 sym_pi, sym_v, s_stats = self.symmetry_terms(batch, logp, ret)
                 if sym_pi is not None:
                     loss = loss + float(self.cfg.sym_coef) * sym_pi
@@ -519,11 +580,13 @@ class PPOAgent:
             self.cfg.obs_foe_plan = False
             self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
             self.cfg.obs_mega_live = False  # anteriores a §4.56
+            self.cfg.turn_memory = 0  # anteriores a §4.62
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):
                     setattr(self.cfg, k, v)
-        if int(self.net.encoder.obs_dim) != self.obs_dim or (self.net.aux is not None) != (self.aux_dim > 0):
-            self._rebuild_net()  # el checkpoint usa otra obs (con/sin memoria de serie) o cabeza auxiliar
+        if (int(self.net.encoder.obs_dim) != self.obs_dim or (self.net.aux is not None) != (self.aux_dim > 0)
+                or self.net.turn_memory != int(self.cfg.turn_memory)):
+            self._rebuild_net()  # el checkpoint usa otra obs (con/sin memoria de serie), cabeza auxiliar o de turnos
         key = 'net' if 'net' in payload else 'online'
         self.net.load_state_dict(payload[key])
         self.env_steps = int(payload.get('env_steps', 0))
@@ -539,9 +602,23 @@ class PPOAgent:
         from showdown.rl.ppo.buffer import RolloutBuffer
         from showdown.rl.ppo.network import ActorCritic
         torch = self._torch
-        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim).to(self.device)
+        self.net = ActorCritic(obs_dim=self.obs_dim, aux_dim=self.aux_dim,
+                               turn_memory=int(self.cfg.turn_memory)).to(self.device)
         self.optim = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr)
         self.buffer = RolloutBuffer(capacity=self.cfg.rollout_steps, obs_dim=self.obs_dim)
+
+    def add_turn_memory(self, k: int) -> None:
+        """Añade la memoria por turnos conservando los pesos (la salida inicial no cambia)."""
+        if int(self.cfg.turn_memory) == int(k):
+            return
+        if int(self.cfg.turn_memory) > 0:
+            raise ValueError(f'el checkpoint ya tiene memoria de {self.cfg.turn_memory} decisiones, no {k}')
+        old = {n: v.detach().clone() for n, v in self.net.state_dict().items()}
+        self.cfg.turn_memory = int(k)
+        self._rebuild_net()
+        new = self.net.state_dict()
+        new.update(old)
+        self.net.load_state_dict(new)
 
     def init_from_previous(self, path: Path | str) -> Dict[str, object]:
         """Arranque en caliente de PPO v3 desde un checkpoint sin memoria (PPO v2).

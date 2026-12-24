@@ -227,13 +227,13 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego q
 
 | Orden | Agente | Punto débil | Acción | Estado |
 |---|---|---|---|---|
-| 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, los diseños de `human_bc_spec.md` §29 | Cola preparada, sin encolar |
-| 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %), con rivales del pool v5 | Cola preparada, sin encolar |
+| 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, §4.62 | §4.60 encolada; §4.62 con cola preparada |
+| 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %) y §4.63 (ancla humana), con rivales del pool v5 | Colas preparadas, sin encolar |
 | 3 | F | Primera partida de la serie, Trick Room y clima (escalera en curso) | Diagnóstico al cerrar la escalera (§4.58) | Espera datos |
-| 4 | E | No se separa de las heurísticas | Revisar valores Q; después, retornos de n pasos | Diseño |
-| 5 | G | Valora las hojas con un rollout heurístico | Red de F como prior y valor de hojas | Diseño |
-| 6 | H | Debajo de G; H-A1 sin medir | Medir las celdas sin visitar en la raíz | Diseño |
-| 7 | I, J, K | El archivo no supera a F + 1M pasos | En pausa; heredan las mejoras de F | En pausa |
+| 4 | E | No se separa de las heurísticas | §4.65: revisar valores Q; si fallan, retornos de 3 pasos | Cola preparada, sin encolar |
+| 5 | G | Valora las hojas con un rollout heurístico | §4.64: red de F como prior de la raíz (el valor en las hojas queda fuera por costo) | Cola preparada, sin encolar |
+| 6 | H | Debajo de G; H-A1 sin medir | §4.65: medir las celdas sin visitar en la raíz | Cola preparada, sin encolar |
+| 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
 | 8 | E a K | Autojuego y rivales mixtos | Después de §4.60 y §4.61, con el BC dentro de la mezcla | Aplazado por el usuario |
 
 ## 6. Observaciones post hoc

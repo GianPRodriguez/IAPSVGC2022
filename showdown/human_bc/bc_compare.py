@@ -66,20 +66,26 @@ def combat_nll(path: Path, d: dict, idx: np.ndarray, device: str, batch: int = 2
     import torch
 
     from showdown.human_bc.plan_obs import normalize_rating, rating_column
-    from showdown.human_bc.train_bc import build_agent, set_nll, teacher_a1
+    from showdown.human_bc.train_bc import build_agent, gather_obs, history_index, set_nll, teacher_a1
     from showdown.rl.constants import obs_dim_for
     agent, _ = build_agent(str(path), device)
     net, dim = agent.net, agent.obs_dim
     net.eval()
     col = rating_column(obs_dim_for(True)) if getattr(agent.cfg, 'rating_cond', False) else None
+    k = int(getattr(agent.cfg, 'turn_memory', 0) or 0)   # §4.62
+    hist = history_index(d, k) if k else None
     nll, cnt = np.zeros(len(idx)), np.zeros(len(idx))
     with torch.no_grad():
         for s in range(0, len(idx), batch):
             b = idx[s:s + batch]
-            ob = d['obs'][b][:, :dim].astype(np.float32)
+            ob = gather_obs(d['obs'], b, hist, dim)
             if col is not None:
-                ob[:, col] = [normalize_rating(float(r), agent.cfg.rating_min, agent.cfg.rating_max)
-                              for r in d['rating'][b]]
+                rt = np.array([normalize_rating(float(r), agent.cfg.rating_min, agent.cfg.rating_max)
+                               for r in d['rating'][b]], dtype=np.float32)
+                if hist is None:
+                    ob[:, col] = rt
+                else:  # mismo jugador y partida: mismo rating en toda la historia
+                    ob.reshape(len(b), k, -1)[:, :, col] = np.where(hist[b] >= 0, rt[:, None], 0.0)
             T = lambda x: torch.as_tensor(x, device=device)  # noqa: E731
             a1 = T(teacher_a1(d['y0'][b], np.random.default_rng(0)))
             z1, z2, _v = net(T(ob), a1=a1)
@@ -91,7 +97,7 @@ def combat_nll(path: Path, d: dict, idx: np.ndarray, device: str, batch: int = 2
 
 
 def preview_nll(path: Path, d: dict, idx: np.ndarray, device: str, batch: int = 1024) -> Tuple[np.ndarray, np.ndarray]:
-    from showdown.human_bc.preview_bc import build_agent, set_nll
+    from showdown.human_bc.preview_bc import build_agent, obs_cols, set_nll
     agent, _ = build_agent(str(path), device)
     torch = agent._torch
     agent.net.eval()
@@ -99,7 +105,7 @@ def preview_nll(path: Path, d: dict, idx: np.ndarray, device: str, batch: int = 
     with torch.no_grad():
         for s in range(0, len(idx), batch):
             j = idx[s:s + batch]
-            z = agent._masked_logits(agent.net(torch.as_tensor(d['obs'][j], device=agent.device))[0],
+            z = agent._masked_logits(agent.net(torch.as_tensor(d['obs'][j][:, :obs_cols(agent)], device=agent.device))[0],
                                      torch.as_tensor(d['mask'][j].astype(np.float32), device=agent.device))
             out[s:s + len(j)] = set_nll(z, torch.as_tensor(d['y'][j], device=agent.device), torch).cpu().numpy()
     return out, np.ones(len(idx))

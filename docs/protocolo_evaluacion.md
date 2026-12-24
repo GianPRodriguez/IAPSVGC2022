@@ -3809,6 +3809,118 @@ favorecerse en ese rival; se informa además el resultado solo contra H. La prue
 
 **Código:** `scripts/server/f_bc_queue.sh` (marca `FBC_DONE`), `showdown/rl/f_bc_report.py`, `tests/test_bc_pretrain.py`.
 
+### 4.62 BC avanzado: memoria de turnos y vista previa con contexto (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. Va después de §4.60 y antes de §4.61.
+
+**Pregunta.** El BC ve un solo turno y elige la vista previa sin saber qué pasó en la serie. ¿Imita mejor si ve sus últimas
+decisiones de la partida y el historial de la serie?
+
+| Pieza | Control | Brazo |
+|---|---|---|
+| Combate | `cont`: ajuste extra sin nada nuevo | `tmem`: atención sobre las últimas 8 decisiones de la partida |
+| Vista previa | `pv_cont`: ajuste extra sin nada nuevo | `pv_ctx`: 52 entradas con lo que trajo cada lado antes, el marcador de la serie y el plan de cada equipo |
+
+- Todo parte del BC que elija §4.60, antes de su ajuste m3, con el mismo conjunto M-D: lr 1e-4, hasta 40 épocas con parada y 3 semillas.
+- Las ramas nuevas empiezan en cero, así que la red ampliada calcula al inicio lo mismo que la original.
+
+| Regla | Condición |
+|---|---|
+| R-AV1 (combate) | NLL de `tmem` < `cont` en jugadores M-D no vistos: un lado, remuestreo por jugador, Holm (m = 2, α = 0,05), ≥ 2 de 3 semillas a favor |
+| R-AV2 (vista previa) | Lo mismo con `pv_ctx` frente a `pv_cont` |
+| R-AV3 (vista previa desplegada) | `pv_ctx` reemplaza a la regla `arq` si R-AV2 ✅ y F' le gana menos series (IC 95 % pareado entero bajo 0) |
+
+- Queda `tmem` si R-AV1 ✅ y F' no le gana más series (el IC 95 % pareado no queda entero sobre 0).
+- **Fuerza:** 120 series BO3 de F' por clase rival (5 clases) y brazo, con las mismas semillas y equipos.
+- **Salida:** ajuste m3 desde el ganador y `base_v7.env`, que no se activa sola.
+
+**Limitaciones.** Con pocos datos M-D la memoria puede sobreajustar; por eso el control recibe el mismo ajuste extra. F' es el único
+rival de la prueba de fuerza.
+
+**Código:** `scripts/server/bc_adv_queue.sh` (marca `BCADV_DONE`, espera `BCPRE_DONE ok`), `showdown/human_bc/bc_adv_report.py`,
+`preview_ctx.py`, `tests/test_bc_advanced.py`, `tests/test_bc_adv_report.py`.
+
+### 4.63 F con el imitador humano como ancla (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. Va después de §4.61.
+
+**Pregunta.** ¿Mejora F si durante el PPO se castiga alejarse de lo que jugaría un humano?
+
+- **Brazos:** `ctl` = F' + 1M pasos; `anc` = lo mismo más `coef · KL(F ‖ imitador)`, con `coef` lineal hasta 0. Los dos usan el mosaico
+  que deje §4.61 (`MOS_CTL`), 3 semillas y optimizador nuevo. Las partidas de evaluación son nuevas (semillas desde 91000).
+- **Imitador:** red con la forma de F y sus mismas entradas, entrenada con las partidas M-D de §4.60. Hay dos arranques (de cero y desde F) y
+  se usa el de menor NLL de validación. Su política se mezcla con un 1 % uniforme para que la KL sea finita.
+- **Peso:** 0,02, 0,05 o 0,1, elegido con pilotos de 200k pasos (semilla 9) por el puntaje de validación del entrenador, nunca con `eval`.
+
+| Regla | Condición |
+|---|---|
+| R-FA1 (mejora) | Como R-FB1 (§4.61), `anc` > `ctl` |
+| R-FA2 (sin retroceso) | Como R-FB2 (§4.61) |
+
+Se adopta si pasan las dos. La diferencia con piKL (§5.33, falló) es que aquel ajustaba el BC al jugar; este ajusta el entrenamiento de F.
+
+**Limitación.** El rival `htr_md` también viene de datos humanos; se informa aparte el resultado solo contra H.
+
+**Código:** `EXP=ancla scripts/server/f_bc_queue.sh` (marca `FBC_DONE`), `PPOAgent.set_anchor`, `tests/test_bc_anchor.py`.
+
+### 4.64 G guiado por la red de F (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. Va después de §4.61 / §4.63 para usar el F que quede.
+
+**Pregunta.** G reparte sus simulaciones con un prior de daño hecho a mano. ¿Gana más si la raíz mezcla ese prior con la política de F?
+
+- **Brazos:** `GS` = G 8; `GN` = G 8 con prior `(1 − w)·daño + w·F`. Sufijo 3 = contra greedy_joint nivel 3; 0 = contra el joint normal.
+- **Peso `w`:** 0,25, 0,5 o 0,75, por series ganadas contra el nivel 3 en `val` (semillas 9101–9104); en empate, el menor.
+- **Muestra:** bloque nuevo **C22 = 11501–11534** (34 semillas), todos los equipos de `eval_md`, ida y vuelta, SP estándar para los dos.
+
+| Regla | Condición |
+|---|---|
+| R-GN1 (mejora) | `GN3` > `GS3` en series: McNemar de un lado, p < 0,05 |
+| R-GN2 (sin retroceso) | `GN0` no inferior a `GS0`, margen 1,5 pts, p < 0,05 |
+
+Se adopta si pasan las dos; como se exigen juntas, no se corrige por dos pruebas.
+
+**Limitaciones.** F entrenó con los 5 equipos del pool y pierde 28 pts con equipos nuevos (§5.56), así que su política puede ser mala
+guía con los equipos de `eval_md`. El valor de F en las hojas no se prueba: pediría armar la observación con la calculadora unas 200
+veces por decisión.
+
+**Código:** `scripts/server/g_net_queue.sh` (marca `GNET_DONE`), `showdown/rl/mcts_puct/net_guide.py`, `net_report.py`,
+`tests/test_mcts_net_guide.py`, `tests/test_mcts_net_report.py`.
+
+### 4.65 Diagnóstico de E y H, y retornos de 3 pasos para E (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. La parte B se aprueba aparte.
+
+**Parte A, diagnóstico** (equipos de `val`):
+
+| Agente | Qué se mide | Lectura |
+|---|---|---|
+| E | Q de la jugada elegida frente al retorno descontado real: 300 partidas contra cada uno de 4 rivales (BC, joint, joint nivel 3 y expectimax) | R-EQ: en los turnos 1 a 3, \|sesgo\| ≥ 0,10 con IC 95 % que excluye 0, o correlación por rangos < 0,20 |
+| H | Celdas de la matriz de la raíz sin visitar y acuerdo con G, con 200 y 800 simulaciones (semillas 9201–9204, contra el nivel 3) | Descriptivo: dice si H necesita más simulaciones o una matriz más chica |
+
+**Parte B, solo si R-EQ se cumple.** `n3` = E con retornos de 3 pasos; `ctl` = E con 1 paso. Los dos salen del E del corte, con 1M pasos,
+su receta y 3 semillas. Evaluación pareada como §4.61, contra `htr_md`, H y las heurísticas.
+
+| Regla | Condición |
+|---|---|
+| R-EN1 (mejora) | Como R-FB1, `n3` > `ctl` |
+| R-EN2 (sin retroceso) | Como R-FB2 |
+
+**Limitaciones.** Q estima el retorno de la política con la que se aprendió y el objetivo está acotado a ±2, así que un sesgo pequeño es
+esperable. Los retornos de 3 pasos no corrigen por las jugadas exploratorias (5 %) que quedan dentro de la ventana.
+
+**Código:** `scripts/server/eh_diag_queue.sh` (marca `EHDIAG_DONE`), `showdown/rl/ddqn/q_diag.py`, `policy_diag --q-log`, `train --n-step`,
+`tests/test_ddqn_nstep.py`.
+
+### 4.66 I, J y K heredan el F mejorado (23-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar. Solo corre si §4.61 o §4.63 cambian F.
+
+Misma receta, evaluación y reglas que I', J' y K' (§4.58); cambian el F de partida, el BC y el mosaico, que salen de `f_next.env`. El
+control es ese F sin entrenar más. Semillas nuevas desde 86000.
+
+**Código:** `scripts/server/ijk_next_queue.sh` (marca `IJKM_DONE` en `~/iapsvgc_runs/ijk_next`), que llama a `ijk_mega_queue.sh`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7302,6 +7414,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.58 enmienda E**: la cuenta sin registrar de K' no iniciaba sesión en el servidor oficial (assertion vacía de poke-env). Ahora usa `act=getassertion`, y sin sesión en 120 s el ejecutor sale con código 3. K' no había jugado ninguna serie. |
 | 2026-12-23 | **§4.59 prerregistrada**: base Reg M-D v5 solo M-D (decisión del usuario). BC con ≈ 6 000 BO3 M-D (robot + Showdown), sin M-C; pool v5 con las hojas nuevas y rivales de entrenamiento solo M-D (`PS_TEAM_MD_PROB=1`); adopción directa con comparación descriptiva contra el BC vigente; cola `md_base_v5_queue.sh`. |
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
+| 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |
