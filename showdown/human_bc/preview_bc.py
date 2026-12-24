@@ -241,7 +241,12 @@ def train(args) -> dict:
     idx = {s: np.nonzero(d['split'] == i)[0] for i, s in enumerate(SPLIT_NAMES)}
     from showdown.human_bc.train_bc import keep_frac
     idx[SPLIT_NAMES[0]] = keep_frac(d, idx[SPLIT_NAMES[0]])   # §4.60, curva de datos
-    opt = torch.optim.Adam(agent.net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    frozen = bool(getattr(args, 'freeze_base', False))   # §4.67: solo se entrena la rama de contexto
+    params, mode = list(agent.net.parameters()), None
+    if frozen:
+        from showdown.human_bc.train_bc import freeze_base
+        params, mode = freeze_base(agent.net, agent.net.ctx if agent.cfg.ctx_dim else None)
+    opt = torch.optim.Adam(params, lr=args.lr, weight_decay=args.weight_decay)
     w = sample_weights(d, idx['train'])
     p = w / w.sum()
     steps = max(1, len(idx['train']) // args.batch)
@@ -249,7 +254,13 @@ def train(args) -> dict:
     groups = val_groups(d, idx['val'], 50)
     log = open(out / 'progress.jsonl', 'w', encoding='utf-8')
     t0 = time.time()
+    if frozen:  # época 0: la red de origen también compite
+        best = (sum(q * evaluate(agent, d, ix)['nll'] for q, ix in groups.values()) if groups
+                else evaluate(agent, d, idx['val'])['nll'])
+        _save(agent, out / 'preview_bc.pt')
     for ep in range(1, args.epochs + 1):
+        if mode is not None:
+            mode()
         tot = 0.0
         for _ in range(steps):
             j = rng.choice(idx['train'], size=args.batch, replace=True, p=p)
@@ -260,7 +271,7 @@ def train(args) -> dict:
             loss = set_nll(agent._masked_logits(logits, m), y, torch).mean()
             opt.zero_grad()
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(agent.net.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             tot += float(loss.item())
         val = evaluate(agent, d, idx['val'])
@@ -286,7 +297,7 @@ def train(args) -> dict:
     agent.cfg.device = args.device
     agent.net.to(agent.device)
     res = {'nombre': args.name, **info, 'datos': st, 'n': {s: int(len(v)) for s, v in idx.items()},
-           'mejor_epoca': best_ep, 'val': evaluate(agent, d, idx['val']), 'test': evaluate(agent, d, idx['test'])}
+           'mejor_epoca': best_ep, 'base_congelada': frozen, 'lr': args.lr, 'val': evaluate(agent, d, idx['val']), 'test': evaluate(agent, d, idx['test'])}
     if args.compare:
         ref, _ = build_agent(args.compare, args.device)
         res['test_ppo_v4'] = evaluate(ref, d, idx['test'])
@@ -339,6 +350,7 @@ def main(argv=None) -> int:
     ap.add_argument('--init', default=None)
     ap.add_argument('--compare', default=None)
     ap.add_argument('--ctx', action='store_true', help='contexto de la serie y de los planes en la entrada (§4.62)')
+    ap.add_argument('--freeze-base', action='store_true', help='entrena solo la rama de contexto (§4.67; requiere --ctx)')
     ap.add_argument('--epochs', type=int, default=60)
     ap.add_argument('--patience', type=int, default=6)
     ap.add_argument('--batch', type=int, default=256)

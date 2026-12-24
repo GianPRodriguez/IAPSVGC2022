@@ -3921,6 +3921,42 @@ control es ese F sin entrenar más. Semillas nuevas desde 86000.
 
 **Código:** `scripts/server/ijk_next_queue.sh` (marca `IJKM_DONE` en `~/iapsvgc_runs/ijk_next`), que llama a `ijk_mega_queue.sh`.
 
+### 4.67 BC fijo, solo se entrena la rama nueva (24-12-2026, prerregistrado antes de medir; exploratorio)
+
+**Estado:** aprobada por el usuario el 24-12 y encolada en `_v19`.
+
+**Pregunta.** En §5.60 las ramas nuevas casi no aprendieron, porque se ajustaba toda la red y la parada temprana cortaba antes.
+Con el BC de §4.60 congelado, ¿la memoria de turnos o el contexto de la serie mejoran la imitación?
+
+| Brazo | Qué se entrena | Para qué |
+|---|---|---|
+| `base`, `pv_base` | Nada: `pre` s2 y `pv_md` s1 de §5.59, sin cambios | Control |
+| `tm8` | Solo la memoria de las últimas 8 decisiones | Combate |
+| `tm1` | La misma rama, que ve solo la decisión actual | Separa la historia de la capacidad extra |
+| `pv_ctx` | Solo la rama con las 52 entradas de contexto | Vista previa |
+
+- 3 tasas (3e-4, 1e-3 y 3e-3) × 3 semillas por brazo, hasta 60 épocas, parada a las 8. La tasa se elige por la NLL media de
+  **validación**; la prueba se mira una sola vez, con la tasa ya elegida.
+- La época 0, es decir, el BC sin cambios, también compite: si la rama no mejora en validación, queda el BC de origen.
+
+| Regla | Condición |
+|---|---|
+| R-RC1 (combate) | NLL de `tm8` < `base` en jugadores M-D no vistos, con el criterio de R-AV1 (Holm, m = 2) |
+| R-RC2 (vista previa) | NLL de `pv_ctx` < `pv_base`, mismo criterio |
+| R-RC3 (viene de la historia) | `tm8` − `tm1` con IC 95 % entero bajo 0 |
+
+- **Adopción provisional.** Combate: R-RC1 y R-RC3 ✅ y F' no le gana más series (el IC no queda entero sobre 0). Vista previa:
+  R-RC2 ✅ y F' le gana menos series que a la regla `arq` (IC entero bajo 0).
+- **Fuerza:** 120 series BO3 de F' por clase (5 clases) y brazo, semilla 83000. Solo se mide lo que pasa la imitación.
+- **Salida:** `base_v7.env` en `bc_rama` solo si algo cambia. No se activa sola.
+
+**Limitaciones.** Es exploratoria: los jugadores de prueba ya se miraron en §4.60 y §4.62. Un resultado positivo debe confirmarse
+con jugadores nuevos. La red congelada se ajustó a los jugadores de entrenamiento, así que la rama aprende sobre errores menores
+que los que vería con jugadores nuevos.
+
+**Código:** `scripts/server/bc_branch_queue.sh` (marca `BCRAMA_DONE`), `showdown/human_bc/bc_branch_report.py`,
+`--freeze-base` en `train_bc` y `preview_bc`, `tests/test_bc_branch.py`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7513,6 +7549,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
+| 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
 | 2026-12-24 | **§5.60 BC avanzado** (`BCADV_DONE ok` 00:34, lanzado con el OK del usuario): R-AV1, R-AV2 y R-AV3 ❌; las ramas nuevas casi no se movieron de cero. Sigue `base_v6.env`. |
 | 2026-12-23 | **§5.59 BC con M-C y ajuste M-D** (`BCPRE_DONE ok` 23:18): R-BC1 ✅ (NLL −0,068), R-BC2 ❌, R-BC3 ❌, R-BC4 «faltan datos» en las dos piezas; `base_v6.env`. |
 | 2026-12-23 | **§5.58 base M-D v5** (`MDBASE5_DONE ok` 22:44): 7 599 partidas, pool v5 con 846 equipos M-D en `train`; el BC de combate solo M-D imita peor que el vigente (+0,05 a +0,07) y no se usa. |

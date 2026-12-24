@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.57** (BC avanzado medido y no adoptado, §30 y protocolo §5.60; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.58** (BC avanzado medido y no adoptado, §30 y protocolo §5.60; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -641,6 +641,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
   ceros de relleno. Una atención pequeña (2 capas, 128) resume las anteriores y suma a la rama común; su salida empieza en cero.
 - **Vista previa con contexto** (`preview_bc --ctx`, `preview_ctx.py`): 52 entradas con lo que trajo cada lado en las partidas previas,
   el marcador y el plan de cada equipo. En juego se usa con `HUMAN_BC_PREVIEW_MODE=bc`.
+- **Base fija** (`--freeze-base`, protocolo §4.67): solo se entrena la rama nueva y la época 0 también compite.
 - **En vivo:** `foe.py` apila el historial de la partida y toma el de la serie. Los BC anteriores siguen igual.
 - **Imitador para el ancla:** `train_bc --like <F>` entrena una red con la forma y las entradas de F. `build_dataset` guarda
   `obs_flags.json` y el entrenamiento falla si las entradas del conjunto y de la red no coinciden.
@@ -649,6 +650,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.58** | 2026-12-24 | `--freeze-base` y cola de §4.67: solo se entrena la memoria de turnos o el contexto de la serie |
 | **0.57** | 2026-12-24 | §4.62 terminada (§5.60): memoria de turnos y contexto de la serie no mejoran; las ramas casi no se entrenan al ajustar toda la red. Sigue el BC de §4.60 |
 | **0.56** | 2026-12-24 | §4.60 terminada (§5.59): el combate pasa a M-C + ajuste M-D, la vista previa sigue solo M-D, y más partidas M-D ayudan. §4.62 encolada |
 | **0.55** | 2026-12-23 | BC con memoria de turnos, vista previa con contexto de la serie e imitador con las entradas de F (§30, protocolo §4.62 y §4.63): código y colas, sin encolar |

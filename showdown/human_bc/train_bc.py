@@ -387,6 +387,22 @@ def evaluate(net, d, idx, device, torch, batch=2048, obs_cols: Optional[int] = N
     return out
 
 
+def freeze_base(net, branch):
+    """§4.67: solo ``branch`` se entrena; el resto de ``net`` queda fijo y sin dropout. Devuelve ``(parámetros, modo)``;
+    ``modo()`` se llama antes de cada época (``evaluate`` deja toda la red en modo de entrenamiento)."""
+    if branch is None:
+        raise ValueError('--freeze-base necesita una rama nueva (--turn-memory o --ctx)')
+    for p in net.parameters():
+        p.requires_grad_(False)
+    for p in branch.parameters():
+        p.requires_grad_(True)
+
+    def mode():
+        net.eval()
+        branch.train()
+    return list(branch.parameters()), mode
+
+
 def train(args) -> dict:
     import torch
     torch.manual_seed(args.seed)
@@ -438,7 +454,9 @@ def train(args) -> dict:
         agent.cfg.rating_play = normalize_rating(float(np.quantile(rtr, 0.9)), rmin, rmax)
     w = sample_weights(d, tr)
     net = agent.net
-    opt = torch.optim.Adam(net.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    frozen = bool(getattr(args, 'freeze_base', False))
+    params, mode = freeze_base(net, net.tmem) if frozen else (list(net.parameters()), None)
+    opt = torch.optim.Adam(params, lr=args.lr, weight_decay=args.weight_decay)
     out = Path(os.path.expanduser(args.out))
     out.mkdir(parents=True, exist_ok=True)
     groups = val_groups(d, va, 200)
@@ -446,7 +464,17 @@ def train(args) -> dict:
     obs_all = torch.as_tensor(d['obs'], device=device)  # float16 en la GPU (~1 GB)
     hist_t = torch.as_tensor(hist, device=device) if hist is not None else None
     t0 = time.time()
+    if frozen:  # época 0: la red de origen también compite; si la rama no la mejora en validación, queda igual
+        if groups:
+            v0 = sum(q * evaluate(net, d, ix, device, torch)['nll'] for q, ix in groups.values())
+        else:
+            v0 = evaluate(net, d, va, device, torch)['nll']
+        best = (v0, 0)
+        curve.append({'epoca': 0, 'nll_val': v0})
+        agent.save(out / 'bc.pt')
     for ep in range(1, args.epochs + 1):
+        if mode is not None:
+            mode()
         perm = rng.choice(tr, size=len(tr), replace=True, p=w / w.sum())  # muestreo ponderado
         tl, nb = 0.0, 0
         for s in range(0, len(perm), args.batch):
@@ -468,7 +496,7 @@ def train(args) -> dict:
             loss = (l0.sum() + l1.sum()) / max(1.0, float((h0.sum() + h1.sum()).item()))
             opt.zero_grad()
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             tl += float(loss.item())
             nb += 1
@@ -497,7 +525,7 @@ def train(args) -> dict:
            'jugadores': {k: int(len(np.unique(d['jugador'][ix]))) for k, ix in
                          (('train', tr), ('val', va), ('test', te))},
            'val': evaluate(agent.net, d, va, device, torch), 'test': evaluate(agent.net, d, te, device, torch),
-           'historial': curve, 'device': device, 'memoria_turnos': k_mem}
+           'historial': curve, 'device': device, 'memoria_turnos': k_mem, 'base_congelada': frozen, 'lr': args.lr}
     if only:  # §4.32: el desempate del paso 3 compara la NLL de validación de todas las clases
         res['val_todo'] = evaluate(agent.net, d, va_all, device, torch)
     res['plan_obs'] = plan
@@ -537,6 +565,7 @@ def main(argv=None) -> int:
     ap.add_argument('--like', default=None, help='red desde cero con la misma obs que este checkpoint (§4.63, ancla de F)')
     ap.add_argument('--turn-memory', type=int, default=0,
                     help='decisiones de la partida que ve la red, la actual incluida (§4.62; 0 = solo la actual)')
+    ap.add_argument('--freeze-base', action='store_true', help='entrena solo la memoria de turnos; el resto queda fijo (§4.67)')
     ap.add_argument('--epochs', type=int, default=40)
     ap.add_argument('--patience', type=int, default=5)
     ap.add_argument('--batch', type=int, default=512)
