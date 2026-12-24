@@ -3842,7 +3842,8 @@ rival de la prueba de fuerza.
 
 ### 4.63 F con el imitador humano como ancla (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar. Va después de §4.61.
+**Estado:** encolada el 24-12 con el OK del usuario (`_v21`, `f_ancla_queue.sh`). Arranca sola cuando §4.61 termine bien y usa el F, la
+mezcla y el BC que deje. Las reglas no cambian.
 
 **Pregunta.** ¿Mejora F si durante el PPO se castiga alejarse de lo que jugaría un humano?
 
@@ -3861,7 +3862,7 @@ Se adopta si pasan las dos. La diferencia con piKL (§5.33, falló) es que aquel
 
 **Limitación.** El rival `htr_md` también viene de datos humanos; se informa aparte el resultado solo contra H.
 
-**Código:** `EXP=ancla scripts/server/f_bc_queue.sh` (marca `FBC_DONE`), `PPOAgent.set_anchor`, `tests/test_bc_anchor.py`.
+**Código:** `scripts/server/f_ancla_queue.sh` (`EXP=ancla` de `f_bc_queue.sh`) (marca `FBC_DONE`), `PPOAgent.set_anchor`, `tests/test_bc_anchor.py`.
 
 ### 4.64 G guiado por la red de F (23-12-2026, prerregistrado antes de medir)
 
@@ -7695,6 +7696,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
 | 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
+| 2026-12-24 | **§4.63 encolada** (usuario: «deja en cola el ancla humana al terminar §4.61»), sin cambios en las reglas. |
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
