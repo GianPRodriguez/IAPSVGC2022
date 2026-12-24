@@ -235,7 +235,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 6 | H | Debajo de G; H-A1 sin medir | §4.65: medir las celdas sin visitar en la raíz | Cola preparada, sin encolar |
 | 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
 | 8 | F (luego I, J, K) | Solo entrena contra heurísticas y el BC | §4.68: 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes, 10 % I'/J'/K' | Cola preparada, sin encolar; va después de §4.61 y §4.63 |
-| 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | Propuesta: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Primero, comprobar en las partidas del ladder y con el BC que aportan | Idea; sin reglas ni código |
+| 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | Propuesta: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Comprobado en el ladder (`ladder_analisis_cambios.md`): hay un cambio claramente mejor 1,02 veces por partida y lo usa el 2,4 % (humanos, 24,4 %), pero entre humanos cambiar ahí no gana de forma demostrada (+1,8 puntos, IC de −1,5 a +4,7) | Prioridad baja; antes, §4.63 y §4.68, que atacan el hábito |
 
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.

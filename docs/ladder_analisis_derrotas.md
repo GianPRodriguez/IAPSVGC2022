@@ -30,6 +30,8 @@ No cambiar encaja con los hallazgos 3 a 5: el agente se queda en emparejamientos
 
 Subir el peso del BC no ataca esto por sí solo: cambia al rival de entrenamiento, no el incentivo a cambiar.
 
+**Continuación:** `ladder_analisis_cambios.md` mide si en esos turnos había un cambio claramente mejor.
+
 ## Cifras completas
 
 | Por partida | Agente | Rival | Diferencia [IC 95 %] |
