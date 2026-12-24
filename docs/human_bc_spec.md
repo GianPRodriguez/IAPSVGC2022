@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.56** (BC avanzado encolado, §30; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.57** (BC avanzado medido y no adoptado, §30 y protocolo §5.60; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -635,7 +635,7 @@ habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cam
 
 Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vista previa), protocolo §4.63 (ancla) y §4.64 (G).
 
-## 30. BC avanzado y ancla humana (23-12-2026, protocolo §4.62 y §4.63; §4.62 encolada el 24-12)
+## 30. BC avanzado y ancla humana (23-12-2026, protocolo §4.62 y §4.63; §4.62 medida el 24-12, no se adopta)
 
 - **Memoria de turnos** (`train_bc --turn-memory K`): la red recibe las últimas K decisiones de la partida, con la actual al final y
   ceros de relleno. Una atención pequeña (2 capas, 128) resume las anteriores y suma a la rama común; su salida empieza en cero.
@@ -649,6 +649,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.57** | 2026-12-24 | §4.62 terminada (§5.60): memoria de turnos y contexto de la serie no mejoran; las ramas casi no se entrenan al ajustar toda la red. Sigue el BC de §4.60 |
 | **0.56** | 2026-12-24 | §4.60 terminada (§5.59): el combate pasa a M-C + ajuste M-D, la vista previa sigue solo M-D, y más partidas M-D ayudan. §4.62 encolada |
 | **0.55** | 2026-12-23 | BC con memoria de turnos, vista previa con contexto de la serie e imitador con las entradas de F (§30, protocolo §4.62 y §4.63): código y colas, sin encolar |
 | **0.54** | 2026-12-23 | Columna `gano`, `HUMAN_BC_LOSS_WEIGHT` y comparación solo M-D frente a M-C con ajuste M-D (§29, protocolo §4.60): prerregistro y cola, sin encolar |

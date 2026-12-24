@@ -3811,7 +3811,7 @@ favorecerse en ese rival; se informa además el resultado solo contra H. La prue
 
 ### 4.62 BC avanzado: memoria de turnos y vista previa con contexto (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** encolada el 24-12 a las 00:04 con el OK del usuario (`_v18`, código `8654126`), con §4.60 ya terminada.
+**Estado:** terminada el 24-12 (`_v18`, código `8654126`); resultados en §5.60.
 
 **Pregunta.** El BC ve un solo turno y elige la vista previa sin saber qué pasó en la serie. ¿Imita mejor si ve sus últimas
 decisiones de la partida y el historial de la serie?
@@ -4979,6 +4979,35 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.60 BC avanzado (§4.62): ni la memoria de turnos ni el contexto de la serie mejoran con esta receta (R-AV1 ❌, R-AV2 ❌, R-AV3 ❌) (24-12-2026, código `8654126`)
+
+Cola `bc_adv_queue.sh` en `_v18`, de 00:04 a 00:34 (30 min). Pruebas y ensayo previo ok; `BCADV_DONE ok`.
+
+| Pieza | Filas | Decisiones | Jugadores | NLL control | NLL brazo | Diferencia [IC 95 %] | Regla |
+|---|---|---|---|---|---|---|---|
+| Combate (`tmem` − `cont`) | todas | 16 264 | 73 | 1,348 | 1,349 | +0,000 [−0,001, +0,002] | R-AV1 ❌ |
+| Combate | turno 2 en adelante | 13 834 | 73 | 1,325 | 1,325 | −0,000 [−0,002, +0,002] | descriptivo |
+| Vista previa (`pv_ctx` − `pv_cont`) | todas | 1 189 | 71 | 4,355 | 4,355 | +0,000 [−0,000, +0,000] | R-AV2 ❌ |
+| Vista previa | partidas 2 y 3 | 637 | 59 | 4,353 | 4,353 | +0,000 [−0,000, +0,001] | descriptivo |
+
+| Fuerza: series BO3 que gana F' (menos = BC más fuerte), 600 pares | Antes | Después | Diferencia [IC 95 %] |
+|---|---|---|---|
+| `tmem` − `cont` | 84,0 % | 82,8 % | −1,2 [−4,5, +2,3] |
+| Vista previa con contexto − regla `arq` (R-AV3 ❌) | 84,0 % | 86,8 % | +2,8 [−1,0, +6,7] |
+
+**Decisión.** No se adopta ninguna de las dos ramas; la vista previa desplegada sigue con la regla `arq`. El BC de trabajo es
+el de **`base_v6.env`** (§5.59). `base_v7.env` guarda el control `cont` s1 y no aporta: su receta da una NLL igual o algo
+mayor que la de §5.59 (combate 1,348 frente a 1,346; vista previa 4,355 frente a 4,348; descriptivo).
+
+**Revisión posterior (no prerregistrada).** Una diferencia tan exacta podía ser un error, así que se revisaron los pesos:
+- Las ramas nuevas sí recibieron gradiente. Pero sus capas de salida, que empiezan en 0, quedaron con pesos de ≈ 0,001: la
+  red ampliada calcula casi lo mismo que la original.
+- Causa probable: se ajusta toda la red desde un modelo que ya convergió. La NLL de validación empeora desde la época 1 o 2 y
+  la parada temprana se queda con un punto en el que la rama casi no aprendió.
+- Por eso el resultado dice que **esta receta** no sirve. No demuestra que la memoria o el contexto carezcan de información.
+- Una prueba mejor congela la red base y entrena solo la rama nueva con una tasa mayor. Sería exploratoria, porque estos
+  jugadores de prueba ya se miraron.
 
 ### 5.59 BC con M-C y ajuste M-D (§4.60): el combate mejora y se adopta (R-BC1 ✅); la vista previa no pasa (R-BC2 ❌); faltan datos (23-12-2026, código `84e9023`)
 
@@ -7484,7 +7513,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.60 y §4.61 prerregistradas, sin encolar** (usuario: primero el BC, sin autojuego todavía): BC solo M-D frente a M-C con ajuste M-D y peso 0,5 a partidas perdidas; después, F con el BC al 50 % frente al 25 %. Colas `bc_pretrain_queue.sh` y `f_bc_queue.sh`. |
 | 2026-12-23 | **§4.62 a §4.66 prerregistradas, sin encolar** (usuario: escribir todo el código hasta el punto 6): BC con memoria de turnos y vista previa con contexto; F con ancla humana; G con la red de F; diagnóstico de E y H y retornos de 3 pasos; I, J y K desde el F mejorado. Sin autojuego. |
 | 2026-12-23 | **§4.60 ampliada antes de medir y encolada** (usuario): curva de datos R-BC4 con el 25, 50 y 100 % de las series M-D. |
-| 2026-12-24 | **§4.62 encolada** (usuario) en `_v18`, desde el BC de §5.59. |
+| 2026-12-24 | **§5.60 BC avanzado** (`BCADV_DONE ok` 00:34, lanzado con el OK del usuario): R-AV1, R-AV2 y R-AV3 ❌; las ramas nuevas casi no se movieron de cero. Sigue `base_v6.env`. |
 | 2026-12-23 | **§5.59 BC con M-C y ajuste M-D** (`BCPRE_DONE ok` 23:18): R-BC1 ✅ (NLL −0,068), R-BC2 ❌, R-BC3 ❌, R-BC4 «faltan datos» en las dos piezas; `base_v6.env`. |
 | 2026-12-23 | **§5.58 base M-D v5** (`MDBASE5_DONE ok` 22:44): 7 599 partidas, pool v5 con 846 equipos M-D en `train`; el BC de combate solo M-D imita peor que el vigente (+0,05 a +0,07) y no se usa. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
