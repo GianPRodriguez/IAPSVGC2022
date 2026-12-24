@@ -3694,6 +3694,52 @@ agente**; arranca solo cuando la cola de I'/J'/K' termine (`IJKM_DONE`); la cuen
   - Hay una prueba nueva, y las 8 pruebas pasan.
 - **Tratamiento:** no se jugó ninguna serie de K', así que no hay nada que excluir.
 
+### 4.59 Base Reg M-D v5: solo M-D (23-12-2026, prerregistrado antes de medir)
+
+**Decisiones del usuario (23-12-2026).** Han pasado varias semanas de Reg M-D. Por eso:
+- El BC se reentrena **solo con partidas M-D**: el robot espectador más las descargas de Showdown. Se descarta M-C
+  sin comparar un brazo mixto ("solo M-D directo").
+- Los equipos se actualizan con las hojas M-D nuevas (**pool v5**), y los rivales de entrenamiento futuros salen
+  **solo de M-D** (`PS_TEAM_MD_PROB=1`).
+
+**Datos al prerregistrar** (antes de la última pasada de descarga):
+
+| Fuente | Partidas BO3 |
+|---|---|
+| Descargas de Showdown (`md_bo3`) | 4 825 |
+| Robot espectador (`md_live`) | 1 446 |
+| Repetidas entre las dos | 260 |
+| **M-D únicas** | **≈ 6 000** |
+
+- Hay además 726 BO1, que solo aportan si tienen hojas abiertas.
+- Como referencia, la base v3 (§5.49) se armó con 1 366 partidas M-D.
+
+**Qué se hace** (`scripts/server/md_base_v5_queue.sh`, salida `~/iapsvgc_runs/mdbase5`, marca `MDBASE5_DONE`):
+1. Pruebas, incluida `tests/test_md_base_v5.py`.
+2. Última pasada de descarga y foto congelada (`md_snapshot_v5`). El robot sigue corriendo; la foto ya no cambia.
+3. Auditoría y pool v5. Es el mismo armador que v3/v4: hojas M-D nuevas, cuota por arquetipo y grupo `eval_md`.
+   - Se informa cuántos equipos M-D hay por grupo y por arquetipo (`showdown.rl.md_only_pool`).
+4. Conjunto M-D (`human_bc_dataset_plan_md_v5`), sin unión con M-C.
+5. BC m1, m2, m3 y vista previa con la misma receta que §4.51, pero con peso natural (todo M-D).
+   - El rating queda en la escala M-D propia: sin M-C no hay mapeo por percentil, y el BC juega en el percentil 90
+     de sus propios datos.
+6. Comparación con el BC vigente sobre jugadores M-D no vistos (`bc_compare`).
+   - Vigente: combate mdbase4 `bc_s10` m1–m3 y vista previa de md1.
+   - Es **descriptiva**: por decisión del usuario, la adopción es directa.
+   - Si el nuevo resulta peor en M-D con IC que excluye 0, se informa y se consulta antes de usarlo.
+7. Humo en vivo: entrenamiento corto con rivales solo M-D y 4 partidas en `eval_md`.
+8. `base_v5.env` para las colas siguientes.
+   - BC m3 y vista previa nuevos; pool v5; `PS_TEAM_MD_PROB=1.0`.
+   - El rival de evaluación `htr_md` sigue congelado en md1, para comparar con resultados anteriores.
+
+**No cambia:** los agentes del ladder (§4.58) siguen como están. La base v5 es para entrenamientos futuros.
+
+**Se informa (§5):**
+- Partidas, jugadores y hojas de la foto.
+- Equipos del pool v5 por grupo, regulación y arquetipo.
+- NLL de prueba M-D nuevo vs vigente, con IC por jugador, global y por arquetipo.
+- Duración.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7185,5 +7231,6 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-23 | **§4.58 enmienda C** (con el ladder en marcha): las élites del repertorio venían de la GPU y no cargaban en el laptop → I' perdió o se trabó contra trick room y clima (series 0, 2 y 4) y J' se trabó en su serie 1. Corregido (`map_location='cpu'`, ensayo sin conexión carga todo el repertorio); series afectadas excluidas y repetidas. |
 | 2026-12-23 | **§4.58 enmienda D** (con el ladder en marcha): una serie BO3 decidida (J' serie 1, 0-2) no se cerraba porque `ladder(1)` de poke-env esperaba el «win» de la sala del BO3. Ahora `ladder(1)` corre en paralelo, el cierre lo decide el bucle propio y hay cancelación con vaciado del contador a los 90 s (`cierre_forzado`). La serie cuenta y se anotó desde las repeticiones locales. |
 | 2026-12-23 | **§4.58 enmienda E**: la cuenta sin registrar de K' no iniciaba sesión en el servidor oficial (assertion vacía de poke-env). Ahora usa `act=getassertion`, y sin sesión en 120 s el ejecutor sale con código 3. K' no había jugado ninguna serie. |
+| 2026-12-23 | **§4.59 prerregistrada**: base Reg M-D v5 solo M-D (decisión del usuario). BC con ≈ 6 000 BO3 M-D (robot + Showdown), sin M-C; pool v5 con las hojas nuevas y rivales de entrenamiento solo M-D (`PS_TEAM_MD_PROB=1`); adopción directa con comparación descriptiva contra el BC vigente; cola `md_base_v5_queue.sh`. |
 | 2026-12-23 | **§5.57 I', J' y K' desde F'** (`IJKM_DONE ok` 13:30): ninguno se separa de F' (QD − F' en `eval`: I' +0,3, J' −1,3, K' −1,2; todos los IC incluyen 0); archivos de 14, 36 y 65 celdas. El ladder arrancó a las 13:35 desde el laptop (`ladder_rotation.sh`, F' primero). |
 | 2026-12-22 | **§5.56 equipos nuevos** (`NOVEL5_DONE ok` 10:26): R-NV1 ✅ (F +28,3 pts) y R-NV2 ✅ (I +32,1 pts); con equipos nunca vistos F gana a G el 27,1 % e I el 23,9 % (IC debajo de 50 %) → con equipos nuevos G es más fuerte; F–I no cambia. Además se relanzó la descarga incremental de repeticiones M-D (`collect_md.sh`, pool v4): +1 716 BO3, +518 BO1, 13 bots en 661 jugadores. |

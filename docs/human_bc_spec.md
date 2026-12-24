@@ -614,6 +614,18 @@ especies: tailwind 89, sin plan 44, terreno 31, trick room 24, clima 19. Sin cuo
 movimientos (potencia, precisión, tipo, categoría, prioridad, objetivo y efectos secundarios) y en tipos, estadísticas y
 habilidades de las 424 especies legales. `showdown/regulation.py` lleva esos cambios a las heurísticas y a poke-env.
 
+## 28. Base Reg M-D v5: BC solo M-D (23-12-2026, protocolo §4.59)
+
+- **Datos:** solo Reg M-D, sin unión con M-C. La foto es `md_snapshot_v5`, con robot, `md_bo3` y `md_bo1`, sin
+  repetidas y sin bots.
+- **Receta:** la de §27 (m1 `--plan-obs`, m2 `--rating-cond`, m3 ajuste a clima/trick room, y vista previa desde
+  v2.1b), con peso natural. No aplican `HUMAN_BC_MD_SHARE`, `HUMAN_BC_VAL=cuota` ni `HUMAN_BC_MD_RATING`: con
+  `map_md_ratings`, sin filas M-C no cambia nada.
+- **Equipos:** pool v5 con el armador `pool_v3` y rivales de entrenamiento solo M-D (`PS_TEAM_MD_PROB=1`).
+  `showdown/rl/md_only_pool.py` informa los M-D por grupo.
+- **Adopción:** directa, por decisión del usuario. `bc_compare` contra el vigente es descriptivo.
+- **Pruebas:** `tests/test_md_base_v5.py` (4).
+
 ## Historial
 
 | Versión | Fecha | Cambio |
