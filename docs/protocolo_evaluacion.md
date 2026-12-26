@@ -3780,7 +3780,7 @@ primero con M-C y luego se ajusta con M-D? Además, ¿sirve dar menos peso a las
 
 ### 4.61 F con más peso del BC humano (23-12-2026, prerregistrado antes de medir)
 
-**Estado:** lanzada el 24-12 con el OK del usuario (`_v20`), con el BC de `base_v6.env` (§5.59 y §5.62).
+**Estado:** terminada el 26-12 (`_v20`, código `9c5b0c6`), con el BC de `base_v6.env` (§5.59 y §5.62); resultados en §5.63.
 
 **Pregunta.** F entrenó con el BC en el 25 % de sus partidas (mosaico `bcmd`). ¿Mejora si sube al 50 %?
 
@@ -5057,6 +5057,55 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.63 F con el BC al 50 % (§4.61): no mejora frente al 25 % (R-FB1 ❌, R-FB2 ❌); sigue F' con el mosaico `bcmd` (26-12-2026, código `9c5b0c6`)
+
+Cola `f_bc_queue.sh` en `_v20`, del 24-12 06:34 al 26-12 16:15 (`FBC_DONE ok`): 50 h de entrenamiento y 7,3 h de evaluación (54 pruebas).
+
+| Medida (partidas pareadas) | Pares | BC 25 % | BC 50 % | Diferencia [IC 95 %] |
+|---|---|---|---|---|
+| N2a `eval_md` (principal) | 2 880 | 68,7 % | 67,8 % | −0,9 [−3,0, +1,0] |
+| N2a `eval` | 2 880 | 72,3 % | 71,2 % | −1,1 [−3,0, +0,9] |
+| N2b (heurísticas) | 2 880 | 81,8 % | 81,9 % | +0,1 [−1,5, +1,7] |
+| Terreno y sin plan, `eval_md` (descriptivo) | 960 | 68,9 % | 68,5 % | −0,3 [−3,5, +2,9] |
+
+| Regla | Indicador | Resultado |
+|---|---|---|
+| R-FB1 (mejora) | p = 0,82; por semilla −1,4, −2,2 y +0,8 | ❌ |
+| R-FB2 (sin retroceso) | Cota inferior: N2b −1,2 (cumple), N2a `eval` −2,7 (no cumple > −1,5) | ❌ |
+
+| Por rival y clase (descriptivo) | BC 25 % | BC 50 % | Diferencia |
+|---|---|---|---|
+| BC con regla `htr_md`, `eval_md` | 72,8 % | 73,4 % | +0,6 |
+| BC con regla `htr_md`, `eval` | 78,3 % | 74,0 % | −4,3 |
+| Solo H, `eval_md` | 64,6 % | 62,2 % | −2,4 [−5,1, +0,6] |
+| Solo H, `eval` | 66,2 % | 68,4 % | +2,2 [−0,4, +5,1] |
+| Trick Room, `eval_md` | 73,6 % | 71,5 % | −2,2 [−5,4, +1,1] |
+| Clima, `eval_md` | 66,0 % | 66,0 % | 0,0 [−3,4, +3,6] |
+| Tailwind, `eval_md` | 66,5 % | 65,9 % | −0,5 [−4,0, +3,0] |
+
+**Decisión.** No se adopta `humano`. `f_next.env` deja el mismo F' (`mega_fix/mega/final.pt`) y `bcmd`, que hereda §4.63.
+
+**Lectura.**
+- **Sin mejora detectable.** El intervalo de la medida principal va de −3,0 a +1,0: no se demuestra que el 50 % sea peor, pero una mejora
+  de más de 1 punto es poco compatible con los datos.
+- **Tampoco ayuda contra el propio BC**, el rival al que más favorecería el cambio. La diferencia de §4.61 contra ese rival cambia de
+  signo entre `eval_md` y `eval`, igual que contra H, así que no hay un patrón por rival.
+- **Alcance:** se compara 25 % con 50 % durante +1M pasos desde F'. No dice nada de quitar el BC, de otras proporciones ni de
+  entrenamientos más largos. Tampoco mide el juego contra personas.
+
+**Observaciones añadidas al ver los datos (no cuentan como validación).**
+
+| Medida | BC 25 % | BC 50 % |
+|---|---|---|
+| Cambios voluntarios por partida (9 600 partidas por brazo) | 0,33 | 0,26 |
+| Por semilla | 0,27, 0,46, 0,27 | 0,23, 0,28, 0,28 |
+| Reinicios de entornos trabados por entrenamiento | 3, 4, 5 | 5, 21, 14 |
+
+- **Cambiar de Pokémon:** más BC no aumentó los cambios; la diferencia viene casi toda de la semilla 1. El hábito de no cambiar
+  (0,11 por partida en el ladder, §5.61) no se corrigió con más partidas contra el BC.
+- **Partidas trabadas:** hubo más en los tres entrenamientos con BC al 50 %. Se recuperaron solas y todos dieron 1M pasos. La causa no se
+  conoce y queda pendiente.
 
 ### 5.62 BC fijo con la rama nueva (§4.67): el contexto imita mejor la vista previa (R-RC2 ✅), pero desplegado pierde más; no cambia el BC (24-12-2026, código `6ea62f3`)
 
@@ -7698,6 +7747,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
 | 2026-12-24 | **§4.63 encolada** (usuario: «deja en cola el ancla humana al terminar §4.61»), sin cambios en las reglas. |
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
+| 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
