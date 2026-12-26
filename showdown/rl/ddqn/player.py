@@ -76,7 +76,8 @@ class DDQNPlayer(FamilyPreviewMixin, Player):
                                          field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
                                          foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
                                          vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'),
-                                         mega_live=bool(getattr(self.agent.cfg, 'obs_mega_live', False)))
+                                         mega_live=bool(getattr(self.agent.cfg, 'obs_mega_live', False)),
+                                         tactic=bool(getattr(self.agent.cfg, 'obs_tactic', False)))
             mask = legal_joint_mask(battle)
             joint = self.agent.act(obs, mask, epsilon=self.epsilon)
             self.last_joint = int(joint)

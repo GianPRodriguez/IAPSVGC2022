@@ -8,8 +8,12 @@ ahí se reconstruye, por Pokémon (clave ``'p1: Nombre'``, la misma que usa
 - turnos en campo y movimientos usados desde su último cambio;
 - veces que entró al campo;
 - HP% perdido en el último turno;
+- movimientos, usos de Protect y salidas por cambio voluntario en toda la partida (§4.69);
 
-y un resumen del último turno por bando (Protect, cambios, KOs, Fake Out, spread).
+y un resumen del último turno por bando (Protect, cambios, KOs, Fake Out, spread) y de toda la partida (``habits``).
+
+Un cambio es voluntario si ocurre antes del primer movimiento del turno y el que sale seguía vivo: los de U-turn, Eject
+Button o tras un KO llegan después de algún movimiento.
 
 Movimientos llamados por otros (``[from]``: Instruct, Dancer…) no cuentan como
 elección propia. Se cachea por (id de batalla, nº de mensajes).
@@ -58,6 +62,9 @@ class MonHistory:
     times_switched_in: int = 0
     moves_since_switch: int = 0
     hp_by_turn: Dict[int, float] = field(default_factory=dict)  # HP% al final de cada turno visto
+    game_moves: int = 0
+    game_protects: int = 0
+    game_switch_outs: int = 0
 
 
 @dataclass
@@ -65,6 +72,8 @@ class BattleHistory:
     turn: int = 0
     mons: Dict[str, MonHistory] = field(default_factory=dict)
     last_turn: Dict[str, Dict[str, float]] = field(default_factory=dict)  # role → contadores
+    # role → turns, actions, protect, spread, switch, focus (turnos con dos ataques al mismo objetivo), focus_turns (con dos)
+    habits: Dict[str, Dict[str, float]] = field(default_factory=dict)
 
     def mon(self, key: Optional[str]) -> Optional[MonHistory]:
         return self.mons.get(key) if key else None
@@ -97,6 +106,15 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
         window.setdefault(t, {}).setdefault(role, {})
         window[t][role][key] = window[t][role].get(key, 0.0) + n
 
+    field_now: Dict[str, str] = {}   # 'p2a' → clave del Pokémon en campo
+    down = set()
+    moved_in_turn = False
+    aims: Dict[Tuple[int, str], Dict[str, str]] = {}   # (turno, role) → atacante → objetivo rival único
+
+    def _total(role: str, key: str) -> None:
+        d = hist.habits.setdefault(role, {})
+        d[key] = d.get(key, 0.0) + 1.0
+
     for msg in messages:
         if len(msg) < 2:
             continue
@@ -104,6 +122,7 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
         if kind == 'turn' and len(msg) > 2:
             try:
                 turn = int(msg[2])
+                moved_in_turn = False
             except ValueError:
                 pass
             continue
@@ -111,6 +130,13 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
             key = ident_key(msg[2])
             if key is None:
                 continue
+            pos = str(msg[2]).strip()[:3]
+            out_key = field_now.get(pos)
+            if kind == 'switch' and turn > 0 and not moved_in_turn and out_key and out_key not in down and out_key != key:
+                hist.mons.setdefault(out_key, MonHistory()).game_switch_outs += 1
+                _total(key[:2], 'switch')
+                _total(key[:2], 'actions')
+            field_now[pos] = key
             h = hist.mons.setdefault(key, MonHistory())
             h.switch_in_turn = turn
             h.times_switched_in += 1
@@ -122,7 +148,13 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
             if kind == 'switch' and turn > 0:
                 _bump(turn, key[:2], 'switch')
             continue
+        if kind == 'swap' and len(msg) > 2:  # Ally Switch: los dos activos cambian de sitio
+            side = str(msg[2]).strip()[:2]
+            a, b = field_now.pop(side + 'a', None), field_now.pop(side + 'b', None)
+            field_now.update({k: v for k, v in ((side + 'a', b), (side + 'b', a)) if v})
+            continue
         if kind == 'move' and len(msg) > 3:
+            moved_in_turn = True
             key = ident_key(msg[2])
             if key is None or any(str(p).startswith('[from]') for p in msg[4:]):
                 continue
@@ -130,13 +162,22 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
             mid = _id(msg[3])
             h.last_move, h.last_move_turn = mid, turn
             h.moves_since_switch += 1
+            h.game_moves += 1
             role = key[:2]
+            _total(role, 'actions')
             if mid in _STALLING:
+                h.game_protects += 1
+                _total(role, 'protect')
                 _bump(turn, role, 'protect')
             if mid in _FAKEOUT:
                 _bump(turn, role, 'fakeout')
             if '[spread]' in ' '.join(str(p) for p in msg[4:]):
                 _bump(turn, role, 'spread')
+                _total(role, 'spread')
+            else:
+                tgt = ident_key(msg[4]) if len(msg) > 4 else None
+                if tgt is not None and tgt[:2] != role:
+                    aims.setdefault((turn, role), {})[key] = tgt
             continue
         if kind in ('-damage', '-heal', '-sethp') and len(msg) > 3:
             key = ident_key(msg[2])
@@ -148,9 +189,17 @@ def parse_history(messages: List[List[str]]) -> BattleHistory:
             key = ident_key(msg[2])
             if key is not None:
                 hist.mons.setdefault(key, MonHistory()).hp_by_turn[turn] = 0.0
+                down.add(key)
                 _bump(turn, key[:2], 'faint')
     hist.turn = turn
     hist.last_turn = window.get(turn - 1, {}) if turn > 0 else {}
+    for (_t, role), by_mon in aims.items():
+        if len(by_mon) >= 2:
+            _total(role, 'focus_turns')
+            if len(set(by_mon.values())) == 1:
+                _total(role, 'focus')
+    for d in hist.habits.values():
+        d['turns'] = float(max(0, turn - 1))
     return hist
 
 

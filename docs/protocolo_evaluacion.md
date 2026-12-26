@@ -3999,6 +3999,48 @@ partidas ganadas al F de partida (200 por semilla y brazo) y el resultado solo c
 **Código:** `EXP=liga scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_liga`), `showdown/rl/league.py`, mosaico `liga`,
 `showdown/rl/f_bc_report.py`, `tests/test_league.py`.
 
+### 4.69 F con entradas nuevas: bloque táctico (26-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Va después de §4.63 y de §4.68.
+
+**Pregunta.** ¿Mejora F si recibe ya hechas cuatro cuentas que hoy tendría que deducir, o que no ve?
+
+| Parte (132 valores en total) | Valores | Qué dice | ¿La red ya podía deducirlo? |
+|---|---|---|---|
+| Cambio | 36 | Daño que recibiría cada reserva, cuánto ganaría cada activo al salir y si está en peligro; mismos umbrales que `ladder_analisis_cambios.md` | Sí, combinando las matrices de daño y velocidad |
+| Velocidad | 56 | Quién actúa antes si cambiara cada Tailwind (matrices completas) o Trick Room (resumen) | Sí, con más dificultad |
+| Daño sumado | 16 | Si los dos activos juntos debilitan a un rival, y al revés | Sí, sumando |
+| Hábitos del rival | 24 | En esta partida: Protect, ataques de área, dos ataques al mismo objetivo y cambios voluntarios; también por Pokémon | No: solo veía el último turno y las partidas anteriores de la serie |
+
+- **Brazos:** `ctl` = el F vigente + 1M pasos; `tac` = lo mismo con el bloque en la entrada. Los dos con optimizador nuevo y 3 semillas.
+- **Arranque:** el F, la mezcla, el BC y la vista previa que deje la última corrida de F (`f_next.env` de `f_liga`, `f_ancla` o `f_bc`,
+  la última que exista). El ancla humana (§4.63) y el autojuego (§4.68) van en los dos brazos si se adoptaron.
+- **Pesos nuevos en cero:** antes de entrenar, `tac` juega igual que `ctl`. Una prueba lo comprueba.
+- **Evaluación:** pareada como §4.61, con partidas nuevas (semillas desde 101000).
+
+| Regla | Condición |
+|---|---|
+| R-OB1 (mejora) | Como R-FB1 (§4.61), `tac` > `ctl` |
+| R-OB2 (sin retroceso) | Como R-FB2 (§4.61) |
+
+Se adopta el F de `tac` si pasan las dos. Se informan sin decidir: los cambios voluntarios por partida en N2a `eval_md`, las partidas
+ganadas al F de partida (200 por semilla y brazo) y el resultado solo contra H. Solo si se adopta, se mide qué parte usa la red
+poniendo cada una en cero (`RL_TACTIC_BLANK`); esa medida es exploratoria.
+
+**Limitaciones.**
+- Las cuatro partes entran a la vez. Si gana, la regla no dice cuál ayudó.
+- Se espera poco de la parte de cambio: en el ladder, cambiar cuando había un cambio claramente mejor no ganó de forma demostrada entre
+  humanos (+1,8 puntos, IC de −1,5 a +4,7), y el problema de F parece de hábito más que de información.
+- El daño es el esperado de un turno con la forma actual: no cuenta Protect, la Mega aún sin usar ni a quién apuntará el rival.
+- Un cambio cuenta como voluntario si ocurre antes del primer movimiento del turno. El objetivo de un ataque es el que muestra el
+  registro, ya redirigido por Follow Me o Lightning Rod.
+- Los rivales de entrenamiento (baselines, BC) tienen hábitos distintos de los de una persona. Los hábitos pueden ayudar menos aquí que en
+  el ladder, que esta sección no mide.
+- Si §4.63 adopta el ancla, el imitador lee la observación sin el bloque, porque no se entrenó con él.
+
+**Código:** `EXP=entradas scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_entradas`), `showdown/rl/tactic_obs.py`,
+`train2 --obs-tactic 1`, `showdown/rl/f_bc_report.py`, `tests/test_obs_tactic.py`. Detalle del bloque: rl_env_spec v1.53.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7748,6 +7790,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.63 encolada** (usuario: «deja en cola el ancla humana al terminar §4.61»), sin cambios en las reglas. |
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
+| 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |

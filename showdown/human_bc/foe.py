@@ -637,7 +637,8 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                                         field_turns=bool(getattr(self.agent.cfg, 'obs_field_turns', False)),
                                         foe_plan=bool(getattr(self.agent.cfg, 'obs_foe_plan', False)),
                                         vocab=str(getattr(self.agent.cfg, 'combat_vocab', 'mc') or 'mc'),
-                                        mega_live=bool(getattr(self.agent.cfg, 'obs_mega_live', False)))
+                                        mega_live=bool(getattr(self.agent.cfg, 'obs_mega_live', False)),
+                                        tactic=bool(getattr(self.agent.cfg, 'obs_tactic', False)))
             obs = with_plan(obs, battle, self.agent.cfg)
             k = int(getattr(self.agent.cfg, 'turn_memory', 0) or 0)
             return self.turn_history.stack(battle, obs, k) if k else obs

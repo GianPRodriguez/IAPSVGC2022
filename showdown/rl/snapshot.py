@@ -49,6 +49,9 @@ class MonSnapshot:
     times_switched_in: int = 0
     hp_lost_last_turn: float = 0.0  # puntos de HP% perdidos en el último turno
     locked_move: str = ''  # Choice / Encore: único movimiento posible
+    game_moves: int = 0  # §4.69: movimientos elegidos en toda la partida
+    game_protects: int = 0  # de ellos, los tipo Protect
+    game_switch_outs: int = 0  # veces que salió por un cambio voluntario
     # --- Rival: la hoja muestra 6, trae 4 -------------------------------------
     p_brought: float = 1.0  # prob. de que esté entre los 4 traídos
     excluded: bool = False  # confirmado NO traído (ya se vieron los 4)
@@ -161,6 +164,8 @@ class BattleSnapshot:
     avail_switches: Optional[Tuple[Tuple[str, ...], Tuple[str, ...]]] = None
     # Resumen del último turno: our/foe × protect, switch, faint, fakeout, spread.
     last_turn: Dict[str, float] = dataclasses.field(default_factory=dict)
+    # §4.69: hábitos del rival en la partida (``battle_history.BattleHistory.habits``). Solo los usa ``obs_tactic``.
+    foe_habits: Dict[str, float] = dataclasses.field(default_factory=dict)
     # Memoria de serie BO3 (``showdown.rl.series_memory.SeriesMemory``) o None (partida suelta). La obs solo
     # la usa con RL_OBS_SERIES_MEMORY / memory=True (rl_env_spec v1.35).
     series_memory: Optional[object] = None

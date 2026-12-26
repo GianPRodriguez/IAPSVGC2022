@@ -153,6 +153,7 @@ def run_training(
     log_every: int = 10_000,
     log_every_sec: float = 120.0,
     mega_live: bool = False,
+    tactic: bool = False,
     reset_optim: bool = False,
     bc_anchor: str = '',
     bc_anchor_coef: float = 0.05,
@@ -177,17 +178,20 @@ def run_training(
     mega_info = None
     if init_checkpoint:
         agent.load(init_checkpoint)
-        if mega_live and not agent.cfg.obs_mega_live:
-            # §4.56: forma actual + potencial Mega; la primera capa recibe las columnas del bloque nuevo en 0.
-            agent.cfg.obs_mega_live = True
+        if (mega_live and not agent.cfg.obs_mega_live) or (tactic and not agent.cfg.obs_tactic):
+            # §4.56 (potencial Mega) y §4.69 (bloque táctico): la primera capa recibe las columnas nuevas, al final y en 0.
+            if mega_live and agent.cfg.obs_tactic and not agent.cfg.obs_mega_live:
+                raise ValueError('el potencial Mega va antes del bloque táctico: no se puede añadir después')
+            agent.cfg.obs_mega_live = bool(mega_live or agent.cfg.obs_mega_live)
+            agent.cfg.obs_tactic = bool(tactic or agent.cfg.obs_tactic)
             agent._rebuild_net()
             mega_info = agent.init_from_previous(init_checkpoint)
-            print(f'[qd_ppo2] obs_mega_live: arranque en caliente {mega_info}', flush=True)
+            print(f'[qd_ppo2] entradas nuevas: arranque en caliente {mega_info}', flush=True)
         elif reset_optim:
             agent._rebuild_net()  # §4.56: control con optimizador nuevo, como el brazo con el bloque Mega
             agent.init_from_previous(init_checkpoint)
-    elif mega_live:
-        agent.cfg.obs_mega_live = True
+    elif mega_live or tactic:
+        agent.cfg.obs_mega_live, agent.cfg.obs_tactic = bool(mega_live), bool(tactic)
         agent._rebuild_net()
     agent.cfg.seed, agent.cfg.device, agent.cfg.rollout_steps = int(seed), str(device), int(rollout)
     # La observación del checkpoint (P5) también en los workers, que heredan el entorno.
@@ -223,7 +227,8 @@ def run_training(
                         log_every_sec=float(log_every_sec))
     summary: Dict[str, Any] = {'seed': seed, 'init_checkpoint': init_checkpoint, 'control': control,
                                'mosaic': mosaic, 'regulation': regulation, 'base': base_meta, 't_extra': t_extra, 'smoke': smoke,
-                               'obs_mega_live': bool(cfg.obs_mega_live), 'reset_optim': bool(reset_optim or mega_info),
+                               'obs_mega_live': bool(cfg.obs_mega_live), 'obs_tactic': bool(cfg.obs_tactic),
+                               'reset_optim': bool(reset_optim or mega_info),
                                'mega_warm_start': mega_info,
                                'ancla': {'bc': str(bc_anchor), 'coef': float(bc_anchor_coef), 'coef_final': float(bc_anchor_end)}
                                if bc_anchor else None}
@@ -356,6 +361,8 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--smoke', action='store_true')
     p.add_argument('--obs-mega-live', type=int, choices=(0, 1), default=0,
                    help='§4.56: forma actual + potencial Mega (amplía la primera capa desde --init-checkpoint)')
+    p.add_argument('--obs-tactic', type=int, choices=(0, 1), default=0,
+                   help='§4.69: bloque táctico (amplía la primera capa desde --init-checkpoint)')
     p.add_argument('--reset-optim', action='store_true',
                    help='§4.56: optimizador nuevo al partir del checkpoint (el brazo Mega no puede reutilizarlo)')
     p.add_argument('--bc-anchor', default='', help='§4.63: checkpoint del BC (misma obs) que frena a la política; con --control')
@@ -394,7 +401,7 @@ def main(argv: Optional[list] = None) -> int:
             control=args.control, smoke=args.smoke, start_ps=args.start_ps,
             agent_team='' if str(args.agent_team).lower() in ('pool', 'none', '') else args.agent_team,
             num_envs=args.num_envs, envs_per_server=args.envs_per_server, base_port=args.base_port,
-            mega_live=bool(args.obs_mega_live), reset_optim=bool(args.reset_optim),
+            mega_live=bool(args.obs_mega_live), tactic=bool(args.obs_tactic), reset_optim=bool(args.reset_optim),
             bc_anchor=args.bc_anchor, bc_anchor_coef=args.bc_anchor_coef, bc_anchor_end=args.bc_anchor_end,
         )
     return 0

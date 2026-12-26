@@ -18,11 +18,11 @@ from typing import Dict
 # opción de PPOConfig -> variable de entorno
 ENV = {'obs_abilities': 'RL_OBS_ABILITIES', 'series_memory': 'RL_OBS_SERIES_MEMORY', 'plan_obs': 'RL_OBS_PLAN',
        'obs_field_turns': 'RL_OBS_FIELD_TURNS', 'obs_foe_plan': 'RL_OBS_FOE_PLAN', 'combat_vocab': 'RL_COMBAT_VOCAB',
-       'obs_mega_live': 'RL_OBS_MEGA_LIVE'}
+       'obs_mega_live': 'RL_OBS_MEGA_LIVE', 'obs_tactic': 'RL_OBS_TACTIC'}
 FILE = 'obs_flags.json'
 # Con lo que se armaron los conjuntos anteriores, que no tienen el archivo (plan_obs se ve en el ancho de la obs).
 OLD = {'obs_abilities': True, 'series_memory': True, 'obs_field_turns': False, 'obs_foe_plan': False, 'combat_vocab': 'mc',
-       'obs_mega_live': False}
+       'obs_mega_live': False, 'obs_tactic': False}
 
 
 def of_env() -> Dict[str, object]:
@@ -45,7 +45,7 @@ def write(out: Path) -> None:
 def check(data: Path, cfg) -> None:
     """Error si el conjunto no se armó con la obs que lee la red. ``plan_obs`` no cuenta: ``train_bc`` recorta el bloque."""
     f = data / FILE
-    have = json.loads(f.read_text(encoding='utf-8')) if f.is_file() else OLD
+    have = {**OLD, **(json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {})}   # las opciones nuevas estaban apagadas
     want = of_cfg(cfg)
     diff = {k: (have.get(k), want[k]) for k in OLD if have.get(k) != want[k]}
     if diff:

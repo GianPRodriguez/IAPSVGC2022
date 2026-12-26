@@ -72,7 +72,8 @@ class NetGuide:
             battle._series_memory = prev
         return build_observation_ppo(snap, abilities=bool(c.obs_abilities), memory=bool(c.series_memory),
                                      field_turns=bool(c.obs_field_turns), foe_plan=bool(c.obs_foe_plan),
-                                     vocab=str(c.combat_vocab or 'mc'), mega_live=bool(c.obs_mega_live))
+                                     vocab=str(c.combat_vocab or 'mc'), mega_live=bool(c.obs_mega_live),
+                                     tactic=bool(getattr(c, 'obs_tactic', False)))
 
     def joint_probs(self, obs: np.ndarray, joints: Sequence[int]) -> Dict[int, float]:
         """p(a1)·p(a2 | a1) de cada joint legal; las máscaras por hueco salen de los propios joints."""

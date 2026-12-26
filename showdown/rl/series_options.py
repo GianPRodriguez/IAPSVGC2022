@@ -120,6 +120,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
     os.environ['RL_OBS_FOE_PLAN'] = '1' if bool(getattr(cfg, 'obs_foe_plan', False)) else '0'
     os.environ['RL_COMBAT_VOCAB'] = str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')
     os.environ['RL_OBS_MEGA_LIVE'] = '1' if bool(getattr(cfg, 'obs_mega_live', False)) else '0'
+    os.environ['RL_OBS_TACTIC'] = '1' if bool(getattr(cfg, 'obs_tactic', False)) else '0'
     if o.get('reward_hp_self') is not None:
         os.environ['RL_REWARD_HP_SELF'] = str(max(0.0, float(o['reward_hp_self'])))
     from showdown.rl.reward import _hp_self_weight
@@ -131,6 +132,7 @@ def apply_series_options(agent, opts: Optional[Dict[str, Any]], *, resume: bool 
             'obs_field_turns': bool(getattr(cfg, 'obs_field_turns', False)),
             'obs_foe_plan': bool(getattr(cfg, 'obs_foe_plan', False)),
             'obs_mega_live': bool(getattr(cfg, 'obs_mega_live', False)),
+            'obs_tactic': bool(getattr(cfg, 'obs_tactic', False)),
             'combat_vocab': str(getattr(cfg, 'combat_vocab', 'mc') or 'mc')}
     print(f'[{tag}] PPO v3 / DDQN v2: memoria de serie={meta["series_memory"]}, series BO3={series_bo3}, '
           f'máscara Protect consecutivo={meta["mask_protect_streak"]}, preview condicionado={preview_series}, '

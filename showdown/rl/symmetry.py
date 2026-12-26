@@ -137,7 +137,12 @@ def _extend_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, dim: int):
         for p, i, j in zip(out, (0, N_OUR_MONS, 2), (1, N_OUR_MONS + 1, 3)):
             _swap(p, b + i * NAMES_PER_MON, b + j * NAMES_PER_MON, NAMES_PER_MON)
         return tuple(out)
-    from showdown.rl.constants import MEGA_DIM, has_mega
+    from showdown.rl.constants import MEGA_DIM, TACTIC_DIM, has_mega, has_tactic
+    if has_tactic(dim):  # §4.69: bloque táctico (antes de los nombres, después del potencial Mega)
+        b = dim - TACTIC_DIM
+        out = [np.concatenate([p, np.arange(b, dim, dtype=np.int64)]) for p in _extend_perms(pm, pf, pb, b)]
+        _tactic_perms(*out, b)
+        return tuple(out)
     if has_mega(dim):  # §4.56: potencial Mega (antes de los nombres), alineado con nuestros / rivales y los movimientos
         b = dim - MEGA_DIM
         out = [np.concatenate([p, np.arange(b, dim, dtype=np.int64)]) for p in _extend_perms(pm, pf, pb, b)]
@@ -181,12 +186,33 @@ def _mega_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, b: int) -> None:
             _swap(pf, o + i, o + j)
 
 
+def _tactic_perms(pm: np.ndarray, pf: np.ndarray, pb: np.ndarray, b: int) -> None:
+    """Permutaciones dentro del bloque táctico que empieza en ``b`` (``showdown/rl/tactic_obs.py``)."""
+    from showdown.rl import tactic_obs as T
+    sw = b + T.OFF_SWAP
+    _swap(pm, sw, sw + 2 * T.SWAP_DIM, 2 * T.SWAP_DIM)                    # σ_o: activo 0 ↔ 1
+    _swap(pm, b + T.OFF_SLOT, b + T.OFF_SLOT + T.SLOT_DIM, T.SLOT_DIM)
+    _swap(pm, b + T.OFF_DMG_OUR, b + T.OFF_DMG_OUR + T.DMG_DIM, T.DMG_DIM)
+    _swap(pf, b + T.OFF_DMG_FOE, b + T.OFF_DMG_FOE + T.DMG_DIM, T.DMG_DIM)  # σ_f: rival 0 ↔ 1
+    _swap(pf, b + T.OFF_HAB_MON, b + T.OFF_HAB_MON + T.HAB_MON, T.HAB_MON)
+    _swap(pb, b + T.OFF_BENCH, b + T.OFF_BENCH + T.BENCH_DIM, T.BENCH_DIM)  # σ_b: reserva 0 ↔ 1
+    for s in range(2):
+        _swap(pb, sw + 2 * s * T.SWAP_DIM, sw + (2 * s + 1) * T.SWAP_DIM, T.SWAP_DIM)
+    for m in range(2):
+        base = b + T.OFF_SPEED + m * T.N_CELL
+        _swap(pm, base, base + N_FOE_MONS, N_FOE_MONS)
+        _swap(pb, base + 2 * N_FOE_MONS, base + 3 * N_FOE_MONS, N_FOE_MONS)
+        for i in range(N_OUR_MONS):
+            _swap(pf, base + i * N_FOE_MONS, base + i * N_FOE_MONS + 1)
+
+
 def trainable_dim(dim: int) -> bool:
     """Tamaños de obs con los que los entrenadores aplican la simetría: la obs con o sin memoria, con o sin nombres. El
     bloque de plan del rival queda fuera, como en las corridas BC6 / BC6P (rl_env_spec v1.50 §3.h)."""
-    from showdown.rl.constants import MEGA_DIM, NAMES_DIM
+    from showdown.rl.constants import MEGA_DIM, NAMES_DIM, TACTIC_DIM
     base = (OBS_DIM, OBS_DIM_MEMORY, OBS_DIM + NAMES_DIM, OBS_DIM_MEMORY + NAMES_DIM)
-    return int(dim) in base + tuple(d + MEGA_DIM for d in base)  # §4.56: también con el potencial Mega
+    base += tuple(d + MEGA_DIM for d in base)  # §4.56: también con el potencial Mega
+    return int(dim) in base + tuple(d + TACTIC_DIM for d in base)  # §4.69: y con el bloque táctico
 
 
 @lru_cache(maxsize=8)

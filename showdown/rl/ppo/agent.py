@@ -59,6 +59,8 @@ class PPOConfig:
     # §4.56: perfil con la forma actual (no la Mega antes de megaevolucionar) + potencial Mega en paralelo (MEGA_DIM).
     # Anteriores: False.
     obs_mega_live: bool = False
+    # §4.69: bloque táctico (TACTIC_DIM; ``tactic_obs.py``). Anteriores: False.
+    obs_tactic: bool = False
     # §4.62: memoria por turnos (solo BC): cuántas decisiones ve la red, la actual incluida; 0 = solo la actual, como
     # siempre. El entrenamiento por refuerzo no la usa (sus buffers guardan una decisión suelta).
     turn_memory: int = 0
@@ -117,7 +119,8 @@ class PPOAgent:
             raise ValueError('combat_vocab y plan_obs (BC) no se combinan: los dos van al final de la obs')
         return obs_dim_for(bool(getattr(self.cfg, 'series_memory', False)),
                            bool(getattr(self.cfg, 'plan_obs', False)) or bool(getattr(self.cfg, 'obs_foe_plan', False)),
-                           names, mega=bool(getattr(self.cfg, 'obs_mega_live', False)))
+                           names, mega=bool(getattr(self.cfg, 'obs_mega_live', False)),
+                           tactic=bool(getattr(self.cfg, 'obs_tactic', False)))
 
     def set_lr(self, lr: float) -> None:
         self._ensure_torch()
@@ -245,7 +248,8 @@ class PPOAgent:
 
     def set_anchor(self, path: Path | str, coef: float, coef_end: float, total_steps: int) -> None:
         """Suma a la pérdida ``coef · KL(π ‖ π_humano)`` con el imitador ``path`` congelado; ``coef`` baja en línea recta
-        hasta ``coef_end`` en ``total_steps`` pasos. El imitador debe leer exactamente la misma obs que este agente."""
+        hasta ``coef_end`` en ``total_steps`` pasos. El imitador debe leer exactamente la misma obs que este agente; la única
+        diferencia admitida es que no tenga el bloque táctico (§4.69): entonces lee la obs sin esas columnas."""
         if not 0.0 <= float(coef_end) <= float(coef):
             raise ValueError(f'ancla: se espera 0 <= coef_end <= coef ({coef_end}, {coef})')
         ref = PPOAgent(PPOConfig(device=str(self.cfg.device)))
@@ -253,12 +257,19 @@ class PPOAgent:
         flags = ('obs_abilities', 'series_memory', 'plan_obs', 'obs_field_turns', 'obs_foe_plan', 'combat_vocab',
                  'obs_mega_live', 'turn_memory')
         diff = {k: (getattr(ref.cfg, k), getattr(self.cfg, k)) for k in flags if getattr(ref.cfg, k) != getattr(self.cfg, k)}
-        if diff or ref.cfg.rating_cond or ref.obs_dim != self.obs_dim:
+        keep = None
+        if self.cfg.obs_tactic and not ref.cfg.obs_tactic:
+            from showdown.rl.constants import NAMES_DIM, TACTIC_DIM, has_names
+            end = self.obs_dim - (NAMES_DIM if has_names(self.obs_dim) else 0)
+            keep = [i for i in range(self.obs_dim) if not end - TACTIC_DIM <= i < end]
+        width = len(keep) if keep is not None else self.obs_dim
+        if diff or ref.cfg.rating_cond or ref.cfg.obs_tactic and not self.cfg.obs_tactic or ref.obs_dim != width:
             raise ValueError(f'ancla: {path} lee otra obs que el agente: {diff}')
         ref.net.eval()
         for p in ref.net.parameters():
             p.requires_grad_(False)
-        self._anchor = {'net': ref.net, 'coef': float(coef), 'coef_end': float(coef_end),
+        self._anchor = {'keep': self._torch.tensor(keep, device=self.device) if keep is not None else None, 'net': ref.net,
+                        'coef': float(coef), 'coef_end': float(coef_end),
                         'total': max(1, int(total_steps)), 't0': int(self.env_steps)}
 
     def anchor_coef(self) -> float:
@@ -272,7 +283,8 @@ class PPOAgent:
         """KL(π ‖ π_humano) media del último ``evaluate_actions``: hueco 1 + hueco 2 dado el a1 jugado."""
         torch = self._torch
         with torch.no_grad():
-            r1, r2, _v = self._anchor['net'](obs, a1=a1)
+            keep = self._anchor['keep']
+            r1, r2, _v = self._anchor['net'](obs if keep is None else obs.index_select(1, keep), a1=a1)
         total = 0.0
         for z, r, m in zip(self._last_logits, (r1, r2), (m1, m2)):
             lp = torch.log_softmax(z, dim=-1)
@@ -580,6 +592,7 @@ class PPOAgent:
             self.cfg.obs_foe_plan = False
             self.cfg.combat_vocab = 'mc'  # anteriores a §4.53
             self.cfg.obs_mega_live = False  # anteriores a §4.56
+            self.cfg.obs_tactic = False  # anteriores a §4.69
             self.cfg.turn_memory = 0  # anteriores a §4.62
             for k, v in payload['config'].items():
                 if hasattr(self.cfg, k):

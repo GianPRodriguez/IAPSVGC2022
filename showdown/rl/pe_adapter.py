@@ -385,6 +385,8 @@ def _apply_history(snap: MonSnapshot, key: Optional[str], hist, *, active: bool)
     snap.moves_since_switch = int(h.moves_since_switch) if active else 0
     snap.times_switched_in = int(h.times_switched_in)
     snap.hp_lost_last_turn = float(hist.hp_lost_last_turn(key))
+    snap.game_moves, snap.game_protects = int(h.game_moves), int(h.game_protects)
+    snap.game_switch_outs = int(h.game_switch_outs)
     item = _norm(snap.item)
     vol = {_norm(k) for k in (snap.volatiles or {})}
     if active and snap.last_move and snap.moves_since_switch > 0 and (
@@ -543,6 +545,7 @@ def snapshot_from_battle(
         avail_moves=avail_moves,
         avail_switches=avail_switches,
         last_turn=_last_turn_summary(hist, our_role),
+        foe_habits=dict(hist.habits.get('p2' if our_role == 'p1' else 'p1', {})) if hist is not None else {},
         # Memoria de serie BO3: quien juega la serie (backend en modo serie, web) la adjunta a la batalla.
         series_memory=getattr(battle, '_series_memory', None),
     )

@@ -10,9 +10,10 @@
 §4.63 usa las mismas reglas (R-FA1, R-FA2) con el brazo ``anc``: el mismo mosaico y el imitador humano como freno.
 §4.68 también (R-FL1, R-FL2) con el brazo ``liga``: la mezcla con copias anteriores de F, y dos medidas descriptivas,
 los cambios voluntarios por partida y el resultado contra el F de partida.
+§4.69 también (R-OB1, R-OB2) con el brazo ``tac``: F con el bloque táctico en la entrada, y las mismas dos descriptivas.
 §4.65 también (R-EN1, R-EN2) con el brazo ``n3``: E con retornos de 3 pasos frente a E con 1 paso.
 
-``python -m showdown.rl.f_bc_report <root> [bch|anc|liga]`` → ``f_bc.md`` / ``f_bc.json``
+``python -m showdown.rl.f_bc_report <root> [bch|anc|liga|tac]`` → ``f_bc.md`` / ``f_bc.json``
 ``python -m showdown.rl.f_bc_report next <root> <brazo> <F actual> <mosaico del control>`` → ``f_next.env`` (stdout)
 """
 from __future__ import annotations
@@ -31,8 +32,9 @@ ARMS = {'bch': ("F' con el BC al 50 % frente al 25 % (protocolo §4.61)", 'BC 25
         'anc': ("F' con el imitador humano como ancla (protocolo §4.63)", 'Sin ancla', 'Con ancla', 'el ancla humana'),
         'liga': ('F con autojuego y rivales mixtos (protocolo §4.68)', 'Mezcla vigente', 'Mezcla con autojuego',
                  'la mezcla con autojuego'),
+        'tac': ('F con entradas nuevas (protocolo §4.69)', 'Entradas de siempre', 'Con el bloque táctico', 'el bloque táctico'),
         'n3': ('E con retornos de 3 pasos (protocolo §4.65)', '1 paso', '3 pasos', 'el retorno de 3 pasos')}
-TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'liga': 'R-FL', 'n3': 'R-EN'}
+TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'liga': 'R-FL', 'tac': 'R-OB', 'n3': 'R-EN'}
 
 
 def switches(root: Path, arm: str) -> Optional[float]:

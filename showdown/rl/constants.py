@@ -53,13 +53,21 @@ MEGA_MOVE_DIM = 11  # por movimiento propio (8)
 MEGA_DIM = (N_OUR_MONS + N_FOE_MONS) * MEGA_PER_MON + MEGA_PAIR_N * N_OUR_MONS * N_FOE_MONS + 8 * MEGA_MOVE_DIM
 
 
-def _bases(mega=None):
-    """Tamaños sin el bloque de nombres (memoria × plan × potencial Mega)."""
+# Bloque táctico (protocolo §4.69, ``showdown/rl/tactic_obs.py``; ``obs_tactic``): valor de cambiar, velocidad si cambia
+# Tailwind o Trick Room, daño sumado de los dos activos y hábitos del rival en la partida. Va después del potencial Mega y
+# antes de los nombres.
+TACTIC_DIM = 36 + 56 + 16 + 24
+
+
+def _bases(mega=None, tactic=None):
+    """Tamaños sin el bloque de nombres (memoria × plan × potencial Mega × táctico)."""
     out = []
     for m in (False, True):
         for p in (False, True):
             for g in ((False, True) if mega is None else (bool(mega),)):
-                out.append((OBS_DIM_MEMORY if m else OBS_DIM) + (PLAN_DIM if p else 0) + (MEGA_DIM if g else 0))
+                for t in ((False, True) if tactic is None else (bool(tactic),)):
+                    out.append((OBS_DIM_MEMORY if m else OBS_DIM) + (PLAN_DIM if p else 0) + (MEGA_DIM if g else 0)
+                               + (TACTIC_DIM if t else 0))
     return tuple(out)
 
 
@@ -74,11 +82,18 @@ def has_mega(obs_dim: int) -> bool:
     return d in _bases(True)
 
 
-def obs_dim_for(series_memory: bool = False, plan: bool = False, names: bool = False, mega: bool = False) -> int:
+def has_tactic(obs_dim: int) -> bool:
+    """¿La obs lleva el bloque táctico (§4.69)?"""
+    d = int(obs_dim) - (NAMES_DIM if has_names(obs_dim) else 0)
+    return d in _bases(tactic=True)
+
+
+def obs_dim_for(series_memory: bool = False, plan: bool = False, names: bool = False, mega: bool = False,
+                tactic: bool = False) -> int:
     """Dimensión de la obs de combate: ``OBS_DIM`` o ``OBS_DIM + MEM_DIM`` con memoria de serie (+ ``PLAN_DIM``)
-    (+ ``MEGA_DIM``) (+ ``NAMES_DIM``)."""
+    (+ ``MEGA_DIM``) (+ ``TACTIC_DIM``) (+ ``NAMES_DIM``)."""
     return ((OBS_DIM_MEMORY if series_memory else OBS_DIM) + (PLAN_DIM if plan else 0)
-            + (MEGA_DIM if mega else 0) + (NAMES_DIM if names else 0))
+            + (MEGA_DIM if mega else 0) + (TACTIC_DIM if tactic else 0) + (NAMES_DIM if names else 0))
 
 # Canonical party slots
 PARTY_ORDER = (

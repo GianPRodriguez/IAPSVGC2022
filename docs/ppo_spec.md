@@ -278,6 +278,7 @@ Véase [`conclusion_eval_protocol.md`](conclusion_eval_protocol.md).
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.27** (pre-registrada) | 2026-12-26 | Protocolo §4.69: `PPOConfig.obs_tactic` y `train2 --obs-tactic 1`, bloque táctico de 132 valores en la entrada (rl_env_spec v1.53). Apagado por defecto; sin él nada cambia. El ancla humana admite un imitador sin el bloque. |
 | **1.26** (pre-registrada) | 2026-12-23 | Protocolo §4.63: ancla humana, `train2 --bc-anchor` suma `coef · KL(π ‖ π_humana)` a la pérdida, con peso decreciente. Protocolo §4.62: `PPOConfig.turn_memory`, solo para el BC. Sin ellas el entrenamiento no cambia. |
 | **1.25** (autojuego, sin cambio de versión) | 2026-12-24 | Protocolo §4.68 (prerregistrado, sin correr): rivales `liga_pasado` (fotos de la política cada `LIGA_CADA` pasos) y `liga_fija` (checkpoints fijos), en `showdown/rl/league.py`. Red, observación y pérdida sin cambios. |
 | **1.25** (fase 4: sin cambio de versión) | 2026-12-02 | Protocolo §5.24: brazo A (tarea auxiliar sin memoria) +3,75 pts sobre N en series contra el nivel 4 (TA, no se confirma) y M +2,5 sobre A (TMA, no se confirma); NA se confirma. Recompensa con vida propia (R frente a C desde v4): TR −4,17 y NR −2,92 pts (no se confirman; pierde en partidas sueltas) y no cambia los hábitos (cambios 2,9 %). **PPO v4 sigue siendo el brazo M.** |
