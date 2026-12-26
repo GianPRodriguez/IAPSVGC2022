@@ -3860,6 +3860,17 @@ mezcla y el BC que deje. Las reglas no cambian.
 
 Se adopta si pasan las dos. La diferencia con piKL (§5.33, falló) es que aquel ajustaba el BC al jugar; este ajusta el entrenamiento de F.
 
+**Desviación declarada (26-12-2026, antes de entrenar y evaluar los brazos; OK del usuario).** El brazo `ctl` no se vuelve a entrenar: se
+reutilizan los tres `ctl` de §4.61 (`f_bc/s0..s2/ctl`, copiados a `f_ancla/s0..s2/ctl` con la misma suma sha256).
+
+- **Por qué valen:** §4.61 no cambió nada, así que coinciden el F de partida, la mezcla `bcmd`, el BC, la vista previa, los equipos, las
+  semillas (0, 1, 2), 1M pasos y el optimizador nuevo. Entre los dos commits (`9c5b0c6` y `65aec6b`) el entrenamiento solo añade el
+  autojuego de §4.68, que aquí no se usa.
+- **Qué no cambia:** el brazo `anc`, las reglas y la evaluación. Los dos brazos juegan las partidas nuevas (semillas desde 91000).
+- **Qué se pierde:** el resultado de estos controles en las partidas de §4.61 ya se conocía, y §4.61 y §4.63 comparten control, así que
+  sus resultados no son independientes entre sí.
+- **Qué se gana:** unas 25 h de servidor.
+
 **Limitación.** El rival `htr_md` también viene de datos humanos; se informa aparte el resultado solo contra H.
 
 **Código:** `scripts/server/f_ancla_queue.sh` (`EXP=ancla` de `f_bc_queue.sh`) (marca `FBC_DONE`), `PPOAgent.set_anchor`, `tests/test_bc_anchor.py`.
@@ -7791,6 +7802,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
+| 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |
