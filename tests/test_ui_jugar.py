@@ -83,8 +83,8 @@ def test_jugar_page_lists_11_agents_without_server_choice(monkeypatch):
     assert [b.label for b in at.button] == ['Invitar a BO3']   # A se puede invitar
     at.selectbox[0].set_value('G').run()
     assert not at.exception
-    assert not at.button                                         # G está en entrenamiento: sin invitación
-    assert any('en entrenamiento' in i.value for i in at.info)
+    assert not at.button                                         # G solo tiene ficha: sin invitación
+    assert any('todavía no se puede invitar' in i.value for i in at.info)
 
 
 def test_inicio_status_cards_and_links(monkeypatch):

@@ -18,6 +18,13 @@ AGENT_LABELS: Dict[str, str] = {
     'expectimax_bayesian': 'Expectimax',
 }
 
+AGENT_LABELS_EN: Dict[str, str] = {
+    'random': 'Random',
+    'greedy_solo': 'Greedy (per Pokémon)',
+    'greedy_joint': 'Greedy (joint)',
+    'expectimax_bayesian': 'Expectimax',
+}
+
 AGENT_CHESS: Dict[str, Dict[str, str]] = {
     'random': {
         'titulo': 'Agente aleatorio',

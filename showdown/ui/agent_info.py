@@ -3,23 +3,16 @@ from __future__ import annotations
 
 import streamlit as st
 
-from showdown.ui.content.agents_v2_es import (
-    AGENT_LETTERS,
-    AGENTS_V2,
-    FAMILIES,
-    FODA,
-    PARTIDA,
-    POR_DENTRO,
-    PREVIEWS,
-    agent_title,
-)
+from showdown.ui.content.agents_v2_es import AGENT_LETTERS
+from showdown.ui.i18n import content, t
 
 
 def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
     """Ficha de un agente (A–K): analogía, preview, combate, entrena, velocidad, punto fuerte y límite."""
-    a = AGENTS_V2[letter]
-    prev = PREVIEWS[a['preview']]
-    st.caption(a['subtitulo'] + (f' · **Versión en juego:** {version}' if version else ''))
+    c = content()
+    a = c.AGENTS_V2[letter]
+    prev = c.PREVIEWS[a['preview']]
+    st.caption(a['subtitulo'] + (f' · **{t("Versión en juego", "Version in play")}:** {version}' if version else ''))
     st.write(a['analogia'])
 
     col_p, col_c = st.columns(2)
@@ -27,13 +20,14 @@ def ficha(letter: str, *, es_tesis: bool = False, version: str = '') -> None:
         st.markdown(f'**Team Preview** · {a.get("preview_nombre", prev["nombre"])}')
         st.write(a.get('preview_como', prev['como']))
     with col_c:
-        st.markdown(f'**Combate** · {a["combate"]}')
+        st.markdown(f'**{t("Combate", "Combat")}** · {a["combate"]}')
         st.write(a['como_juega'])
 
-    st.caption(f'**¿Entrena?** {a["entrena"]} · **Velocidad al jugar:** {a["velocidad"]}')
+    st.caption(f'**{t("¿Entrena?", "Does it train?")}** {a["entrena"]} · '
+               f'**{t("Velocidad al jugar", "Playing speed")}:** {a["velocidad"]}')
     f_col, l_col = st.columns(2)
-    f_col.markdown(f'✅ **Punto fuerte:** {a["fuerte"]}')
-    l_col.markdown(f'⚠️ **Límite:** {a["debil"]}')
+    f_col.markdown(f'✅ **{t("Punto fuerte", "Strength")}:** {a["fuerte"]}')
+    l_col.markdown(f'⚠️ **{t("Límite", "Limit")}:** {a["debil"]}')
 
     if es_tesis:
         nota_tesis(letter)
@@ -43,34 +37,39 @@ def partida() -> None:
     """Las dos decisiones de una partida de VGC: Team Preview y combate."""
     col_p, col_c = st.columns(2)
     with col_p:
-        st.markdown('**1. Team Preview: elegir el equipo**')
-        st.write(PARTIDA['preview'])
+        st.markdown(t('**1. Team Preview: elegir el equipo**', '**1. Team preview: choosing the team**'))
+        st.write(content().PARTIDA['preview'])
     with col_c:
-        st.markdown('**2. Combate: los turnos**')
-        st.write(PARTIDA['combate'])
+        st.markdown(t('**2. Combate: los turnos**', '**2. Combat: the turns**'))
+        st.write(content().PARTIDA['combate'])
 
 
 def nota_tesis(letter: str) -> None:
     """Nota de tesis: cómo funciona por dentro y FODA resumido (hipótesis del corte)."""
-    a = AGENTS_V2[letter]
-    st.markdown('#### Nota de tesis')
-    st.write(POR_DENTRO[letter])
-    st.caption(f'Especificación: `{a["spec"]}`')
+    c = content()
+    a = c.AGENTS_V2[letter]
+    st.markdown(t('#### Nota de tesis', '#### Thesis note'))
+    st.write(c.POR_DENTRO[letter])
+    st.caption(f'{t("Especificación", "Specification")}: `{a["spec"]}`')
 
-    st.markdown('**FODA resumido**')
-    f = FODA[letter]
+    st.markdown(t('**FODA resumido**', '**SWOT summary**'))
+    f = c.FODA[letter]
     c1, c2 = st.columns(2)
     with c1:
-        st.success('**Fortalezas**  \n' + f['F'])
-        st.error('**Debilidades**  \n' + f['D'])
+        st.success(t('**Fortalezas**', '**Strengths**') + '  \n' + f['F'])
+        st.error(t('**Debilidades**', '**Weaknesses**') + '  \n' + f['D'])
     with c2:
-        st.info('**Oportunidades**  \n' + f['O'])
-        st.warning('**Amenazas**  \n' + f['A'])
-    st.caption('Son hipótesis pre-registradas (docs/foda_agentes.md): el corte del 20-12-2026 dirá cuáles se '
-               'validan en Reg M-D.')
+        st.info(t('**Oportunidades**', '**Opportunities**') + '  \n' + f['O'])
+        st.warning(t('**Amenazas**', '**Threats**') + '  \n' + f['A'])
+    st.caption(t('Son hipótesis registradas antes de medir. Cuáles se validaron o se refutaron en Reg M-D está en '
+                 'docs/foda_agentes.md.',
+                 'These hypotheses were registered before measuring. docs/foda_agentes.md lists which ones were '
+                 'validated or refuted in Reg M-D.'))
+
 
 def overview() -> None:
     """Los 11 de un vistazo: tabla en pantallas grandes, tarjetas en móvil (CSS común)."""
+    AGENTS_V2, FAMILIES, PREVIEWS = content().AGENTS_V2, content().FAMILIES, content().PREVIEWS
     filas = []
     for k in AGENT_LETTERS:
         a = AGENTS_V2[k]
@@ -113,6 +112,8 @@ def _celda(texto: str) -> str:
 
 def compare() -> None:
     """Comparar dos agentes: dos selectores y una tabla Criterio | Agente 1 | Agente 2."""
+    c = content()
+    AGENTS_V2, FAMILIES, PREVIEWS, agent_title = c.AGENTS_V2, c.FAMILIES, c.PREVIEWS, c.agent_title
     c1, c2 = st.columns(2)
     with c1:
         x = st.selectbox('Agente 1', AGENT_LETTERS, format_func=agent_title, key='cmp_a')

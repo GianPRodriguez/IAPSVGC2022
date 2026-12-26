@@ -37,6 +37,27 @@ class BattleSession:
     finished: bool = False
     won: Optional[bool] = None
     log_lines: List[str] = field(default_factory=list)
+    lang: str = 'es'
+
+    def t(self, es: str, en: str) -> str:
+        return en if self.lang == 'en' else es
+
+
+_STATUS = {
+    'starting': ('Iniciando', 'Starting'),
+    'challenging': ('Invitando', 'Inviting'),
+    'en_curso': ('En curso', 'In progress'),
+    'victoria_bot': ('Ganó el bot', 'Bot won'),
+    'victoria_humana': ('Ganó la persona', 'Human won'),
+    'finalizada': ('Finalizada', 'Finished'),
+    'error': ('Error', 'Error'),
+}
+
+
+def status_label(status: str, lang: str = 'es') -> str:
+    """Estado de la sesión en palabras."""
+    es, en = _STATUS.get(status, (status, status))
+    return en if lang == 'en' else es
 
 
 def load_bot_credentials() -> Tuple[str, str, str]:
@@ -85,19 +106,23 @@ def start_challenge(
     server_choice: str,
     local_uri: str = SERVER_LOCAL_DEFAULT,
     pokemon_mode: str = FORMAT_FIXED,
+    lang: str = 'es',
 ) -> BattleSession:
     """Lanza CHALLENGE_USER: bot (.env) invita a ``human_username``."""
     bot_user, _bot_pass, _team_dir = load_bot_credentials()
     if not bot_user:
         raise RuntimeError(
+            'PS_USERNAME / PS_PASSWORD are missing in the project .env (the bot account).' if lang == 'en' else
             'Faltan PS_USERNAME / PS_PASSWORD en el archivo .env del proyecto. '
             'Son las credenciales de la cuenta del bot.'
         )
     human = (human_username or '').strip()
     if not human:
-        raise ValueError('Escribe tu usuario de Pokémon Showdown.')
+        raise ValueError('Enter your Pokémon Showdown username.' if lang == 'en' else
+                         'Escribe tu usuario de Pokémon Showdown.')
     if not (team_export or '').strip():
-        raise ValueError('Sube o pega el equipo (export de Showdown) que usará el agente.')
+        raise ValueError('Upload or paste the team (Showdown export) the agent will use.' if lang == 'en' else
+                         'Sube o pega el equipo (export de Showdown) que usará el agente.')
 
     fname = save_uploaded_team(team_export, stem=f'vs_{human}')
     uri = websocket_for_choice(server_choice, local_uri)
@@ -122,9 +147,11 @@ def start_challenge(
         pokemon_mode=pokemon_mode,
         battle_bot=battle_bot,
     )
-    session = BattleSession(queue=q, thread=worker, opponent=human, status='challenging')
-    session.log_lines.append(f'Bot «{bot_user}» invita a «{human}» ({pokemon_mode}) vía {uri}')
-    session.log_lines.append(f'Agente: {battle_bot} · equipo: ui_uploads/{fname}')
+    session = BattleSession(queue=q, thread=worker, opponent=human, status='challenging', lang=lang)
+    session.log_lines.append(session.t(f'Bot «{bot_user}» invita a «{human}» ({pokemon_mode}) vía {uri}',
+                                       f'Bot “{bot_user}” invites “{human}” ({pokemon_mode}) via {uri}'))
+    session.log_lines.append(session.t(f'Agente: {battle_bot} · equipo: ui_uploads/{fname}',
+                                       f'Agent: {battle_bot} · team: ui_uploads/{fname}'))
     worker.start()
     return session
 
@@ -142,7 +169,8 @@ def poll_session(session: BattleSession, *, max_items: int = 32) -> BattleSessio
         code = item[0]
         if code == 0:
             session.status = 'en_curso'
-            session.log_lines.append('BO3 en curso — acepta la invitación en Showdown.')
+            session.log_lines.append(session.t('BO3 en curso — acepta la invitación en Showdown.',
+                                               'BO3 in progress — accept the invitation in Showdown.'))
         elif code == 1:
             # team preview payload
             names = item[1:5] if len(item) >= 5 else []
@@ -157,13 +185,14 @@ def poll_session(session: BattleSession, *, max_items: int = 32) -> BattleSessio
                 delta, total = 0.0, 0.0
             tag = str(item[1] or '').strip() if len(item) > 1 else ''
             n = len(session.rewards) + 1
-            label = tag if tag in ('Fin juego', '(wait)') else f'Turno {n}'
+            label = tag if tag in ('Fin juego', '(wait)') else session.t(f'Turno {n}', f'Turn {n}')
             session.rewards.append(
                 RewardPoint(turn_label=label, delta=delta, total=total)
             )
             arrow = '↑' if delta > 0 else ('↓' if delta < 0 else '→')
             session.log_lines.append(
-                f'{arrow} Recompensa ({label}): {delta:+.1f} · acumulada: {total:.1f}'
+                session.t(f'{arrow} Recompensa ({label}): {delta:+.1f} · acumulada: {total:.1f}',
+                          f'{arrow} Reward ({label}): {delta:+.1f} · cumulative: {total:.1f}')
             )
             session.status = 'en_curso'
         elif code == -1:
@@ -174,31 +203,33 @@ def poll_session(session: BattleSession, *, max_items: int = 32) -> BattleSessio
             session.status = 'victoria_bot' if bot_won else 'victoria_humana'
             opp = item[3] if len(item) > 3 else session.opponent
             session.log_lines.append(
-                'Serie terminada: '
-                + ('ganó el agente.' if bot_won else f'ganaste tú ({opp}).')
+                session.t('Serie terminada: ', 'Series finished: ')
+                + (session.t('ganó el agente.', 'the agent won.') if bot_won
+                   else session.t(f'ganaste tú ({opp}).', f'you won ({opp}).'))
             )
         elif code == -2:
             session.finished = True
-            session.error = 'El oponente rechazó la invitación.'
+            session.error = session.t('El oponente rechazó la invitación.', 'The opponent declined the invitation.')
             session.status = 'error'
         elif code == -3:
             session.finished = True
-            session.error = 'Equipo inválido o vacío.'
+            session.error = session.t('Equipo inválido o vacío.', 'Invalid or empty team.')
             session.status = 'error'
         elif code == -4:
             session.finished = True
-            session.error = 'Usuario de Showdown no encontrado.'
+            session.error = session.t('Usuario de Showdown no encontrado.', 'Showdown user not found.')
             session.status = 'error'
         elif code == -5:
             session.finished = True
-            session.error = 'No se pudo iniciar sesión (revisa .env PS_USERNAME/PS_PASSWORD).'
+            session.error = session.t('No se pudo iniciar sesión (revisa .env PS_USERNAME/PS_PASSWORD).',
+                                      'Could not log in (check PS_USERNAME/PS_PASSWORD in .env).')
             session.status = 'error'
         elif code == -6:
             session.finished = True
-            session.error = 'Error al iniciar o jugar la batalla.'
+            session.error = session.t('Error al iniciar o jugar la batalla.', 'Error while starting or playing the battle.')
             session.status = 'error'
         else:
-            session.log_lines.append(f'Evento cola: {item!r}')
+            session.log_lines.append(session.t(f'Evento cola: {item!r}', f'Queue event: {item!r}'))
 
     if session.thread is not None and not session.thread.is_alive() and not session.finished:
         # Hilo terminó sin código claro
