@@ -139,16 +139,23 @@ def _vary(root, wins):
 
 
 def test_reglas_de_variar(tmp_path):
-    w = {(f, 'fija'): .5 for f in R.FOES}
+    w = {('adapta', 'fija'): .5, ('humano', 'fija'): .5, ('quieto', 'fija'): .56}
     w.update({('adapta', 'sorteo'): .6, ('humano', 'sorteo'): .6, ('quieto', 'sorteo'): .4,      # gana, pero retrocede
-              ('adapta', 'cambia'): .55, ('humano', 'cambia'): .55, ('quieto', 'cambia'): .5})
+              ('adapta', 'cambia'): .55, ('humano', 'cambia'): .55, ('quieto', 'cambia'): .56})
     _vary(tmp_path, w)
     r = R.build(tmp_path)
     assert r['brazos']['sorteo']['R-V1'] and not r['brazos']['sorteo']['R-V2']
     assert r['brazos']['cambia']['R-V1'] and r['brazos']['cambia']['R-V2'] and r['adopta'] == 'cambia'
     assert r['brazos']['cambia']['adaptan']['pares'] == 2000
     assert r['habitos']['adapta|fija']['repite_tras_perder'] == 100 and r['habitos']['adapta|cambia']['repite_tras_perder'] == 0
-    assert 'Se adopta: cambia.' in R.markdown(r)
+    assert r['R-V0'] and 'Se adopta: cambia.' in R.markdown(r)
+
+
+def test_sin_rival_que_castigue_no_se_adopta(tmp_path):
+    w = {(f, a): .5 if a == 'fija' else .6 for f in R.FOES for a in ('fija',) + R.ARMS}
+    _vary(tmp_path, w)
+    r = R.build(tmp_path)
+    assert not r['R-V0'] and r['brazos']['cambia']['R-V1'] and r['adopta'] == 'fija'
 
 
 def test_rival_que_se_adapta_responde_a_la_pareja_anterior():

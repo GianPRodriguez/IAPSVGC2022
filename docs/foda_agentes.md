@@ -239,6 +239,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 10 | BC (y rivales de todos) | Faltan partidas M-D (§5.59) y el pool tenía 53 equipos de la web de más de 2 600 | §4.70: BC reajustado y pool v6, con tope de casi iguales para mantener la diversidad | Encolada; empieza al terminar §4.63 |
 | 11 | F | La recompensa descuenta mucho el futuro (0,95) y premia el margen, no solo ganar | §4.71: descuento 0,99, o premios intermedios que bajan a 0 | Encolada el 26-12, tras §4.69 |
 | 12 | BC y F | Un solo BC global juega todos los arquetipos; nunca se midió si copias especializadas entrenan mejor a F | §4.72: una copia afinada por arquetipo; se usa solo si imita mejor y no juega peor, y después se prueba en el entrenamiento de F | Parte A encolada tras §4.70; parte B (F) sin encolar |
+| 13 | F | La vista previa repite la pareja y sigue congelada | §4.73: medir cuánto se gana con la mejor formación y probar a variar entre partidas | Medir: listo, sin encolar. Variar: aplazado, falta un rival que castigue repetir |
 
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
@@ -270,7 +271,7 @@ FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61
 **Hueco principal.** Ninguna corrida de la cola mide si F mejora contra personas. Ganarle al BC (≈ 71 %) no anticipó el ladder (31 %).
 
 **Propuesta.** Los puntos 1 y 2 están hechos (27-12, `ladder_examen_y_vista_previa.md`); 3 y 4 siguen sin OK. El 3 se concreta ahí: primero
-medir el techo de la vista previa, luego variar entre partidas y, con el F final, reentrenarla.
+medir el techo de la vista previa y variar entre partidas (protocolo §4.73, sin encolar) y, con el F final, reentrenarla.
 
 1. Examen con las partidas guardadas del ladder: poner a cada F nuevo en esas posiciones y medir cambios, ataques a Protect y a inmunes, y
    uso de Trick Room. Mide hábitos, no victorias.
@@ -339,3 +340,4 @@ medir el techo de la vista previa, luego variar entre partidas y, con el F final
 | 0.7 | 2026-12-26 | §5: BC por arquetipo (§4.72, sin encolar). Sin cambios en las hipótesis. |
 | 0.8 | 2026-12-26 | §5: §4.68, §4.69 y §4.71 encoladas en cadena; revisión de qué debilidades de F cubre la cola y cuáles no. Sin cambios en las hipótesis. |
 | 0.9 | 2026-12-27 | §5: examen del ladder y diagnóstico del inicio; plan para la vista previa de F, sin OK. Sin cambios en las hipótesis. |
+| 0.10 | 2026-12-27 | §5: §4.73 (vista previa de F) preparada, sin encolar. Sin cambios en las hipótesis. |

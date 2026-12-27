@@ -109,12 +109,14 @@ velocidad, campo y vida. Se aplica al ladder con los dos lados y se resta uno de
 | §5.52 | Plan propio en la vista previa de G y H: sin mejora | No imponer el plan por regla |
 | §5.61 | Partida 1: 25 % ganadas | La primera partida depende solo de la vista previa y el combate, sin adaptación |
 
-## 6. Propuesta para la vista previa de F (sin prerregistrar, sin OK)
+## 6. Propuesta para la vista previa de F
+
+Los pasos 1 y 2 están en el protocolo §4.73, sin encolar; el 2 está aplazado hasta tener un rival que castigue repetir. Los pasos 3 y 4 no tienen código ni reglas.
 
 | Paso | Qué se hace | Qué debilidad ataca | Condición para seguir |
 |---|---|---|---|
 | 1. Techo | Con el combate fijo, forzar formaciones en partidas simuladas por equipo propio y tipo de rival, contra BC y rivales variados; confirmar la mejor en partidas nuevas | Dice cuánto se pierde hoy por elegir mal | Si la mejor formación no supera a la actual, el problema es el combate |
-| 2. Variar sin entrenar | Sortear entre las formaciones casi igual de buenas y ajustar entre partidas con lo que trajo el rival | Repetir el 98 % | No perder contra rivales que no se adaptan y ganar contra uno que sí |
+| 2. Variar sin entrenar | Sortear entre las formaciones con más probabilidad, o cambiar de pareja tras perder. No se usa lo que trajo el rival: ocultarle el resto a la red ya se midió y pierde 7–8 puntos (§5.16); responder a eso queda para el paso 4 | Repetir el 98 % | No perder contra rivales que no se adaptan y ganar contra uno que sí |
 | 3. Reentrenar | Vista previa nueva con el F final, pool v6, rivales variados y datos de la serie; premio solo por ganar | Vista previa congelada, Trick Room y clima | Prueba pareada en los 5 equipos y rivales no vistos |
 | 4. Responder al rival | El BC con contexto predice qué traerá el rival y se elige la mejor respuesta con la tabla del paso 1 | Partidas 2 y 3 | Solo si 2 y 3 dejan margen |
 

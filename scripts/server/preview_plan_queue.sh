@@ -3,7 +3,7 @@
 #   0. espera a la última corrida de F de la cadena ($DESDE, por defecto f_recompensa) y usa el F y la vista previa que dejó
 #   1. pruebas  2. humo
 #   3. paso 1, techo: las 90 formaciones por enfrentamiento contra el BC, y la mejor frente a la actual en partidas nuevas
-#   4. paso 2, variar: fija, sorteo y cambia, en series BO3 contra dos rivales que se adaptan y uno que no
+#   4. (solo con PASOS="techo vary") paso 2, variar: fija, sorteo y cambia, en series BO3 contra dos rivales que se adaptan y uno que no
 #   Salida: techo/techo.md, vary/vary.md.   Marca: PREV_DONE. Reanudable.
 #   Ensayo: SMOKE_ONLY=1 DESDE=~/iapsvgc_runs/f_bc OUT=~/iapsvgc_runs/preview_ensayo JOBS=2 bash scripts/server/preview_plan_queue.sh
 set -u
@@ -13,6 +13,7 @@ DESDE=${DESDE:-$R/f_recompensa}
 POOL5=${POOL5:-$HOME/iapsvgc_data/pool5}
 RAMA=${RAMA:-$R/bc_rama}           # §4.67: vista previa humana con contexto de la serie
 SMOKE_ONLY=${SMOKE_ONLY:-0}
+PASOS=${PASOS:-techo}               # «techo vary» corre también el paso 2, aplazado en §4.73
 JOBS=${JOBS:-6}
 CACHE_GB=${CACHE_GB:-120}
 CALC_PORT=${CALC_PORT:-8799}
@@ -139,7 +140,8 @@ for k in 0 1 2 3 4; do [ -s "$OUT/techo/own$k.jsonl.ok" ] || finish 1 "ERROR: te
 python -m showdown.rl.preview_ceiling report "$OUT/techo" > "$OUT/techo/report.log" 2>&1 || finish 1 "ERROR: informe del techo"
 log "techo: $(python -c "import json; print(json.load(open('$OUT/techo/techo.json'))['decision'])")"
 
-# 4. Variar: 3 rivales × 3 brazos × 5 clases. Corre salga lo que salga en el techo.
+# 4. Variar: 3 rivales × 3 brazos × 5 clases. Solo si se pide (PASOS).
+if [[ " $PASOS " != *" vary "* ]]; then CACHE_GB=1 cache_guard; finish 0 "ok (solo el techo)"; fi
 for _ in 1 2 3; do
   for c in "${CLASES[@]}"; do for foe in adapta humano quieto; do for a in fija sorteo cambia; do
     o="$OUT/vary/diag/${foe}_${a}_$c"; [ -s "$o.json" ] && continue

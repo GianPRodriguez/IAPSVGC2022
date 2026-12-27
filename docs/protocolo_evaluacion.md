@@ -4196,6 +4196,97 @@ global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahor
 **Código:** `scripts/server/bc_class_queue.sh` (marca `BCCLS_DONE` en `bc_clases`), `showdown/human_bc/bc_class_report.py`,
 `f_bc_queue.sh` (`EXP=arquetipos`, marca `FBC_DONE` en `f_arquetipos`), `tests/test_bc_class.py`.
 
+### 4.73 Vista previa de F: medir el techo y variar entre partidas (27-12-2026, prerregistrado antes de medir)
+
+**Estado:** paso 1 listo, **sin encolar**, espera el OK del usuario. Paso 2 programado pero aplazado: falta un rival que castigue repetir
+(comprobación al final). No entrena nada.
+
+**Motivo** (`ladder_examen_y_vista_previa.md`): en el ladder F repite la pareja inicial el 98 % de las veces tras perder, usa 2 o 3 de las 90
+formaciones y ninguna cola toca la vista previa. Antes de reentrenarla hay que saber cuánto se puede ganar con ella.
+
+**Con qué F.** El F, la vista previa y el BC que deje la última corrida de la cadena (§4.71): el valor de una formación depende del
+combate que la juega. Equipos propios: los 5 del pool.
+
+#### Paso 1: el techo
+
+- 75 enfrentamientos: 5 equipos propios × 15 rivales de `val` (3 por arquetipo, sorteo fijo). No se usa `eval_md`, para no gastar esos
+  equipos antes de un posible reentrenamiento.
+- **Búsqueda contra el BC**, con las mismas semillas para todas: 90 formaciones × 4 partidas; las 30 mejores × 8 más; las 10 mejores × 24
+  más; las 3 mejores × 60 más. Gana la de mayor tasa acumulada.
+- **Confirmación en partidas nuevas:** esa formación y la que elige la red, 100 partidas cada una contra el BC y 40 contra H 2.3, que no
+  participa en la búsqueda. Si son la misma, la diferencia cuenta 0.
+
+| Regla | Condición |
+|---|---|
+| R-T1 (hay margen) | Mejor − actual contra el BC: cota inferior del 95 % (un lado, por enfrentamiento) > +5 puntos |
+| R-T2 (se mantiene) | Lo mismo contra H: cota inferior > 0 |
+
+| R-T1 | R-T2 | Qué sigue |
+|---|---|---|
+| ✅ | ✅ | Preparar el reentrenamiento de la vista previa (paso 3) |
+| ✅ | ❌ | El margen depende del rival: no entrenar contra uno solo; revisar antes de seguir |
+| ❌ | — | La vista previa no es el freno principal: seguir con el combate |
+
+Se informan sin decidir el margen por equipo propio y, en el equipo de Trick Room, cuánto se gana si quien lo pone abre, queda en la
+reserva o no va, con las 90 formaciones jugadas por igual.
+
+#### Paso 2: variar sin entrenar
+
+| Brazo (`PREVIEW_VARY`) | Qué hace |
+|---|---|
+| `fija` | Siempre la más probable, como en el ladder |
+| `sorteo` | Sortea en cada partida, con las probabilidades de la red, entre las que tienen al menos el 10 % de la mejor |
+| `cambia` | La más probable; tras perder, la más probable que no abra con una pareja que ya perdió en esa serie; tras ganar, repite |
+
+| Rival (combate del BC en los tres) | Qué hace en las partidas 2 y 3 | Series por brazo |
+|---|---|---|
+| `adapta` | Supone que repetimos la pareja anterior y le responde con daño y velocidad, sin soltar su plan | 3 000 |
+| `humano` | Vista previa del BC con contexto de la serie (§5.62) | 3 000 |
+| `quieto` | Regla de arquetipos, sin memoria | 6 000 |
+
+Series BO3 con equipos `eval_md` de las 5 clases; los tres brazos juegan las mismas series (semillas desde 121000).
+
+| Regla | Condición |
+|---|---|
+| R-V0 (la prueba sirve) | Con `fija` se gana menos contra `adapta` que contra `quieto` (McNemar de un lado, p < 0,05) |
+| R-V1 (mejora) | Gana más series que `fija` contra `adapta` y `humano` juntos (McNemar de un lado, Holm m = 2, α = 0,05) y a favor contra los dos |
+| R-V2 (sin retroceso) | Contra `quieto`, cota inferior pareada > −1,5 puntos |
+
+Se adopta el brazo que cumpla R-V1 y R-V2, solo si se cumple R-V0. Si pasan los dos, el que más gane contra los que se adaptan.
+El paso 2 no depende del resultado del paso 1.
+
+**Lo ya probado, que no se repite.** Ocultarle a la red los rivales que no aparecieron pierde 7–8 puntos (§5.16, S1). Por eso el paso 2 no
+usa lo que trajo el rival; responder a eso queda para el paso 4. El sorteo con la vista previa antigua no costó nada (+0,3 puntos), pero casi
+no cambiaba la pareja.
+
+**Limitaciones.**
+- El techo conoce el equipo rival exacto y usa miles de partidas simuladas: una red no lo alcanzará entero. A la vez, las rondas pueden
+  descartar por azar la mejor formación, lo que lo baja.
+- Los rivales son bots. `adapta` puede castigar la repetición más o menos que una persona. Adoptar `sorteo` o `cambia` no demuestra que gane
+  más en el ladder; allí se mirará la partida 2 y 3 y si repite la pareja.
+- `adapta` no tiene en cuenta que Trick Room invierte la velocidad.
+
+**Corrección antes de medir.** El primer rival adaptable usaba la regla de arquetipos solo con los Pokémon que llevamos antes. Al
+comprobarlo cambió de formación en 0 de 38 vistas previas, porque esa regla decide por su plan. Se reemplazó por el de la tabla y el humo
+de la cola se detiene si ese rival no cambia nunca.
+
+**¿Castiga `adapta` la repetición? Comprobado antes de encolar** (`val`, vista previa fija, 600 series iguales contra cada rival):
+
+| Con la vista previa fija gana F | Contra `quieto` | Contra `adapta` |
+|---|---|---|
+| Series | 84,5 % | 83,2 % (−1,3 puntos; p = 0,27) |
+| Partida 1 / 2 / 3 | 79,8 / 78,3 / 69,5 % | 78,5 / 74,0 / 69,9 % |
+
+`adapta` cambia de formación en el 97 % de las vistas previas de las partidas 2 y 3, pero **no se demostró que castigue repetir**. Si el efecto real
+fuera de 1,3 puntos, R-V0 tendría más o menos la mitad de probabilidad de pasar con 3 000 series. **Por eso el paso 2 queda aplazado:** la cola corre
+solo el paso 1 (`PASOS=techo`) y el 2 necesita antes un rival más duro, por ejemplo uno que busque su respuesta en partidas simuladas.
+
+**Duración estimada:** unas 15 h el paso 1 (H tarda unos 23 s por partida; el BC, 1,4 s) y unas 5 h el paso 2, con el servidor cargado
+como hoy.
+
+**Código:** `scripts/server/preview_plan_queue.sh` (marca `PREV_DONE` en `preview_plan`), `showdown/rl/preview_ceiling.py`,
+`preview_vary.py`, `preview_vary_report.py`, `showdown/human_bc/foe.py` (`counter_preview`), `tests/test_preview_plan.py`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7948,6 +8039,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
 | 2026-12-26 | **§4.70 prerregistrada y encolada** (usuario: «dale un entrenamiento adicional BC usando las nuevas partidas» y «agregar los nuevos equipos de la web»): BC reajustado y pool v6 tras §4.63. Diversidad (pedido del usuario): cuota por arquetipo, 3 clones y, nuevo, 3 casi iguales. |
+| 2026-12-27 | **§4.73 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas sin lanzarlos todavía»): techo de la vista previa de F (90 formaciones por enfrentamiento) y variar la formación entre partidas (`sorteo`, `cambia`). El paso 2 queda aplazado: en la comprobación previa, el rival que se adapta no castigó repetir (−1,3 puntos, p = 0,27). |
 | 2026-12-26 | **§4.72 (parte A), §4.68, §4.69 y §4.71 encoladas en cadena** (usuario: «primero el autojuego, luego las entradas nuevas, encola 4,5,6»). Cada una parte de lo que adopte la anterior; los controles idénticos se comparten. |
 | 2026-12-26 | **§4.72 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa prueba BC por arquetipo sin lanzarla todavía»): copias del BC afinadas por clase; parte A imitación y juego, parte B entrenamiento de F. Corregido el nombre de la copia de Trick Room en el rival. |
 | 2026-12-26 | **§4.71 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa comparación»): F con descuento 0,99 o con premios intermedios que bajan a 0; va después de §4.70. |

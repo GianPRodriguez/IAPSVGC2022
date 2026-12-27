@@ -2,6 +2,8 @@
 
 ``<root>/diag/<rival>_<brazo>_<clase>.json`` (policy_diag --series --paired). Los brazos juegan las mismas series.
 
+- **R-V0 (la prueba sirve):** con la vista previa fija se ganan menos series contra ``adapta`` que contra ``quieto``, en las
+  mismas series (McNemar de un lado, p < 0,05). Si no, nadie castiga repetir y no se adopta nada.
 - **R-V1 (mejora):** gana más series que ``fija`` contra los rivales que se adaptan (``adapta`` y ``humano`` juntos): McNemar de
   un lado con Holm (m = 2, α = 0,05), y a favor contra los dos.
 - **R-V2 (sin retroceso):** contra el rival que no se adapta (``quieto``), cota inferior pareada > −1,5 puntos.
@@ -62,6 +64,9 @@ def build(root: Path) -> dict:
 
     def pairs(foes, arm) -> List[Tuple[int, int]]:
         return [(win[f, 'fija'][k], win[f, arm][k]) for f in foes for k in sorted(win[f, 'fija'].keys() & win[f, arm].keys())]
+    same = [(win['adapta', 'fija'][k], win['quieto', 'fija'][k]) for k in sorted(win['adapta', 'fija'].keys() & win['quieto', 'fija'].keys())]
+    r['validez'] = mcnemar_better(same)      # ¿se le gana más al que no se adapta?
+    r['R-V0'] = bool(r['validez']['p'] < .05)
     for a in ARMS:
         r['brazos'][a] = {'adaptan': {**mcnemar_better(pairs(FOES[:2], a)), **paired_lower(pairs(FOES[:2], a))},
                           **{f: paired_lower(pairs((f,), a)) for f in FOES}}
@@ -70,7 +75,7 @@ def build(root: Path) -> dict:
         b['p_holm'] = h[a]['p_holm']
         b['R-V1'] = bool(b['p_holm'] < .05 and b['adapta']['diff'] > 0 and b['humano']['diff'] > 0)
         b['R-V2'] = bool(b['quieto']['cota'] > -MARGIN)
-    ok = [a for a in ARMS if r['brazos'][a]['R-V1'] and r['brazos'][a]['R-V2']]
+    ok = [a for a in ARMS if r['R-V0'] and r['brazos'][a]['R-V1'] and r['brazos'][a]['R-V2']]
     r['adopta'] = max(ok, key=lambda a: r['brazos'][a]['adaptan']['diff']) if ok else 'fija'
     return r
 
@@ -85,6 +90,9 @@ def markdown(r: dict) -> str:
             L.append(f'| {a} | {name.get(k, "Los dos que se adaptan")} | {x["pares"]} | {x["wr_c5"]:.1f} % | {x["wr_bc5"]:.1f} % | {x["diff"]:+.1f} | {x["cota"]:+.1f} |')
     L += ['', '| Brazo | p con Holm | R-V1 (mejora) | R-V2 (sin retroceso) |', '|---|---|---|---|']
     L += [f'| {a} | {b["p_holm"]:.4f} | {t(b["R-V1"])} | {t(b["R-V2"])} |' for a, b in r['brazos'].items()]
+    v = r['validez']
+    L += ['', f'R-V0 {t(r["R-V0"])}: con la fija se gana el {v["wr_c5"]:.1f} % contra el que se adapta y el {v["wr_bc5"]:.1f} % contra el que no '
+          f'(p = {v["p"]:.4f}, {v["pares"]} series iguales).']
     L += ['', f'Se adopta: {r["adopta"]}.', '', '| Rival y brazo (descriptivo) | Repite la pareja tras perder | Partida 1 | Partida 2 | Partida 3 |', '|---|---|---|---|---|']
     f1 = lambda v: '—' if v is None else f'{v:.1f} %'  # noqa: E731
     for k, h in r['habitos'].items():
