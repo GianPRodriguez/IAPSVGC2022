@@ -4095,6 +4095,9 @@ los datos, para que las partidas viejas y nuevas pesen igual.
 - Desde la foto anterior (23-12) han pasado pocos días: se esperan pocas partidas nuevas y, por eso, una mejora pequeña del BC. El cambio
   grande está en los equipos.
 - Los repartos de la web se parecen mucho entre equipos: pueden ser estimaciones del sitio, no los reales del jugador.
+- Medido el 26-12 en los 2 332 equipos: 2 852 de 13 992 Pokémon (20 %) no traen reparto, y 1 748 equipos tienen al menos uno. Casi todos son
+  especies nuevas de Reg M-D (Heatran, Regidrago, Regieleki…), sin ningún reparto publicado en la web. De ellos, 2 491 usan la regla por
+  naturaleza (32 / 32 / 2) y 361, el reparto más usado de la especie en nuestro compendio.
 - `eval_md` crece y cambia, así que sus porcentajes no se comparan con los de secciones anteriores.
 - Las partidas de nuestros agentes en el ladder no entran: son de 1000 a 1181 puntos, por debajo del umbral de 1200.
 
@@ -4138,6 +4141,53 @@ informan sin decidir los cambios voluntarios por partida, el resultado contra el
 
 **Código:** `EXP=recompensa scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_recompensa`), `train2 --gamma` y `--dense-until`,
 `showdown/rl/reward.py` (`blend_reward`), `showdown/rl/f_bc_report.py` (`g99,fin`), `tests/test_reward_mix.py`.
+
+### 4.72 Un BC por arquetipo frente al BC global (26-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Exige §4.70 terminada.
+
+**Pregunta del usuario.** ¿Entrenaría mejor F si el rival humano tuviera un BC por arquetipo, en vez de uno global?
+
+**Lo ya probado.** El criterio 3 de §4.26 solo afinaba una copia si el BC global fallaba en una clase. Ninguna falló (§5.25), así que nunca
+se entrenó una copia. El ajuste a clima y trick room juntos sí ayudó en Trick Room (§5.32) y ya está en el BC vigente.
+
+**Parte A: ¿la copia es mejor imitador?** (`bc_class_queue.sh`)
+
+- Cinco clases (clima, sin plan, tailwind, terreno, trick room) y 3 semillas. Cada copia **parte del BC de combate de `base_v7.env`** y se
+  afina solo con las decisiones M-D de su clase: lr 1e-4, hasta 20 épocas, paciencia 3. No se entrena desde cero: faltan datos (§5.59).
+- La vista previa no cambia. La semilla de cada clase se elige por NLL de validación.
+
+| Regla (por clase) | Condición |
+|---|---|
+| R-CA1 (imita mejor) | NLL menor que la del global en decisiones de esa clase de jugadores no vistos: p < 0,05 con Holm (m = 5), 2 de 3 semillas a favor y ≥ 10 jugadores |
+| R-CA2 (no juega peor) | F' no gana más contra la copia que contra el global (diferencia ≤ 0; 400 partidas pareadas, equipos `eval_md` de la clase). Solo se juega si pasa R-CA1 |
+
+Se adopta la copia que pasa las dos; en las demás clases sigue el global. Una **mejora de fuerza demostrada** (IC 95 % bajo 0) se informa aparte.
+
+**Parte B: ¿entrena mejor F?** (`EXP=arquetipos f_bc_queue.sh`; necesita al menos una copia adoptada y otro OK del usuario)
+
+| Brazo | Rival BC en el entrenamiento |
+|---|---|
+| `ctl` | El global |
+| `cls` | La copia de su clase, si se adoptó; si no, el global |
+
+- Los dos parten del F, la mezcla, el ancla y la recompensa que deje la última corrida de F, con el BC y el pool de §4.70. +1M pasos y 3 semillas.
+- Evaluación pareada como §4.61, con partidas nuevas (semillas desde 113000). El rival BC de evaluación (`htr_md`) es el mismo en los dos
+  brazos y nunca usa copias.
+- **R-AR1 (mejora)** y **R-AR2 (sin retroceso):** como R-FB1 y R-FB2 (§4.61). Se adopta si pasan las dos.
+
+**Corrección previa.** El rival buscaba la copia de Trick Room con otro nombre (espacio en vez de guion bajo): la cargaba, pero jugaba el
+global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahora las dos colas se detienen si la copia no juega.
+
+**Limitaciones.**
+- Terreno y sin plan tienen pocas decisiones: pueden no pasar R-CA1 aunque la idea sea buena.
+- Los jugadores de prueba son los mismos que deciden §4.70.
+- Con 400 partidas, R-CA2 solo detecta diferencias grandes (IC de unos ±6 puntos): evita copias claramente peores, no prueba que sean más fuertes.
+- Durante el entrenamiento, la validación de `cls` también usa las copias; por eso ese puntaje no se compara entre brazos.
+- La clase es la del plan principal del equipo; un equipo con dos planes usa una sola copia.
+
+**Código:** `scripts/server/bc_class_queue.sh` (marca `BCCLS_DONE` en `bc_clases`), `showdown/human_bc/bc_class_report.py`,
+`f_bc_queue.sh` (`EXP=arquetipos`, marca `FBC_DONE` en `f_arquetipos`), `tests/test_bc_class.py`.
 
 ## 5. Plantilla de reporte
 
@@ -7891,6 +7941,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
 | 2026-12-26 | **§4.70 prerregistrada y encolada** (usuario: «dale un entrenamiento adicional BC usando las nuevas partidas» y «agregar los nuevos equipos de la web»): BC reajustado y pool v6 tras §4.63. Diversidad (pedido del usuario): cuota por arquetipo, 3 clones y, nuevo, 3 casi iguales. |
+| 2026-12-26 | **§4.72 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa prueba BC por arquetipo sin lanzarla todavía»): copias del BC afinadas por clase; parte A imitación y juego, parte B entrenamiento de F. Corregido el nombre de la copia de Trick Room en el rival. |
 | 2026-12-26 | **§4.71 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa comparación»): F con descuento 0,99 o con premios intermedios que bajan a 0; va después de §4.70. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |

@@ -13,10 +13,12 @@ los cambios voluntarios por partida y el resultado contra el F de partida.
 §4.69 también (R-OB1, R-OB2) con el brazo ``tac``: F con el bloque táctico en la entrada, y las mismas dos descriptivas.
 §4.65 también (R-EN1, R-EN2) con el brazo ``n3``: E con retornos de 3 pasos frente a E con 1 paso.
 
+§4.72 también (R-AR1, R-AR2) con el brazo ``cls``: el rival BC usa una copia afinada por arquetipo.
+
 §4.71 compara dos brazos de recompensa con el mismo control: ``g99`` (R-RG1, R-RG2) y ``fin`` (R-RF1, R-RF2), con Holm entre
 las dos pruebas de mejora. Si pasan los dos, sigue el que más gana en N2a ``eval_md``.
 
-``python -m showdown.rl.f_bc_report <root> [bch|anc|liga|tac]`` → ``f_bc.md`` / ``f_bc.json``
+``python -m showdown.rl.f_bc_report <root> [bch|anc|liga|tac|cls]`` → ``f_bc.md`` / ``f_bc.json``
 ``python -m showdown.rl.f_bc_report <root> g99,fin`` → lo mismo con los dos brazos
 ``python -m showdown.rl.f_bc_report next <root> <brazo> <F actual> <mosaico del control>`` → ``f_next.env`` (stdout)
 """
@@ -42,8 +44,9 @@ ARMS = {'bch': ("F' con el BC al 50 % frente al 25 % (protocolo §4.61)", 'BC 25
         'g99': ('F con descuento 0,99 (protocolo §4.71)', 'Descuento 0,95', 'Descuento 0,99', 'el descuento de 0,99'),
         'fin': ('F con premios intermedios que bajan a 0 (protocolo §4.71)', 'Recompensa de siempre', 'Premios que bajan',
                 'la recompensa con premios que bajan'),
+        'cls': ('F con un BC por arquetipo como rival (protocolo §4.72)', 'BC global', 'BC por arquetipo', 'el BC por arquetipo'),
         'n3': ('E con retornos de 3 pasos (protocolo §4.65)', '1 paso', '3 pasos', 'el retorno de 3 pasos')}
-TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'liga': 'R-FL', 'tac': 'R-OB', 'g99': 'R-RG', 'fin': 'R-RF', 'n3': 'R-EN'}
+TAGS = {'bch': 'R-FB', 'anc': 'R-FA', 'liga': 'R-FL', 'tac': 'R-OB', 'g99': 'R-RG', 'fin': 'R-RF', 'cls': 'R-AR', 'n3': 'R-EN'}
 
 
 def switches(root: Path, arm: str) -> Optional[float]:

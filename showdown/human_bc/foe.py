@@ -457,7 +457,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self.series = SeriesMemory()
             self._mem_tag = None
             self._mem = SeriesMemory()
-            # Copias por arquetipo (clase con espacios -> guion bajo en el directorio).
+            # Copias por arquetipo. Clave = nombre del directorio ('sin_plan', 'trick_room'), con guion bajo.
             from showdown.rl.ppo.agent import PPOAgent, PPOConfig
             self._base_agent = self.agent
             self.class_agents = {}
@@ -469,7 +469,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                         ag = PPOAgent(PPOConfig(device='cpu'))
                         ag.load(str(f), map_location='cpu')
                         ag.cfg.mask_protect_streak = False
-                        self.class_agents[sub.name.replace('_', ' ')] = ag
+                        self.class_agents[sub.name] = ag
             self.team_class = None
             self.class_counts = {}
             self.plan_mode = plan_mode()
@@ -505,7 +505,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
         def set_team_meta(self, meta) -> None:
             """Equipo de la próxima partida: elige la copia de su clase si existe."""
             self.team_class = team_class(meta)
-            self.agent = self.class_agents.get(self.team_class, self._base_agent)
+            self.agent = self.class_agents.get((self.team_class or '').replace(' ', '_'), self._base_agent)
             key = self.team_class if self.agent is not self._base_agent else 'general'
             self.class_counts[key] = self.class_counts.get(key, 0) + 1
 

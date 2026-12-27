@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.60** (reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.61** (copias por arquetipo preparadas, protocolo §4.72; reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -658,6 +658,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.61** | 2026-12-26 | Copias por arquetipo (§4.26) con prueba propia (protocolo §4.72), sin encolar: `bc_class_queue.sh`, `bc_class_report.py`. Corregido: el rival no encontraba la copia de `trick_room`. Nunca hubo copias, así que no cambia ningún resultado. |
 | **0.60** | 2026-12-26 | §31: BC reajustado con partidas nuevas y pool v6 (protocolo §4.70), encolado. |
 | **0.59** | 2026-12-24 | §4.67 terminada (§5.62): la memoria de turnos no aporta; el contexto de la serie imita mejor la vista previa, pero pierde más series que la regla `arq`. Sigue el BC de §4.60 |
 | **0.58** | 2026-12-24 | `--freeze-base` y cola de §4.67: solo se entrena la memoria de turnos o el contexto de la serie |

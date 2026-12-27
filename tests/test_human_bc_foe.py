@@ -194,3 +194,9 @@ def test_rival_usa_la_copia_de_su_clase(tmp_path, monkeypatch):
     foe.set_team_meta(None)                                 # sin equipo conocido: BC general
     assert foe.agent is foe._base_agent
     assert foe.class_counts == {cls: 1, 'general': 1}
+    import showdown.human_bc.foe as F
+    foe.class_agents = {'trick_room': object(), 'sin_plan': object()}   # nombres de carpeta
+    for c, k in (('trick_room', 'trick_room'), ('sin plan', 'sin_plan')):
+        monkeypatch.setattr(F, 'team_class', lambda _m, c=c: c)
+        foe.set_team_meta(team)
+        assert foe.agent is foe.class_agents[k]

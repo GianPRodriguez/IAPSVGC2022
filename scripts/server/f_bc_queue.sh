@@ -11,6 +11,8 @@
 #           $DESDE (f_liga, f_ancla o f_bc, la última que exista). Si §4.68 adoptó el autojuego, lo llevan los dos brazos.
 #     recompensa (§4.71): ctl = lo vigente;  g99 = descuento 0,99;  fin = premios intermedios que bajan a 0 a mitad del
 #           entrenamiento. Tres brazos (nueve entrenamientos). Exige el BC y el pool de §4.70.
+#     arquetipos (§4.72, parte B): ctl = rival BC global;  cls = el mismo rival con las copias por arquetipo que pasaron la
+#           parte A (bc_class_queue.sh). Exige BCCLS_DONE ok y al menos una copia.
 #   Los dos usan el BC de $BASE_ENV (§4.60, o base_v7.env si pasa §4.62) y rivales solo M-D. Evaluación pareada como §4.56.
 #   0. espera BCPRE_DONE ok  1. pruebas  1b. (ancla) imitador con la obs de F y piloto del peso  2. humo
 #   3. seis entrenamientos, en serie  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
@@ -19,6 +21,7 @@
 #   Autojuego: EXP=liga bash scripts/server/f_bc_queue.sh
 #   Entradas: EXP=entradas bash scripts/server/f_bc_queue.sh
 #   Recompensa: EXP=recompensa bash scripts/server/f_bc_queue.sh
+#   Arquetipos: EXP=arquetipos bash scripts/server/f_bc_queue.sh
 #   Ensayo: SMOKE_ONLY=1 OUT=~/iapsvgc_runs/f_bc_ensayo CALC_PORT=8789 BASE_PORT=8700 bash scripts/server/f_bc_queue.sh
 set -u
 EXP=${EXP:-bc50}
@@ -26,7 +29,8 @@ case "$EXP" in bc50) ARM=bch; OUT=${OUT:-$HOME/iapsvgc_runs/f_bc} ;; ancla) ARM=
   liga) ARM=liga; OUT=${OUT:-$HOME/iapsvgc_runs/f_liga} ;;
   entradas) ARM=tac; OUT=${OUT:-$HOME/iapsvgc_runs/f_entradas} ;;
   recompensa) ARM='g99 fin'; OUT=${OUT:-$HOME/iapsvgc_runs/f_recompensa} ;;
-  *) echo "EXP debe ser bc50, ancla, liga, entradas o recompensa"; exit 2 ;; esac
+  arquetipos) ARM=cls; OUT=${OUT:-$HOME/iapsvgc_runs/f_arquetipos} ;;
+  *) echo "EXP debe ser bc50, ancla, liga, entradas, recompensa o arquetipos"; exit 2 ;; esac
 BCPRE=${BCPRE:-$HOME/iapsvgc_runs/bc_pretrain}
 BASE_ENV=${BASE_ENV:-$BCPRE/base_v6.env}
 MOS_CTL=${MOS_CTL:-bcmd}
@@ -51,19 +55,21 @@ T_EXTRA=${T_EXTRA:-1000000}
 G_RULE=${G_RULE:-160}
 G_NB=${G_NB:-240}
 G_DESC=${G_DESC:-80}
-SEED_BASE=${SEED_BASE:-$(case "$EXP" in ancla) echo 91000;; liga) echo 96000;; entradas) echo 101000;; recompensa) echo 107000;; *) echo 81000;; esac)}   # partidas de evaluación nuevas en cada experimento
+SEED_BASE=${SEED_BASE:-$(case "$EXP" in ancla) echo 91000;; liga) echo 96000;; entradas) echo 101000;; recompensa) echo 107000;; arquetipos) echo 113000;; *) echo 81000;; esac)}   # partidas de evaluación nuevas en cada experimento
 G_H2H=${G_H2H:-200}                                                # liga y entradas: partidas contra el F de partida, por semilla
 FBC=${FBC:-$HOME/iapsvgc_runs/f_bc}
 FANCLA=${FANCLA:-$HOME/iapsvgc_runs/f_ancla}
 LIGA_DESDE=${LIGA_DESDE:-$([ -d "$FANCLA" ] && echo "$FANCLA" || echo "$FBC")}   # última corrida de F terminada
 FLIGA=${FLIGA:-$HOME/iapsvgc_runs/f_liga}
 DESDE=${DESDE:-$([ -d "$FLIGA" ] && echo "$FLIGA" || echo "$LIGA_DESDE")}   # entradas: última corrida de F
-if [ "$EXP" = recompensa ]; then   # la última corrida de F que terminó
-  for d in "${FENT:=$HOME/iapsvgc_runs/f_entradas}" "$FLIGA" "$FANCLA" "$FBC"; do
+if [ "$EXP" = recompensa ] || [ "$EXP" = arquetipos ]; then   # la última corrida de F que terminó, sin contar esta
+  OTRA=$HOME/iapsvgc_runs/f_recompensa; [ "$EXP" = recompensa ] && OTRA=$HOME/iapsvgc_runs/f_arquetipos
+  for d in "$OTRA" "${FENT:=$HOME/iapsvgc_runs/f_entradas}" "$FLIGA" "$FANCLA" "$FBC"; do
     [ -s "$d/f_next.env" ] && grep -q "FBC_DONE ok" "$d/queue.log" && { DESDE=$d; break; }
   done
 fi
-{ [ "$EXP" = entradas ] || [ "$EXP" = recompensa ]; } && LIGA_DESDE=$DESDE
+[[ " entradas recompensa arquetipos " == *" $EXP "* ]] && LIGA_DESDE=$DESDE
+BCCLS=${BCCLS:-$HOME/iapsvgc_runs/bc_clases}    # §4.72, parte A: clases/ con las copias adoptadas
 BCREF=${BCREF:-$HOME/iapsvgc_runs/bc_ref}    # §4.70: base_v7.env, si terminó bien
 IJK=${IJK:-$HOME/iapsvgc_runs/ijk_mega}
 LIGA_CK_QD=${LIGA_CK_QD:-$IJK/i/best_elite.pt,$IJK/j/best_elite.pt,$IJK/k/best_elite.pt}
@@ -104,19 +110,24 @@ port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
 apartar() { [ -e "$1" ] && mv "$1" "$1.parcial_$(date +%s)"; return 0; }   # restos de un intento a medias: se renombran
 jget() { python -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"; }
 
-log "F con el BC, experimento $EXP (§4.61 / §4.63 / §4.68 / §4.69), en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
+log "F con el BC, experimento $EXP (§4.61 / §4.63 / §4.68 / §4.69 / §4.71 / §4.72), en $(git rev-parse --short HEAD) ($REPO); T_EXTRA=$T_EXTRA NENV=$NENV"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
 if [ "$WAIT" = 1 ]; then while [ ! -e "$BCPRE/BCPRE_DONE" ]; do sleep 600; done; fi
 grep -q "BCPRE_DONE ok" "$BCPRE/queue.log" || finish 1 "ERROR: §4.60 no terminó bien"
 ANC_CTL=()
-if [[ " liga entradas recompensa " == *" $EXP "* ]]; then   # F, mezcla vigente, vista previa y BC que dejó la última corrida de F
+if [[ " liga entradas recompensa arquetipos " == *" $EXP "* ]]; then   # F, mezcla vigente, vista previa y BC que dejó la última corrida de F
   grep -q "FBC_DONE ok" "$LIGA_DESDE/queue.log" 2>/dev/null && [ -s "$LIGA_DESDE/f_next.env" ] \
     || finish 1 "ERROR: $LIGA_DESDE no terminó bien o no tiene f_next.env"
   # shellcheck disable=SC1091
-  F_RW=''
+  F_RW=''; F_CLS=''
   source "$LIGA_DESDE/f_next.env"; MOS_CTL=$MOS
   if grep -q "BCREF_DONE ok" "$BCREF/queue.log" 2>/dev/null; then BASE_ENV="$BCREF/base_v7.env"
-  elif [ "$EXP" = recompensa ]; then finish 1 "ERROR: §4.70 no terminó bien"; fi
+  elif [ "$EXP" = recompensa ] || [ "$EXP" = arquetipos ]; then finish 1 "ERROR: §4.70 no terminó bien"; fi
+  if [ "$EXP" = arquetipos ]; then
+    grep -q "BCCLS_DONE ok" "$BCCLS/queue.log" 2>/dev/null || finish 1 "ERROR: la parte A de §4.72 no terminó bien"
+    [ -z "$F_CLS" ] || finish 1 "ERROR: F ya se entrenó con copias por arquetipo"
+    ls "$BCCLS"/clases/*/bc.pt > /dev/null 2>&1 || finish 1 "ERROR: ninguna copia por arquetipo pasó la parte A; no hay nada que probar"
+  fi
   if [ -s "$FANCLA/f_bc.json" ] && [ "$(jget "$FANCLA/f_bc.json" adopta)" = True ]; then
     ANC_CTL=(--bc-anchor "$FANCLA/ancla.pt" --bc-anchor-coef "$(cat "$FANCLA/COEF")" --bc-anchor-end 0)
     [ -f "$FANCLA/ancla.pt" ] && [ -s "$FANCLA/COEF" ] || finish 1 "ERROR: falta el ancla adoptada en $FANCLA"
@@ -150,11 +161,13 @@ log "arranca: F = $F_CK, BC $MDBASE_BC; eval_md: $CL_MD; puertos ${PORTS[*]}"
 k_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_BC" HUMAN_BC_TEMPERATURE=1.0 HUMAN_BC_TOP_P=0.95 HUMAN_BC_PLAN=tr \
   HUMAN_BC_PREVIEW_MODE="${MDBASE_BC_PREVIEW_MODE:-arq}" HUMAN_BC_PREVIEW="$MDBASE_BC_PREVIEW" HUMAN_BC_TR_SUPPORT="$TR_SUP"; }
 htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMAN_BC_TOP_P=1 HUMAN_BC_PLAN=tr \
-  HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW"; }
+  HUMAN_BC_PREVIEW_MODE=arq HUMAN_BC_PREVIEW="$MDBASE_RIVAL_PREVIEW" HUMAN_BC_CLASS_DIR="$SIN_CLASES"; }
+cls_env() { echo "$(k_env)" HUMAN_BC_CLASS_DIR="$BCCLS/clases"; }
+SIN_CLASES="$OUT/sin_clases"; mkdir -p "$SIN_CLASES"    # carpeta vacía: BC global
 h2h_env() { echo LIGA_CHECKPOINTS="$F_CK" LIGA_PREVIEW="$F_PV"; }   # liga: contra el F de partida, congelado
 
 train_arm() {  # brazo semilla carpeta pasos [extra...]
-  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() tac=0 rc rw=(); shift 4
+  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() tac=0 rc rw=() cls=${F_CLS:-}; shift 4
   [ -f "$dir/summary.json" ] && { log "$dir ya entrenado (reanudación)"; return 0; }
   apartar "$dir"
   [ "$arm" = bch ] && mos=humano
@@ -162,10 +175,11 @@ train_arm() {  # brazo semilla carpeta pasos [extra...]
   read -ra rw <<< "${F_RW:-}"    # recompensa adoptada en §4.71: la llevan los dos brazos
   [ "$arm" = g99 ] && rw=(--gamma 0.99)
   [ "$arm" = fin ] && rw=(--dense-until 0.5)
-  [[ " liga entradas recompensa " == *" $EXP "* ]] && anc=(${ANC_CTL[@]+"${ANC_CTL[@]}"})
+  [[ " liga entradas recompensa arquetipos " == *" $EXP "* ]] && anc=(${ANC_CTL[@]+"${ANC_CTL[@]}"})
+  [ "$arm" = cls ] && cls="$BCCLS/clases"
   [ "$arm" = liga ] && mos=liga
   [ "$arm" = tac ] && tac=1
-  read -ra envs <<< "$(k_env) RL_TR_CURRICULUM=0.6 RL_TR_CURRICULUM_FOES=human_bc"
+  read -ra envs <<< "$(k_env) RL_TR_CURRICULUM=0.6 RL_TR_CURRICULUM_FOES=human_bc HUMAN_BC_CLASS_DIR=${cls:-$SIN_CLASES}"
   [ "$mos" = liga ] && envs+=(LIGA_CHECKPOINTS="$LIGA_CK_QD" LIGA_PREVIEW="$F_PV" LIGA_CADA="${LIGA_CADA:-50000}")
   CUDA_VISIBLE_DEVICES="$(pick_gpu)" env PS_RL_STRICT=1 "${envs[@]}" python -m showdown.rl.qd_ppo.train2 --seed "$seed" --device cuda \
     --start-ps --num-envs "$NENV" --envs-per-server 4 --base-port "$BASE_PORT" --init-checkpoint "$F_CK" \
@@ -210,7 +224,7 @@ arm_eval() {  # brazo semilla: los dos brazos de una semilla juegan las mismas p
     launch "$d/n2a_${arm}_$c" ppo "$ck" eval "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
   done
   launch "$d/n2b_$arm" ppo "$ck" eval "$sb" '' "$NI" --games "$G_NB"
-  if [[ " liga entradas recompensa " == *" $EXP "* ]]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
+  if [[ " liga entradas recompensa arquetipos " == *" $EXP "* ]]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
   for c in sin_plan terreno; do
     [[ " $CL_MD " == *" $c="* ]] || continue
     launch "$d/descmd_${arm}_$c" ppo "$ck" eval_md "$sb" htr_env mcts_h,human_bc --foe-class "${c/_/ }" --paired --games "$G_DESC"
@@ -234,7 +248,7 @@ finish_eval() {
 # 1. Pruebas (en paralelo).
 if [ ! -f "$OUT/TESTS_OK" ]; then
   pids=(); rc=0
-  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool test_league test_obs_tactic test_reward_mix; do
+  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool test_league test_obs_tactic test_reward_mix test_bc_class; do
     env -u PS_TEAM_POOL -u PS_POOL_V3_DIR -u PS_TEAM_MD_PROB OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider "tests/$t.py" > "$OUT/$t.txt" 2>&1 &
     pids+=($!)
   done
@@ -290,7 +304,7 @@ assert {'liga_pasado', 'liga_fija', 'human_bc'} <= set(s['rivales']), s['rivales
 print('humo liga:', s['liga'], s['rivales'])
 PY
     fi
-    if [[ " liga entradas recompensa " == *" $EXP "* ]]; then
+    if [[ " liga entradas recompensa arquetipos " == *" $EXP "* ]]; then
       diag_port "${PORTS[0]}" "$OUT/humo/diag/h2h_$a" ppo "$OUT/humo/$a/final.pt" eval 99000 h2h_env liga_fija --games 4
       [ -s "$OUT/humo/diag/h2h_$a.json" ] || finish 1 "ERROR: humo contra el F de partida"
     fi
@@ -303,6 +317,11 @@ PY
     else
     [ "$(jget "$OUT/humo/$a/summary.json" obs_tactic)" = "$([ "$a" = tac ] && echo True || echo False)" ] \
       || finish 1 "ERROR: humo $a con obs_tactic equivocado"
+    fi
+    if [ "$a" = cls ]; then   # la copia tiene que jugar de verdad, no solo cargarse
+      c=$(basename "$(dirname "$(ls "$BCCLS"/clases/*/bc.pt | head -1)")"); case "$c" in sin_plan) k='sin plan';; *) k=$c;; esac
+      diag_port "${PORTS[0]}" "$OUT/humo/diag/copia" ppo "$OUT/humo/$a/final.pt" eval_md 99000 cls_env human_bc --foe-class "$k" --paired --games 4
+      python -m showdown.human_bc.bc_class_report uso "$OUT/humo/diag/copia.json" "$c" >> "$LOG" 2>&1 || finish 1 "ERROR: humo sin la copia de $c"
     fi
     diag_port "${PORTS[0]}" "$OUT/humo/diag/$a" ppo "$OUT/humo/$a/final.pt" eval_md 99000 htr_env human_bc,mcts_h \
       --foe-class trick_room --paired --games 4
@@ -341,5 +360,7 @@ python -m showdown.rl.f_bc_report "$OUT" "${ARM// /,}" > "$OUT/report.log" 2>&1 
 python -m showdown.rl.f_bc_report next "$OUT" "${ARM// /,}" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
 printf 'F_PV=%s\nBASE_ENV=%s\n' "$F_PV" "$BASE_ENV" >> "$OUT/f_next.env"
 grep -q '^F_RW=' "$OUT/f_next.env" || printf "F_RW='%s'\n" "${F_RW:-}" >> "$OUT/f_next.env"
+[ "$EXP" = arquetipos ] && [ "$(jget "$OUT/f_bc.json" adopta)" = True ] && F_CLS="$BCCLS/clases"
+printf "F_CLS='%s'\n" "${F_CLS:-}" >> "$OUT/f_next.env"
 log "R-FB1 $(jget "$OUT/f_bc.json" R-FB1), R-FB2 $(jget "$OUT/f_bc.json" R-FB2), adopta $(jget "$OUT/f_bc.json" adopta)"
 finish 0 ok
