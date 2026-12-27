@@ -167,6 +167,9 @@ class FrozenPreviewPolicy:
     # (GameRecord) que pone el jugador antes de cada vista previa.
     ctx_dim: int = 0
     series_records: Tuple = ()
+    # §4.73: formación (1-based) que se juega sin consultar la red, solo en este jugador. PREVIEW_FORCE_ORDER afecta también
+    # al rival si usa una vista previa congelada en el mismo proceso.
+    force_order: Optional[Tuple[int, ...]] = None
     _agent: Any = None  # PreviewPPOAgent (solo team_preview_ppo): para la distribución completa
 
     @property
@@ -387,7 +390,7 @@ class FrozenPreviewPolicy:
         formación, sin consultar la red: sirve para separar la contribución del preview de la del
         combate. La formación jugada queda en ``self.last_order`` (1-based) para los registros.
         """
-        forced = os.environ.get('PREVIEW_FORCE_ORDER', '').strip()
+        forced = ''.join(str(x) for x in self.force_order or ()) or os.environ.get('PREVIEW_FORCE_ORDER', '').strip()
         if forced:
             order = tuple(int(c) for c in forced if c.isdigit())
             if len(order) != 4 or len(set(order)) != 4 or not all(1 <= x <= 6 for x in order):

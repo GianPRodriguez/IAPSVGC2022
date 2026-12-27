@@ -527,8 +527,8 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self._attach_memory(battle)
             if foe_keep is None and self.series.records:
                 from showdown.rl.frozen_preview import preview_series_condition_on
-                if preview_series_condition_on():
-                    foe_keep = self.series.foe_brought()
+                if preview_series_condition_on() or os.environ.get('HUMAN_BC_PREVIEW_ADAPT', '').strip() == '1':
+                    foe_keep = self.series.foe_brought()   # HUMAN_BC_PREVIEW_ADAPT (§4.73): solo se adapta el rival
             if fp_ctx(self._frozen_preview):  # §4.62: la vista previa ya ve las partidas anteriores con la hoja completa
                 self._frozen_preview.series_records = list(self.series.records)
                 foe_keep = None

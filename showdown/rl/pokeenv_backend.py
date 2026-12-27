@@ -450,6 +450,7 @@ class PokeEnvBattleBackend(BattleBackend):
         self._series_recorded = False      # la partida en curso ya se anotó en la memoria
         self._pending_opponent: Optional[str] = None
         self.series_count = 0
+        self._own_past: List[Tuple[tuple, bool]] = []  # §4.73: (formación propia, ganó) de las partidas de la serie
         self.last_series: Optional[Dict[str, Any]] = None  # resumen de la última serie terminada
 
     @property
@@ -513,6 +514,7 @@ class PokeEnvBattleBackend(BattleBackend):
                                 'derrotas': self._series.foe_wins, 'cortada': bool(self._series_broken),
                                 'ganada': self._series.our_wins > self._series.foe_wins}
         self._series = SeriesMemory()
+        self._own_past = []
         self._series_teams = None
         self._series_broken = False
         self.series_count += 1
@@ -527,6 +529,7 @@ class PokeEnvBattleBackend(BattleBackend):
         if self._series_on and b is not None and b.finished and not self._series_recorded:
             self._series.add_battle(b)
             self._series_recorded = True
+            self._own_past.append((tuple(getattr(self._preview_policy, 'last_order', None) or ()), bool(b.won)))
             if hasattr(self._foe, 'series_add_record'):  # la misma partida vista desde el rival
                 from showdown.human_bc.foe import foe_record_from_agent_battle
                 self._foe.series_add_record(foe_record_from_agent_battle(b))
@@ -760,6 +763,9 @@ class PokeEnvBattleBackend(BattleBackend):
                 keep = None
                 if backend._series_on and backend._series.records and preview_series_condition_on():
                     keep = backend._series.foe_brought()
+                from showdown.rl import preview_vary as _PV
+                if _PV.mode() != 'fija':   # §4.73: variar la formación entre partidas
+                    return _PV.teampreview(preview_pol, battle, backend._own_past)
                 return preview_pol.teampreview(battle, foe_keep=keep)
 
         if self._agent is None:
