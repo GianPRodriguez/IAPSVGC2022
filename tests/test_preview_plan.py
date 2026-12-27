@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from showdown.rl import preview_ceiling as C
+from showdown.rl import preview_punish as P
 from showdown.rl import preview_vary as V
 from showdown.rl import preview_vary_report as R
 from showdown.rl.team_preview_action import decode_preview_action, encode_preview_action
@@ -127,27 +128,31 @@ def test_informe_del_techo(tmp_path, bc, h, t1, t2):
 
 
 def _vary(root, wins):
-    (root / 'diag').mkdir()
+    (root / 'series').mkdir()
     for (foe, arm), w in wins.items():
-        for c in R.CLASSES:
-            g = []
-            for s in range(200):
-                for k in (1, 2):
-                    g.append({'serie': s, 'partida': k, 'res': 'win' if s < 200 * w else 'loss', 'formacion': '1234' if arm == 'fija' or k == 1 else '3412'})
-            g.append({'serie': 900, 'partida': 1, 'res': 'win', 'formacion': '1234'})     # serie cortada: no cuenta
-            (root / 'diag' / f'{foe}_{arm}_{c}.json').write_text(json.dumps({'partidas': g}))
+        for own in range(5):
+            L = []
+            for d in range(15):
+                for s in range(40):
+                    r = 'win' if s < 40 * w else 'loss'
+                    f2 = '1234' if arm == 'fija' else '3412'
+                    L.append({'duelo': 100 * own + d, 'propio': own, 'clase': 'clima', 'serie': s,
+                              'partidas': [{'partida': k, 'res': r, 'formacion': f} for k, f in ((1, '1234'), (2, f2))]})
+                L.append({'duelo': 100 * own + d, 'propio': own, 'clase': 'clima', 'serie': 900,        # serie cortada: no cuenta
+                          'partidas': [{'partida': 1, 'res': 'win', 'formacion': '1234'}]})
+            (root / 'series' / f'{foe}_{arm}_own{own}.jsonl').write_text('\n'.join(json.dumps(x) for x in L) + '\n{"cortada": ')
 
 
 def test_reglas_de_variar(tmp_path):
-    w = {('adapta', 'fija'): .5, ('humano', 'fija'): .5, ('quieto', 'fija'): .56}
-    w.update({('adapta', 'sorteo'): .6, ('humano', 'sorteo'): .6, ('quieto', 'sorteo'): .4,      # gana, pero retrocede
-              ('adapta', 'cambia'): .55, ('humano', 'cambia'): .55, ('quieto', 'cambia'): .56})
+    w = {('castiga', 'fija'): .5, ('humano', 'fija'): .5, ('quieto', 'fija'): .6}
+    w.update({('castiga', 'sorteo'): .6, ('humano', 'sorteo'): .6, ('quieto', 'sorteo'): .5,      # gana, pero retrocede
+              ('castiga', 'cambia'): .55, ('humano', 'cambia'): .5, ('quieto', 'cambia'): .6})
     _vary(tmp_path, w)
     r = R.build(tmp_path)
     assert r['brazos']['sorteo']['R-V1'] and not r['brazos']['sorteo']['R-V2']
     assert r['brazos']['cambia']['R-V1'] and r['brazos']['cambia']['R-V2'] and r['adopta'] == 'cambia'
-    assert r['brazos']['cambia']['adaptan']['pares'] == 2000
-    assert r['habitos']['adapta|fija']['repite_tras_perder'] == 100 and r['habitos']['adapta|cambia']['repite_tras_perder'] == 0
+    assert r['brazos']['cambia']['castiga']['series'] == 3000 and r['brazos']['cambia']['castiga']['duelos'] == 75
+    assert r['habitos']['castiga|fija']['repite_tras_perder'] == 100 and r['habitos']['castiga|cambia']['repite_tras_perder'] == 0
     assert r['R-V0'] and 'Se adopta: cambia.' in R.markdown(r)
 
 
@@ -156,6 +161,47 @@ def test_sin_rival_que_castigue_no_se_adopta(tmp_path):
     _vary(tmp_path, w)
     r = R.build(tmp_path)
     assert not r['R-V0'] and r['brazos']['cambia']['R-V1'] and r['adopta'] == 'fija'
+
+
+def test_parejas_que_se_castigan():
+    p = _p()
+    p[encode_preview_action((0, 5, 1, 2))] = .01
+    assert P.shown_leads(p) == ['1234', '3412', '1623']         # una por pareja; las tres primeras aunque sean poco probables
+    q = np.zeros(360)
+    q[[encode_preview_action(x) for x in ((0, 1, 2, 3), (0, 2, 1, 3), (0, 3, 1, 2), (0, 4, 1, 2), (0, 5, 1, 2))]] = .2
+    assert len(P.shown_leads(q)) == P.MAX_LEADS
+
+
+def test_busca_la_respuesta_que_mas_nos_gana_y_se_reanuda():
+    rng, done, saved = np.random.default_rng(0), {}, []
+    play = lambda resp, g: int(rng.random() < (.1 if resp == '2536' else .7))  # noqa: E731
+    assert P.search_response(play, done, lambda *x: saved.append(x)) == '2536'
+    assert len(saved) == sum(a * b for a, b in P.ROUNDS)
+
+    def boom(*_):
+        raise AssertionError('no debe repetir partidas')
+    assert P.search_response(boom, done, boom) == '2536'
+
+
+def test_el_rival_usa_la_tabla(tmp_path, monkeypatch):
+    from showdown.human_bc import foe as F
+    mon = lambda n: NS(species=n)  # noqa: E731
+    own, ours = ['Snorlax', 'Gengar', 'Eevee'], ['Pikachu', 'Raichu', 'Ditto']
+    f = tmp_path / 't.json'
+    f.write_text(json.dumps({F.punish_key(ours, own, ['Raichu', 'Pikachu']): '3412'}))
+    monkeypatch.setenv('HUMAN_BC_PREVIEW_PUNISH', str(f))
+    b = NS(teampreview_team=[mon(x) for x in own], teampreview_opponent_team=[mon(x) for x in reversed(ours)])
+    assert F.punish_order(b, ['pikachu', 'raichu']) == (3, 4, 1, 2)
+    assert F.punish_order(b, ['pikachu', 'ditto']) is None
+
+
+def test_tabla_completa(tmp_path):
+    for k in range(5):
+        (tmp_path / f'busca_own{k}.jsonl.ok').write_text(json.dumps({'tabla': {f'k{k}': '1234'}}))
+    assert len(P.make_table(tmp_path)) == 5
+    (tmp_path / 'busca_own4.jsonl.ok').write_text(json.dumps({'tabla': {'k0': '1234'}}))
+    with pytest.raises(ValueError):
+        P.make_table(tmp_path)
 
 
 def test_rival_que_se_adapta_responde_a_la_pareja_anterior():

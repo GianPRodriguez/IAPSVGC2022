@@ -85,7 +85,8 @@ def search_matchup(play: Play, done: Dict[tuple, dict], save: Callable[[dict], N
 class Player:
     """F con la vista previa congelada, un equipo propio y un rival cada vez."""
 
-    def __init__(self, checkpoint: str, preview: str, port: int, own_team):
+    def __init__(self, checkpoint: str, preview: str, port: int, own_team, series: bool = False):
+        self.series = series
         from showdown.rl.frozen_preview import configure_preview
         from showdown.rl.ppo.agent import PPOAgent, PPOConfig
         print('[techo] ' + configure_preview('ppo', checkpoint=preview, required=True), flush=True)
@@ -111,18 +112,27 @@ class Player:
         from showdown.rl.reward import RewardCandidate
         self.close()
         b = PokeEnvBattleBackend(opponent=foe, start_ps=True, port=self.port, account_prefix='Techo', combat_family='ppo',
-                                 our_team=self.own, foe_tie=False, series=False)
+                                 our_team=self.own, foe_tie=False, series=self.series)
         self.env, self.foe = VGCEnv(reward_candidate=RewardCandidate.SPARSE, backend=b, max_episode_turns=40), foe
 
     def play(self, foe: str, form: Optional[str], seed: int, foe_team) -> Tuple[int, str]:
-        from showdown.rl.observation import build_observation_ppo
-        from showdown.rl.pe_adapter import pe_autoregressive_masks
         if self.foe != foe:
             self._open(foe)
         env = self.env
         env.backend._opp_team_arg = foe_team
         pv = env.backend._preview_policy
         pv.force_order = tuple(int(c) for c in form) if form else None
+        info = self.finish(seed)
+        played = ''.join(str(x) for x in pv.last_order)
+        if form and played != form:
+            raise RuntimeError(f'se pidió {form} y se jugó {played}')
+        return int(float(info.get('episode_return', 0.0)) > 0.05), played
+
+    def finish(self, seed: int) -> dict:
+        """Juega una partida entera con los equipos ya puestos."""
+        from showdown.rl.observation import build_observation_ppo
+        from showdown.rl.pe_adapter import pe_autoregressive_masks
+        env = self.env
         env.reset(seed=int(seed))
         info: dict = {}
         for _ in range(80):
@@ -133,20 +143,22 @@ class Player:
             _o, _r, term, trunc, info = env.step((a1, a2))
             if term or trunc:
                 break
-        played = ''.join(str(x) for x in pv.last_order)
-        if form and played != form:
-            raise RuntimeError(f'se pidió {form} y se jugó {played}')
-        return int(float(info.get('episode_return', 0.0)) > 0.05), played
+        return info
 
 
-def foe_teams(per_class: int, seed: int = 73) -> List[Tuple[str, object]]:
-    """``per_class`` equipos de cada arquetipo del grupo activo (``val``), sorteados con semilla fija."""
+def foe_teams(per_class: int, seed: int = 73, distinct: bool = False) -> List[Tuple[str, object]]:
+    """``per_class`` equipos de cada arquetipo del grupo activo (``val``), sorteados con semilla fija. ``distinct``: sin repetir
+    las mismas 6 especies."""
     from showdown.inference_sim.team_factory import active_teams
-    from showdown.inference_sim.team_split import team_key
+    from showdown.inference_sim.team_split import clone_key, team_key
     from showdown.rl.foe_pool import _plan_class
     from showdown.rl.pokeenv_backend import rl_team_split
     by: Dict[str, list] = defaultdict(list)
+    used = set()
     for t in sorted(active_teams(rl_team_split()), key=team_key):
+        if distinct and clone_key(t) in used:
+            continue
+        used.add(clone_key(t))
         by[_plan_class(t)].append(t)
     rng, out = random.Random(seed), []
     for c in CLASSES:

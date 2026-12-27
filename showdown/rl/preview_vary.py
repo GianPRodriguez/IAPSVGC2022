@@ -71,7 +71,7 @@ def distribution(policy: Any, battle: Any) -> np.ndarray:
 
 def teampreview(policy: Any, battle: Any, past: Past) -> str:
     """Orden ``/team`` de esta partida. Deja en ``last_greedy_order`` lo que habría jugado sin variar."""
-    p = distribution(policy, battle)
+    p = policy.last_distribution = distribution(policy, battle)
     best = tuple(i + 1 for i in decode_preview_action(int(p.argmax())))
     a = pick(p, mode(), past, _rng())
     prev, policy.force_order = policy.force_order, tuple(i + 1 for i in decode_preview_action(a))

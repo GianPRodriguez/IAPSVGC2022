@@ -18,7 +18,10 @@
 """
 from __future__ import annotations
 
+import json
 import os
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 DEFAULT_CHECKPOINT = '~/iapsvgc_runs/human_bc/elegido/bc.pt'
@@ -366,6 +369,26 @@ def counter_preview(battle, foe_leads) -> str:
     return '/team ' + ''.join(str(i) for i in order)
 
 
+def punish_key(rival, own, leads) -> str:
+    """Clave de la tabla del rival que castiga: equipo al que enfrenta, equipo propio y pareja con que abrió el otro."""
+    from showdown.rl.series_memory import species_key
+    return '|'.join(','.join(sorted(species_key(x) for x in part)) for part in (rival, own, leads))
+
+
+@lru_cache(maxsize=2)
+def _punish_table(path: str) -> dict:
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def punish_order(battle, foe_leads):
+    """§4.73: respuesta buscada en partidas simuladas a la pareja ``foe_leads`` (None si no está en la tabla)."""
+    from showdown.rl.frozen_preview import _species_name
+    own = [_species_name(m) for m in battle.teampreview_team or battle.team.values()]
+    foe = [_species_name(m) for m in battle.teampreview_opponent_team or battle.opponent_team.values()]
+    r = _punish_table(os.environ['HUMAN_BC_PREVIEW_PUNISH']).get(punish_key(foe, own, foe_leads))
+    return tuple(int(c) for c in r) if r else None
+
+
 def human_team_prob() -> float:
     p = float(os.environ.get('HUMAN_BC_HUMAN_TEAMS', '0.5') or 0.0)
     if not 0.0 <= p <= 1.0:
@@ -497,7 +520,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                 fp.temperature = 1.0
             self.turn_history = TurnHistory()   # §4.62
             self.series = SeriesMemory()
-            self.preview_counts = {'responde': 0, 'cambia': 0}   # §4.73
+            self.preview_counts = {'responde': 0, 'cambia': 0, 'sin_tabla': 0}   # §4.73
             self._mem_tag = None
             self._mem = SeriesMemory()
             # Copias por arquetipo. Clave = nombre del directorio ('sin_plan', 'trick_room'), con guion bajo.
@@ -568,6 +591,15 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
 
         def teampreview(self, battle, foe_keep=None):
             self._attach_memory(battle)
+            order = tuple(int(c) for c in os.environ.get('HUMAN_BC_FORCE_ORDER', '').strip())   # §4.73: al buscar respuestas
+            if not order and self.series.records and os.environ.get('HUMAN_BC_PREVIEW_PUNISH', '').strip():
+                order = punish_order(battle, self.series.records[-1].leads())
+                self.preview_counts['responde'] += 1
+                self.preview_counts['sin_tabla'] += order is None
+            if order:
+                from showdown.rl.frozen_preview import mark_selected_in_teampreview
+                mark_selected_in_teampreview(battle, order)
+                return '/team ' + ''.join(str(i) for i in order)
             if foe_keep is None and self.series.records:
                 from showdown.rl.frozen_preview import preview_series_condition_on
                 if preview_series_condition_on():

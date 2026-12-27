@@ -170,6 +170,7 @@ class FrozenPreviewPolicy:
     # §4.73: formación (1-based) que se juega sin consultar la red, solo en este jugador. PREVIEW_FORCE_ORDER afecta también
     # al rival si usa una vista previa congelada en el mismo proceso.
     force_order: Optional[Tuple[int, ...]] = None
+    last_distribution: Any = None  # §4.73: probabilidades de la última vista previa jugada con PREVIEW_VARY
     _agent: Any = None  # PreviewPPOAgent (solo team_preview_ppo): para la distribución completa
 
     @property
