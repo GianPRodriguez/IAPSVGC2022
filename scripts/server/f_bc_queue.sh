@@ -344,7 +344,10 @@ print(max(r, key=r.get)); print(r, file=sys.stderr)" "${COEFS[@]}" > "$OUT/COEF"
   log "peso del ancla: $(cat "$OUT/COEF")"
 fi
 
-# 3. Entrenamientos en serie, alternando brazos.
+# 3. Entrenamientos en serie, alternando brazos. En la cadena (f_tras.sh), un control idéntico al de la corrida anterior se copia.
+printf '%s\n' "F=$F_CK" "mezcla=$MOS_CTL" "ancla=${ANC_CTL[*]:-}" "recompensa=${F_RW:-}" "clases=${F_CLS:-}" "bc=$MDBASE_BC" "vista=$MDBASE_BC_PREVIEW" \
+  "pool=$PS_POOL_V3_DIR" "f_pv=$F_PV" "pasos=$T_EXTRA" "entornos=$NENV" "liga=$LIGA_CK_QD" "codigo=$(git rev-parse HEAD)" > "$OUT/receta_ctl.txt"
+[ -n "${CTL_DE:-}" ] && reusar_controles "$CTL_DE"
 for s in "${SEEDS[@]}"; do
   mkdir -p "$OUT/s$s"
   for a in ctl $ARM; do
@@ -363,4 +366,5 @@ grep -q '^F_RW=' "$OUT/f_next.env" || printf "F_RW='%s'\n" "${F_RW:-}" >> "$OUT/
 [ "$EXP" = arquetipos ] && [ "$(jget "$OUT/f_bc.json" adopta)" = True ] && F_CLS="$BCCLS/clases"
 printf "F_CLS='%s'\n" "${F_CLS:-}" >> "$OUT/f_next.env"
 log "R-FB1 $(jget "$OUT/f_bc.json" R-FB1), R-FB2 $(jget "$OUT/f_bc.json" R-FB2), adopta $(jget "$OUT/f_bc.json" adopta)"
+[ "$EXP" = ancla ] || CACHE_GB=1 cache_guard   # la caché propia ya no sirve: no se acumula entre corridas
 finish 0 ok

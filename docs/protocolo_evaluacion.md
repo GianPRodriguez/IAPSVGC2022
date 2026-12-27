@@ -3971,7 +3971,11 @@ que los que vería con jugadores nuevos.
 
 ### 4.68 F con autojuego y rivales mixtos (24-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Va después de §4.61 y de §4.63.
+**Estado:** encolada el 26-12-2026 con el OK del usuario, en cadena: §4.63 → §4.70 → §4.72 (parte A) → **§4.68** → §4.69 → §4.71.
+- Cada una espera a que la anterior termine bien; si una falla, la cadena queda en pausa.
+- **Controles compartidos (fijado antes de medir):** si el control de una corrida tiene la misma receta que el de la anterior (F de partida,
+  mezcla, ancla, recompensa, BC, pool, pasos, semillas y código), se copian sus 3 controles en vez de entrenarlos de nuevo. Las partidas de
+  evaluación son nuevas. A cambio, las comparaciones que comparten control no son independientes entre sí.
 
 **Pregunta.** ¿Mejora F si entrena también contra copias anteriores de sí mismo y contra I', J' y K'?
 
@@ -4012,7 +4016,7 @@ partidas ganadas al F de partida (200 por semilla y brazo) y el resultado solo c
 
 ### 4.69 F con entradas nuevas: bloque táctico (26-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Va después de §4.63 y de §4.68.
+**Estado:** encolada el 26-12-2026 con el OK del usuario, después de §4.68 (cadena y controles compartidos, en §4.68).
 
 **Pregunta.** ¿Mejora F si recibe ya hechas cuatro cuentas que hoy tendría que deducir, o que no ve?
 
@@ -4106,7 +4110,7 @@ los datos, para que las partidas viejas y nuevas pesen igual.
 
 ### 4.71 F con otra recompensa: descuento 0,99 y premios intermedios que bajan (26-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Exige §4.70 terminada; se recomienda después de §4.68.
+**Estado:** encolada el 26-12-2026 con el OK del usuario, después de §4.69 (cadena y controles compartidos, en §4.68).
 
 **Pregunta.** ¿Mejora F si la recompensa mira más lejos, o si al final solo cuenta ganar?
 
@@ -7942,6 +7946,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
 | 2026-12-26 | **§4.70 prerregistrada y encolada** (usuario: «dale un entrenamiento adicional BC usando las nuevas partidas» y «agregar los nuevos equipos de la web»): BC reajustado y pool v6 tras §4.63. Diversidad (pedido del usuario): cuota por arquetipo, 3 clones y, nuevo, 3 casi iguales. |
+| 2026-12-26 | **§4.72 (parte A), §4.68, §4.69 y §4.71 encoladas en cadena** (usuario: «primero el autojuego, luego las entradas nuevas, encola 4,5,6»). Cada una parte de lo que adopte la anterior; los controles idénticos se comparten. |
 | 2026-12-26 | **§4.72 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa prueba BC por arquetipo sin lanzarla todavía»): copias del BC afinadas por clase; parte A imitación y juego, parte B entrenamiento de F. Corregido el nombre de la copia de Trick Room en el rival. |
 | 2026-12-26 | **§4.71 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa comparación»): F con descuento 0,99 o con premios intermedios que bajan a 0; va después de §4.70. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
