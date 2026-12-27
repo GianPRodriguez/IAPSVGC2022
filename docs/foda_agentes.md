@@ -243,6 +243,39 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
 
+### F: ¿alcanza la cola del 26-12 para sus debilidades y amenazas?
+
+*(revisión del 26-12-2026, antes de tener resultados; no cambia los veredictos de §4)*
+
+**No alcanza.** La cola (§4.63 → §4.70 → §4.72 A → §4.68 → §4.69 → §4.71) ataca las causas generales y deja sin tratar varias concretas. De la
+FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61, `ladder_analisis_derrotas.md`) y de §5.56.
+
+| Debilidad o amenaza | Evidencia | ¿La cubre la cola? |
+|---|---|---|
+| Rinde mal contra personas | F' ganó 15 de 48 series (31 %) | En parte: §4.63 y §4.70, de forma indirecta |
+| Casi nunca cambia de Pokémon | F' 0,05 por partida; rivales de los cuatro agentes, 0,95 | En parte: §4.63 y §4.69; §4.68 puede ayudar o reforzar el hábito |
+| Ataca más a un Protect * | 16,4 % de sus movimientos frente a 10,1 % | En parte: §4.69 incluye los hábitos de Protect del rival |
+| Premia el margen y no solo ganar | Definición de la recompensa | Sí: §4.71 |
+| F-A1, perdió nivel al pasar a 5 equipos | −8,9 en N2b (§5.50) | En parte: más entrenamiento, sin medida directa contra aquel F |
+| Rivales poco variados | Mosaico `bcmd` | Sí: pool v6 y §4.68 |
+| F-D2, no corta el plan del rival | 0 % de Fake Out al que pone Trick Room (§5.50); puede ser un error de medición | **No** |
+| Usa mal su equipo de Trick Room * | 0,15 usos por partida; 19 % de series ganadas | **No** |
+| Empieza mal la partida * | −0,12 Pokémon de vida al empezar el turno 2; F' gana el 25 % de las primeras partidas | **No**: la vista previa sigue congelada |
+| Pega a rivales inmunes * | 0,23 por partida frente a 0,06 | **No** |
+| Cae con equipos propios nuevos | −28,3 puntos (§5.56) | No se trata: los equipos propios son siempre los 5 del pool |
+
+\* Cifras de F', I', J' y K' juntos, salvo donde dice F'.
+
+**Hueco principal.** Ninguna corrida de la cola mide si F mejora contra personas. Ganarle al BC (≈ 71 %) no anticipó el ladder (31 %).
+
+**Propuesta, sin OK todavía:**
+
+1. Examen con las partidas guardadas del ladder: poner a cada F nuevo en esas posiciones y medir cambios, ataques a Protect y a inmunes, y
+   uso de Trick Room. Mide hábitos, no victorias.
+2. Diagnóstico del inicio: cuánto se pierde por la elección de Pokémon y cuánto por el turno 1; revisar la medición de Fake Out.
+3. Según el punto 2, reentrenar la vista previa o practicar más Trick Room y cómo cortarlo.
+4. Volver al ladder con el mejor F, cuando los bots estén registrados.
+
 ## 6. Observaciones post hoc
 
 *(lo que aparezca en los datos fuera de las hipótesis de §4; no cuenta como validación)*
@@ -302,3 +335,4 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 0.5 | 2026-12-26 | §5: entradas nuevas de F preparadas (§4.69), sin encolar. Sin cambios en las hipótesis. |
 | 0.6 | 2026-12-26 | §5: BC reajustado y pool v6 (§4.70, encolada) y recompensa de F (§4.71, sin encolar). Sin cambios en las hipótesis. |
 | 0.7 | 2026-12-26 | §5: BC por arquetipo (§4.72, sin encolar). Sin cambios en las hipótesis. |
+| 0.8 | 2026-12-26 | §5: §4.68, §4.69 y §4.71 encoladas en cadena; revisión de qué debilidades de F cubre la cola y cuáles no. Sin cambios en las hipótesis. |

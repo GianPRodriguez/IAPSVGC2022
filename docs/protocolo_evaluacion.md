@@ -4102,6 +4102,8 @@ los datos, para que las partidas viejas y nuevas pesen igual.
 - Medido el 26-12 en los 2 332 equipos: 2 852 de 13 992 Pokémon (20 %) no traen reparto, y 1 748 equipos tienen al menos uno. Casi todos son
   especies nuevas de Reg M-D (Heatran, Regidrago, Regieleki…), sin ningún reparto publicado en la web. De ellos, 2 491 usan la regla por
   naturaleza (32 / 32 / 2) y 361, el reparto más usado de la especie en nuestro compendio.
+- Los repartos publicados casi siempre se repiten: en 10 557 de 10 791 casos (98 %), el Pokémon lleva el reparto más común en la web para su
+  especie y naturaleza. Por eso parecen estimaciones del sitio.
 - `eval_md` crece y cambia, así que sus porcentajes no se comparan con los de secciones anteriores.
 - Las partidas de nuestros agentes en el ladder no entran: son de 1000 a 1181 puntos, por debajo del umbral de 1200.
 
