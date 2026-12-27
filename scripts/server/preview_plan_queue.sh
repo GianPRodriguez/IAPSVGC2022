@@ -119,6 +119,7 @@ r = {a: json.load(open(f'{d}/{a}.json')) for a in ('adapta_fija', 'adapta_sorteo
 h = {a: habits([{**p, 'clase': 'tailwind'} for p in x['partidas']]) for a, x in r.items()}
 print('humo:', {a: (v['repite_tras_perder'], v['n_repite']) for a, v in h.items()})
 assert all(x['rival_decisiones']['human_bc']['exceptions'] == 0 for x in r.values()), [x['rival_decisiones'] for x in r.values()]
+assert all(r[a]['rival_decisiones']['human_bc']['vista_previa']['cambia'] > 0 for a in ('adapta_fija', 'adapta_cambia')), 'el rival no se adapta'
 assert h['adapta_cambia']['repite_tras_perder'] in (None, 0), 'cambia repite la pareja después de perder'
 assert h['adapta_fija']['repite_tras_perder'] in (None, 100), 'fija no repite'
 PY

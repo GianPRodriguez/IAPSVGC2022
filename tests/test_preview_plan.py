@@ -151,11 +151,14 @@ def test_reglas_de_variar(tmp_path):
     assert 'Se adopta: cambia.' in R.markdown(r)
 
 
-def test_rival_que_se_adapta_no_toca_al_agente(monkeypatch):
-    from showdown.rl.frozen_preview import preview_series_condition_on
-    monkeypatch.delenv('PREVIEW_SERIES_CONDITION', raising=False)
-    monkeypatch.setenv('HUMAN_BC_PREVIEW_ADAPT', '1')
-    assert not preview_series_condition_on()
+def test_rival_que_se_adapta_responde_a_la_pareja_anterior():
+    from showdown.human_bc.foe import counter_order
+    of, fo, sp = np.zeros((6, 6)), np.full((6, 6), .5), np.zeros((6, 6))
+    of[4, 0] = of[5, 1] = 1.0            # 5 y 6 castigan a la pareja (0, 1)
+    of[2, 2] = of[3, 3] = 1.0            # 3 y 4, a la pareja (2, 3)
+    assert set(counter_order((1, 2, 3, 4), False, (0, 1), range(6), of, fo, sp)[:2]) == {5, 6}
+    assert set(counter_order((1, 2, 3, 4), False, (2, 3), range(6), of, fo, sp)[:2]) == {3, 4}
+    assert 1 in counter_order((1, 2, 3, 4), True, (0, 1), range(6), of, fo, sp)[:2]     # con plan, quien lo pone abre
 
 
 def test_formaciones():

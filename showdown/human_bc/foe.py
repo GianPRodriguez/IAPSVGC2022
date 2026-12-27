@@ -324,6 +324,48 @@ def archetype_preview(battle, foe_keep=None) -> str:
     return f'/team {order_to_team_string(order)}'
 
 
+def lead_score(own, foe, d_of, d_fo, speed) -> float:
+    """Pareja ``own`` contra pareja ``foe``: daño que hace menos daño que recibe (tope 1 por objetivo). Quien va antes pesa más."""
+    first = lambda i, j: 0.75 + 0.25 * float(speed[i, j])  # noqa: E731 - speed en [-1, 1]
+    hit = sum(min(1.0, sum(first(i, j) * min(1.0, float(d_of[i, j])) for i in own)) for j in foe)
+    take = sum(min(1.0, sum((1.5 - first(i, j)) * min(1.0, float(d_fo[i, j])) for j in foe)) for i in own)
+    return hit - take
+
+
+def counter_order(base, has_plan: bool, foe_leads, foe_all, d_of, d_fo, speed):
+    """Formación (1-based) que mejor responde a la pareja ``foe_leads`` (0-based). Con plan, el que lo pone sigue abriendo."""
+    from showdown.rl.team_preview_action import canonical_mask, decode_preview_action
+    best, best_s = tuple(base), -1e9
+    for a, ok in enumerate(canonical_mask()):
+        f = decode_preview_action(a)
+        if not ok or (has_plan and base[0] - 1 not in f[:2]):
+            continue
+        sc = lead_score(f[:2], foe_leads, d_of, d_fo, speed) + 0.25 * lead_score(f[2:], foe_all, d_of, d_fo, speed)
+        if sc > best_s + 1e-9:
+            best, best_s = tuple(i + 1 for i in f), sc
+    return best
+
+
+def counter_preview(battle, foe_leads) -> str:
+    """§4.73: rival que se adapta. Supone que el otro repite la pareja de la partida anterior y le responde."""
+    from showdown.battle_bots.greedy_joint import archetypes as A
+    from showdown.battle_bots.greedy_joint.pokeenv_player import _foe_infos, _infos_from_mons
+    from showdown.rl.frozen_preview import mark_selected_in_teampreview, obs_bundle_from_pokeenv_battle
+    from showdown.rl.series_memory import species_key
+    from showdown.rl.team_preview_obs import pair_matrices
+    base = archetype_preview(battle)
+    order = tuple(int(c) for c in base if c.isdigit())
+    b = obs_bundle_from_pokeenv_battle(battle)
+    leads = [j for j, m in enumerate(b.foe) if species_key(m.species) in set(foe_leads)]
+    if len(leads) != 2:
+        raise ValueError(f'counter_preview: pareja anterior {sorted(foe_leads)} no reconocida en la hoja')
+    fit = A.choose_plan(_infos_from_mons(list(battle.teampreview_team or battle.team.values())),
+                        _foe_infos(list(battle.teampreview_opponent_team or battle.opponent_team.values())))
+    order = counter_order(order, fit is not None, leads, range(6), *pair_matrices(b.our, b.foe, field=True))
+    mark_selected_in_teampreview(battle, order)
+    return '/team ' + ''.join(str(i) for i in order)
+
+
 def human_team_prob() -> float:
     p = float(os.environ.get('HUMAN_BC_HUMAN_TEAMS', '0.5') or 0.0)
     if not 0.0 <= p <= 1.0:
@@ -455,6 +497,7 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
                 fp.temperature = 1.0
             self.turn_history = TurnHistory()   # §4.62
             self.series = SeriesMemory()
+            self.preview_counts = {'responde': 0, 'cambia': 0}   # §4.73
             self._mem_tag = None
             self._mem = SeriesMemory()
             # Copias por arquetipo. Clave = nombre del directorio ('sin_plan', 'trick_room'), con guion bajo.
@@ -527,13 +570,19 @@ def build_human_bc_foe(*, account_configuration, battle_format, team, server_con
             self._attach_memory(battle)
             if foe_keep is None and self.series.records:
                 from showdown.rl.frozen_preview import preview_series_condition_on
-                if preview_series_condition_on() or os.environ.get('HUMAN_BC_PREVIEW_ADAPT', '').strip() == '1':
-                    foe_keep = self.series.foe_brought()   # HUMAN_BC_PREVIEW_ADAPT (§4.73): solo se adapta el rival
+                if preview_series_condition_on():
+                    foe_keep = self.series.foe_brought()
             if fp_ctx(self._frozen_preview):  # §4.62: la vista previa ya ve las partidas anteriores con la hoja completa
                 self._frozen_preview.series_records = list(self.series.records)
                 foe_keep = None
             if self.preview_mode == 'arq':
                 try:
+                    if self.series.records and os.environ.get('HUMAN_BC_PREVIEW_ADAPT', '').strip() == '1':
+                        plain = archetype_preview(battle)   # §4.73
+                        cmd = counter_preview(battle, self.series.records[-1].leads())
+                        self.preview_counts['responde'] += 1
+                        self.preview_counts['cambia'] += cmd != plain
+                        return cmd
                     return archetype_preview(battle, foe_keep=foe_keep)
                 except Exception as exc:  # noqa: BLE001 - se cuenta y cae a la vista previa del BC
                     self.decision_stats.record_exception(exc)
