@@ -121,6 +121,16 @@ def load_library(path: str) -> Dict[str, list]:
     return {sp: [dict(item=k[0], ability=k[1], nature=k[2], moves=list(k[3]), n=n) for k, n in v.items()] for sp, v in c.items()}
 
 
+def spread(line: str) -> Dict[str, int]:
+    """'32 HP / 2 Def' → {'hp': 32, 'atk': 0, ...}."""
+    out = dict.fromkeys(('hp', 'atk', 'def', 'spa', 'spd', 'spe'), 0)
+    for part in line.split('/'):
+        n, _, k = part.strip().partition(' ')
+        if n.isdigit() and k.strip().lower() in out:
+            out[k.strip().lower()] = int(n)
+    return out
+
+
 def own_teams(folder: str) -> List[List[dict]]:
     out = []
     for f in sorted(Path(folder).glob('*.txt')):
@@ -132,7 +142,8 @@ def own_teams(folder: str) -> List[List[dict]]:
             get = lambda k: next((x[len(k):].strip() for x in ls if x.startswith(k)), '')  # noqa: E731, B023
             t.append({'species': re.sub(r'\s*\((M|F)\)$', '', head).strip(), 'item': item.strip(), 'ability': get('Ability:'),
                       'nature': next((x.split()[0] for x in ls if x.endswith(' Nature')), 'Serious'),
-                      'moves': [x[1:].strip() for x in ls if x.startswith('-')], 'gender': g.group(1) if g else ''})
+                      'moves': [x[1:].strip() for x in ls if x.startswith('-')], 'gender': g.group(1) if g else '',
+                      'sp': spread(get('EVs:'))})
         out.append(t)
     return out
 
@@ -153,7 +164,22 @@ def convert_series(args) -> dict:
     games, own, library, env = args
     os.environ.update(env)
     from showdown.human_bc import convert as V
+    from showdown.rl.team_preview_obs import stats_from_sp
     st: Counter = Counter()
+    # Nuestro reparto se conoce; el del rival no. Sin esto los dos usarían el estándar.
+    standard, real = V.set_stats, {}
+    def known(species, nature, moves=()):
+        sp = real.get(toid(species.split('-Mega')[0]))     # la forma Mega conserva el reparto y cambia los base
+        return stats_from_sp(species, sp, nature or None) if sp else standard(species, nature, moves)
+
+    V.set_stats = known
+    try:
+        return _convert(games, own, library, V, st, real)
+    finally:
+        V.set_stats = standard
+
+
+def _convert(games, own, library, V, st, real) -> dict:
     foe_sets = [fill(sp, d, library, st) for sp, d in shown(games).items()]
     rows, prev = [], {'yo': [], 'op': []}
     for g in games:
@@ -172,6 +198,9 @@ def convert_series(args) -> dict:
         dead = deaths(g['log'])
         for who in ('yo', 'op'):
             role = g[who]
+            real.clear()
+            if who == 'yo':
+                real.update({toid(s['species'].split('-Mega')[0]): s['sp'] for s in team if any(s['sp'].values())})
             res = V.convert_perspective({'id': f'{g["serie"]}-{g["partida"]}', 'log': '\n'.join(log), 'jugadores': {}}, role,
                                         memory_records=V.series_records(prev[who]))
             for k, v in (res.get('stats') or {}).items():

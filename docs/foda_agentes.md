@@ -258,17 +258,19 @@ FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61
 | Premia el margen y no solo ganar | Definición de la recompensa | Sí: §4.71 |
 | F-A1, perdió nivel al pasar a 5 equipos | −8,9 en N2b (§5.50) | En parte: más entrenamiento, sin medida directa contra aquel F |
 | Rivales poco variados | Mosaico `bcmd` | Sí: pool v6 y §4.68 |
-| F-D2, no corta el plan del rival | 0 % de Fake Out al que pone Trick Room (§5.50); puede ser un error de medición | **No** |
-| Usa mal su equipo de Trick Room * | 0,15 usos por partida; 19 % de series ganadas | **No** |
+| F-D2, no corta el plan del rival | 0 % de Fake Out al que pone Trick Room (§5.50); en el ladder solo hay 6 casos, sin conclusión | **No** |
+| Usa mal su equipo de Trick Room * | 0,15 usos por partida; 19 % de series ganadas; lleva al que lo pone en 22 de 102 partidas y abre con él en 2 | **No** |
 | Empieza mal la partida * | −0,12 Pokémon de vida al empezar el turno 2; F' gana el 25 % de las primeras partidas | **No**: la vista previa sigue congelada |
-| Pega a rivales inmunes * | 0,23 por partida frente a 0,06 | **No** |
+| Es predecible * | Repite la pareja inicial el 98 % de las veces tras perder (rivales, 38 %); 2 a 3 formaciones efectivas de 90 | **No** |
+| Pega a rivales inmunes * | 0,23 por partida frente a 0,06; casi ninguno se veía de antemano | **No** |
 | Cae con equipos propios nuevos | −28,3 puntos (§5.56) | No se trata: los equipos propios son siempre los 5 del pool |
 
 \* Cifras de F', I', J' y K' juntos, salvo donde dice F'.
 
 **Hueco principal.** Ninguna corrida de la cola mide si F mejora contra personas. Ganarle al BC (≈ 71 %) no anticipó el ladder (31 %).
 
-**Propuesta, sin OK todavía:**
+**Propuesta.** Los puntos 1 y 2 están hechos (27-12, `ladder_examen_y_vista_previa.md`); 3 y 4 siguen sin OK. El 3 se concreta ahí: primero
+medir el techo de la vista previa, luego variar entre partidas y, con el F final, reentrenarla.
 
 1. Examen con las partidas guardadas del ladder: poner a cada F nuevo en esas posiciones y medir cambios, ataques a Protect y a inmunes, y
    uso de Trick Room. Mide hábitos, no victorias.
@@ -336,3 +338,4 @@ FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61
 | 0.6 | 2026-12-26 | §5: BC reajustado y pool v6 (§4.70, encolada) y recompensa de F (§4.71, sin encolar). Sin cambios en las hipótesis. |
 | 0.7 | 2026-12-26 | §5: BC por arquetipo (§4.72, sin encolar). Sin cambios en las hipótesis. |
 | 0.8 | 2026-12-26 | §5: §4.68, §4.69 y §4.71 encoladas en cadena; revisión de qué debilidades de F cubre la cola y cuáles no. Sin cambios en las hipótesis. |
+| 0.9 | 2026-12-27 | §5: examen del ladder y diagnóstico del inicio; plan para la vista previa de F, sin OK. Sin cambios en las hipótesis. |
