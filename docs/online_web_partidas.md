@@ -47,6 +47,32 @@ anota la versión.
 | 2026-11-27 04:36 | Sam smithy | PPO v2 | 0–2 | Sol + Tailwind (ver análisis) |
 | 2026-11-29 22:20 | Deep1ODDQN | PPO v3 s0 | 2–0 | **Prueba técnica local** (aleatorio; el bot reta) |
 | 2026-11-29 22:22 | Deep1ODDQN | DDQN v2 s0 | 2–0 | **Prueba técnica local** (aleatorio; modo `--inbound-only`) |
+| 2026-11-29 22:44 | cuenta del autor | PPO v3 | 2–0 | Prueba de un autor (tailwind) |
+| 2026-11-29 22:50 | cuenta del autor | PPO v3 | 0–2 | Prueba de un autor (tailwind) |
+| 2026-11-29 22:54 | cuenta del autor | PPO v3 | 2–0 | Prueba de un autor (tailwind) |
+| 2026-11-29 23:10 | persona 1 | PPO v3 | 1–2 | Lluvia + tailwind / trick room |
+| 2026-11-29 23:14 | persona 3 | PPO v3 | 0–2 | Doble clima; sol |
+| 2026-11-29 23:18 | persona 1 | DDQN v2 | 0–2 | Lluvia + tailwind |
+| 2026-11-29 23:21 | persona 3 | DDQN v2 | 0–2 | Doble clima |
+| 2026-11-29 23:46 | persona 2 | PPO v3 | 0–2 | Sol + tailwind |
+| 2026-11-30 01:21 | persona 4 | PPO v3 | 0–2 | Tailwind |
+| 2026-11-30 01:27 | persona 4 | DDQN v2 | 0–2 | Tailwind; sol |
+
+*(Las 10 últimas filas se agregaron el 27-12-2026: el registro se había quedado en las dos primeras series y el paper heredó
+el error. Persona 1 y persona 2 son los rivales de las dos primeras series reales.)*
+
+### Conteo antes de la Conclusión 2.0 (27-12-2026)
+
+| Grupo | Series G–P | Partidas G–P |
+|---|---|---|
+| PPO v2 y v3 contra 4 cuentas ajenas | 0–6 | 1–12 |
+| DDQN v2 contra 3 de esas cuentas | 0–3 | 0–6 |
+| PPO v3 contra la cuenta del autor | 2–1 | 4–2 |
+| **Total de la web** | **2–10** | **5–20** |
+
+- Son 12 series, 25 partidas y 5 cuentas, todas en Reg M-C. No cuentan las 3 series técnicas contra el jugador aleatorio.
+- Contra las cuentas ajenas, el rival activó clima o trick room en 15 de 19 partidas; el agente ganó 1.
+- Aparte, fuera de la web, F jugó 2 series en M-D contra la cuenta del autor el 16-12 (2–1 y 1–2).
 
 ## 2026-12-16: F del corte en Reg M-D, retado desde el laptop (2–1)
 

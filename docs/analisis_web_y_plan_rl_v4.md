@@ -27,8 +27,9 @@ Arquetipo que el rival **activó** en la partida, según el replay:
 | Doble clima | 3 | 0 | 1 |
 | Tailwind + terreno | 1 | 1 | 0 |
 
-- **Las 5 victorias son de PPO v3**, todas contra el mismo jugador (popplioperu98), que usó equipos sin clima o
-  casi espejo.
+- **Las 5 victorias son de PPO v3**: 4 contra la cuenta del autor, que usó equipos sin clima o casi espejo, y 1 contra un rival
+  de lluvia + tailwind. *(Corregido el 27-12-2026: decía que las 5 eran contra el mismo jugador. Tampoco son 6 rivales: son 5
+  cuentas, una escrita de dos formas.)*
 - **Contra clima o Trick Room, los agentes ganaron 1 de 15 partidas.**
 
 ## 2. Hallazgos
