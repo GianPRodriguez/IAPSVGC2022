@@ -111,7 +111,7 @@ velocidad, campo y vida. Se aplica al ladder con los dos lados y se resta uno de
 
 ## 6. Propuesta para la vista previa de F
 
-Los pasos 1 y 2 están en el protocolo §4.73: el 1, encolado; el 2, listo pero sin encolar: el rival que castiga repetir le quita a F 15 puntos de media en 10 enfrentamientos de prueba. Los pasos 3 y 4 no tienen código ni reglas.
+Los pasos 1 y 2 están en el protocolo §4.73: el 1 y el 2, encolados. Para el 2, el rival que castiga repetir le quita a F 15 puntos de media en 10 enfrentamientos de prueba. Los pasos 3 y 4 no tienen código ni reglas.
 
 | Paso | Qué se hace | Qué debilidad ataca | Condición para seguir |
 |---|---|---|---|

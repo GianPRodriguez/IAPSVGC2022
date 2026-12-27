@@ -4198,8 +4198,8 @@ global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahor
 
 ### 4.73 Vista previa de F: medir el techo y variar entre partidas (27-12-2026, prerregistrado antes de medir)
 
-**Estado:** paso 1 **encolado** el 27-12-2026 con el OK del usuario; empieza cuando §4.71 termine bien. Paso 2 programado y **sin encolar**: el rival que castiga repetir ya está
-comprobado (al final) y falta el OK del usuario. No entrena nada.
+**Estado:** paso 1 **encolado** el 27-12-2026 con el OK del usuario; empieza cuando §4.71 termine bien. Paso 2 **encolado** el 27-12-2026 con el OK del usuario; empieza
+cuando el paso 1 termine bien. No entrena nada.
 
 **Motivo** (`ladder_examen_y_vista_previa.md`): en el ladder F repite la pareja inicial el 98 % de las veces tras perder, usa 2 o 3 de las 90
 formaciones y ninguna cola toca la vista previa. Antes de reentrenarla hay que saber cuánto se puede ganar con ella.
@@ -8064,6 +8064,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
 | 2026-12-24 | **§4.63 encolada** (usuario: «deja en cola el ancla humana al terminar §4.61»), sin cambios en las reglas. |
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
+| 2026-12-27 | **§4.73, paso 2 encolado** (OK del usuario) tras el paso 1, con vigilante de caché y reanudación automática. |
 | 2026-12-27 | **§4.73, paso 2 reescrito antes de medir, sin encolar:** el rival adaptable se reemplaza por `castiga` (mejor respuesta buscada en partidas simuladas). Comprobación: F gana 57,7 % contra él y 72,9 % contra la regla de siempre (9 de 10 enfrentamientos). La regla compite ahora en la búsqueda. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |

@@ -239,7 +239,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 10 | BC (y rivales de todos) | Faltan partidas M-D (§5.59) y el pool tenía 53 equipos de la web de más de 2 600 | §4.70: BC reajustado y pool v6, con tope de casi iguales para mantener la diversidad | Encolada; empieza al terminar §4.63 |
 | 11 | F | La recompensa descuenta mucho el futuro (0,95) y premia el margen, no solo ganar | §4.71: descuento 0,99, o premios intermedios que bajan a 0 | Encolada el 26-12, tras §4.69 |
 | 12 | BC y F | Un solo BC global juega todos los arquetipos; nunca se midió si copias especializadas entrenan mejor a F | §4.72: una copia afinada por arquetipo; se usa solo si imita mejor y no juega peor, y después se prueba en el entrenamiento de F | Parte A encolada tras §4.70; parte B (F) sin encolar |
-| 13 | F | La vista previa repite la pareja y sigue congelada | §4.73: medir cuánto se gana con la mejor formación y probar a variar entre partidas | Medir: encolado el 27-12, tras §4.71. Variar: rival que castiga repetir listo (F pierde 15 puntos en 10 enfrentamientos de prueba); sin encolar, falta el OK |
+| 13 | F | La vista previa repite la pareja y sigue congelada | §4.73: medir cuánto se gana con la mejor formación y probar a variar entre partidas | Medir: encolado el 27-12, tras §4.71. Variar: rival que castiga repetir listo (F pierde 15 puntos en 10 enfrentamientos de prueba); encolado el 27-12, tras medir el techo |
 
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
