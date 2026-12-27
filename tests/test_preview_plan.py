@@ -176,11 +176,15 @@ def test_busca_la_respuesta_que_mas_nos_gana_y_se_reanuda():
     rng, done, saved = np.random.default_rng(0), {}, []
     play = lambda resp, g: int(rng.random() < (.1 if resp == '2536' else .7))  # noqa: E731
     assert P.search_response(play, done, lambda *x: saved.append(x)) == '2536'
-    assert len(saved) == sum(a * b for a, b in P.ROUNDS)
+    assert len(saved) == sum((a + 1) * b for a, b in P.ROUNDS)      # +1: la regla juega todas las rondas
 
     def boom(*_):
         raise AssertionError('no debe repetir partidas')
     assert P.search_response(boom, done, boom) == '2536'
+
+
+def test_si_nada_mejora_la_regla_se_queda():
+    assert P.search_response(lambda r, g: int(r != P.REGLA or g % 3 == 0), {}, lambda *_: None) == P.REGLA
 
 
 def test_el_rival_usa_la_tabla(tmp_path, monkeypatch):
@@ -193,6 +197,10 @@ def test_el_rival_usa_la_tabla(tmp_path, monkeypatch):
     b = NS(teampreview_team=[mon(x) for x in own], teampreview_opponent_team=[mon(x) for x in reversed(ours)])
     assert F.punish_order(b, ['pikachu', 'raichu']) == (3, 4, 1, 2)
     assert F.punish_order(b, ['pikachu', 'ditto']) is None
+    g = tmp_path / 'regla.json'
+    g.write_text(json.dumps({F.punish_key(ours, own, ['Raichu', 'Pikachu']): ''}))
+    monkeypatch.setenv('HUMAN_BC_PREVIEW_PUNISH', str(g))
+    assert F.punish_order(b, ['pikachu', 'raichu']) == ()
 
 
 def test_tabla_completa(tmp_path):
@@ -202,16 +210,6 @@ def test_tabla_completa(tmp_path):
     (tmp_path / 'busca_own4.jsonl.ok').write_text(json.dumps({'tabla': {'k0': '1234'}}))
     with pytest.raises(ValueError):
         P.make_table(tmp_path)
-
-
-def test_rival_que_se_adapta_responde_a_la_pareja_anterior():
-    from showdown.human_bc.foe import counter_order
-    of, fo, sp = np.zeros((6, 6)), np.full((6, 6), .5), np.zeros((6, 6))
-    of[4, 0] = of[5, 1] = 1.0            # 5 y 6 castigan a la pareja (0, 1)
-    of[2, 2] = of[3, 3] = 1.0            # 3 y 4, a la pareja (2, 3)
-    assert set(counter_order((1, 2, 3, 4), False, (0, 1), range(6), of, fo, sp)[:2]) == {5, 6}
-    assert set(counter_order((1, 2, 3, 4), False, (2, 3), range(6), of, fo, sp)[:2]) == {3, 4}
-    assert 1 in counter_order((1, 2, 3, 4), True, (0, 1), range(6), of, fo, sp)[:2]     # con plan, quien lo pone abre
 
 
 def test_formaciones():

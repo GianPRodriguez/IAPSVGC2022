@@ -27,6 +27,7 @@ from showdown.rl.team_preview_action import decode_preview_action
 
 ROUNDS = ((90, 2), (30, 6), (10, 16), (3, 40))     # (respuestas que quedan, partidas nuevas de cada una)
 MAX_LEADS = 4
+REGLA = ''       # la vista previa de siempre del rival: compite en todas las rondas, para que la respuesta no sea peor que ella
 SEARCH_SEED, CHECK_SEED, SERIES_SEED = 1_400_000, 1_500_000, 1_600_000
 
 
@@ -45,19 +46,20 @@ def shown_leads(p: np.ndarray, top: int = MAX_LEADS) -> List[str]:
 
 def search_response(play: Callable[[str, int], int], done: Dict[tuple, int], save: Callable[[str, int, int], None], *,
                     rounds: Sequence[Tuple[int, int]] = ROUNDS) -> str:
-    """Respuesta del rival con la que menos gana F. ``play(respuesta, semilla)`` → 1 si gana F."""
+    """Respuesta del rival con la que menos gana F (``REGLA`` si ninguna la mejora). ``play(respuesta, semilla)`` → 1 si gana F."""
     lost: Dict[str, List[int]] = defaultdict(list)
     alive, g0 = list(FORMS), 0
     for n, games in rounds:
         alive = ranking(lost, alive)[:n]
         for g in range(g0, g0 + games):
-            for f in alive:
+            for f in [*alive, REGLA]:
                 if (f, g) not in done:
                     done[f, g] = play(f, g)
                     save(f, g, done[f, g])
                 lost[f].append(1 - done[f, g])
         g0 += games
-    return ranking(lost, alive)[0]
+    best = ranking(lost, alive)[0]
+    return best if np.mean(lost[best]) > np.mean(lost[REGLA]) else REGLA
 
 
 def _rows(path: Path) -> List[dict]:
@@ -120,7 +122,7 @@ def cmd_build(a) -> int:
                     if key in table:
                         raise ValueError('dos enfrentamientos con las mismas especies')
                     table[key] = best
-                    print(f'[castigo] duelo {n} ({c}), nuestra {form}: responde {best}', flush=True)
+                    print(f'[castigo] duelo {n} ({c}), nuestra {form}: responde {best or "la regla"}', flush=True)
                     if a.check:     # comprobación en partidas nuevas: la respuesta frente a la regla de siempre
                         w = {}
                         for name, resp in (('castiga', best), ('regla', '')):

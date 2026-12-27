@@ -4198,8 +4198,8 @@ global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahor
 
 ### 4.73 Vista previa de F: medir el techo y variar entre partidas (27-12-2026, prerregistrado antes de medir)
 
-**Estado:** paso 1 **encolado** el 27-12-2026 con el OK del usuario; empieza cuando §4.71 termine bien. Paso 2 programado pero aplazado: falta un rival que castigue repetir
-(comprobación al final). No entrena nada.
+**Estado:** paso 1 **encolado** el 27-12-2026 con el OK del usuario; empieza cuando §4.71 termine bien. Paso 2 programado y **sin encolar**: el rival que castiga repetir ya está
+comprobado (al final) y falta el OK del usuario. No entrena nada.
 
 **Motivo** (`ladder_examen_y_vista_previa.md`): en el ladder F repite la pareja inicial el 98 % de las veces tras perder, usa 2 o 3 de las 90
 formaciones y ninguna cola toca la vista previa. Antes de reentrenarla hay que saber cuánto se puede ganar con ella.
@@ -4232,6 +4232,8 @@ reserva o no va, con las 90 formaciones jugadas por igual.
 
 #### Paso 2: variar sin entrenar
 
+*(Reglas del 27-12-2026, reescritas antes de medir porque el primer rival no castigaba repetir; ver la comprobación al final.)*
+
 | Brazo (`PREVIEW_VARY`) | Qué hace |
 |---|---|
 | `fija` | Siempre la más probable, como en el ladder |
@@ -4240,19 +4242,24 @@ reserva o no va, con las 90 formaciones jugadas por igual.
 
 | Rival (combate del BC en los tres) | Qué hace en las partidas 2 y 3 | Series por brazo |
 |---|---|---|
-| `adapta` | Supone que repetimos la pareja anterior y le responde con daño y velocidad, sin soltar su plan | 3 000 |
-| `humano` | Vista previa del BC con contexto de la serie (§5.62) | 3 000 |
-| `quieto` | Regla de arquetipos, sin memoria | 6 000 |
+| `castiga` | Supone que repetimos la pareja anterior y juega la formación que más nos gana contra ella, **buscada en partidas simuladas** | 4 500 |
+| `humano` | Vista previa del BC con contexto de la serie (§5.62) | 4 500 |
+| `quieto` | Regla de arquetipos, sin memoria | 9 000 |
 
-Series BO3 con equipos `eval_md` de las 5 clases; los tres brazos juegan las mismas series (semillas desde 121000).
+- **Cómo se construye `castiga`.** 75 enfrentamientos: los 5 equipos propios × 15 rivales de `val` (3 por arquetipo, sin repetir las mismas 6
+  especies). En cada uno, por cada pareja con que F puede abrir (las tres primeras y las que puede sortear, hasta 4), se prueban las 90
+  formaciones del rival: 90 × 2 partidas, 30 × 6, 10 × 16 y 3 × 40. Su regla de siempre juega todas las rondas y se queda si ninguna la mejora. Las semillas de la búsqueda no se usan en las series.
+- Los tres rivales y los tres brazos juegan los mismos 75 enfrentamientos con las mismas semillas: 60 series BO3 por enfrentamiento (120
+  contra `quieto`).
+- Diferencias pareadas por serie; intervalos y p remuestreando enfrentamientos dentro de cada equipo propio.
 
 | Regla | Condición |
 |---|---|
-| R-V0 (la prueba sirve) | Con `fija` se gana menos contra `adapta` que contra `quieto` (McNemar de un lado, p < 0,05) |
-| R-V1 (mejora) | Gana más series que `fija` contra `adapta` y `humano` juntos (McNemar de un lado, Holm m = 2, α = 0,05) y a favor contra los dos |
-| R-V2 (sin retroceso) | Contra `quieto`, cota inferior pareada > −1,5 puntos |
+| R-V0 (la prueba sirve) | Con `fija` se gana menos contra `castiga` que contra `quieto`: cota inferior de un lado del 95 % > 0 |
+| R-V1 (mejora) | Gana más series que `fija` contra `castiga` (un lado, Holm m = 2, α = 0,05) y no gana menos contra `humano` |
+| R-V2 (sin retroceso) | Contra `quieto`, cota inferior > −1,5 puntos |
 
-Se adopta el brazo que cumpla R-V1 y R-V2, solo si se cumple R-V0. Si pasan los dos, el que más gane contra los que se adaptan.
+Se adopta el brazo que cumpla R-V1 y R-V2, solo si se cumple R-V0. Si pasan los dos, el que más gane contra `castiga`.
 El paso 2 no depende del resultado del paso 1.
 
 **Lo ya probado, que no se repite.** Ocultarle a la red los rivales que no aparecieron pierde 7–8 puntos (§5.16, S1). Por eso el paso 2 no
@@ -4262,13 +4269,13 @@ no cambiaba la pareja.
 **Limitaciones.**
 - El techo conoce el equipo rival exacto y usa miles de partidas simuladas: una red no lo alcanzará entero. A la vez, las rondas pueden
   descartar por azar la mejor formación, lo que lo baja.
-- Los rivales son bots. `adapta` puede castigar la repetición más o menos que una persona. Adoptar `sorteo` o `cambia` no demuestra que gane
+- Los rivales son bots. `castiga` conoce de antemano la mejor respuesta: es más duro que una persona y mide el peor caso. Adoptar `sorteo` o `cambia` no demuestra que gane
   más en el ladder; allí se mirará la partida 2 y 3 y si repite la pareja.
-- `adapta` no tiene en cuenta que Trick Room invierte la velocidad.
+- `castiga` solo mira la pareja de la última partida y supone que se repite; no intenta adivinar el cambio.
 
-**Corrección antes de medir.** El primer rival adaptable usaba la regla de arquetipos solo con los Pokémon que llevamos antes. Al
-comprobarlo cambió de formación en 0 de 38 vistas previas, porque esa regla decide por su plan. Se reemplazó por el de la tabla y el humo
-de la cola se detiene si ese rival no cambia nunca.
+**Dos rivales descartados antes de medir.** El primer rival adaptable usaba la regla de arquetipos solo con los Pokémon que llevamos antes. Al
+comprobarlo cambió de formación en 0 de 38 vistas previas, porque esa regla decide por su plan. El segundo, `adapta`,
+respondía a la pareja anterior con una cuenta de daño y velocidad:
 
 **¿Castiga `adapta` la repetición? Comprobado antes de encolar** (`val`, vista previa fija, 600 series iguales contra cada rival):
 
@@ -4278,14 +4285,36 @@ de la cola se detiene si ese rival no cambia nunca.
 | Partida 1 / 2 / 3 | 79,8 / 78,3 / 69,5 % | 78,5 / 74,0 / 69,9 % |
 
 `adapta` cambia de formación en el 97 % de las vistas previas de las partidas 2 y 3, pero **no se demostró que castigue repetir**. Si el efecto real
-fuera de 1,3 puntos, R-V0 tendría más o menos la mitad de probabilidad de pasar con 3 000 series. **Por eso el paso 2 queda aplazado:** la cola corre
-solo el paso 1 (`PASOS=techo`) y el 2 necesita antes un rival más duro, por ejemplo uno que busque su respuesta en partidas simuladas.
+fuera de 1,3 puntos, R-V0 tendría más o menos la mitad de probabilidad de pasar con 3 000 series. Se reemplazó por `castiga`.
 
-**Duración estimada:** unas 15 h el paso 1 (H tarda unos 23 s por partida; el BC, 1,4 s) y unas 5 h el paso 2, con el servidor cargado
-como hoy.
+**¿Castiga `castiga`? Comprobado antes de encolar** (27-12-2026; 10 enfrentamientos de `val`, 2 por equipo propio; solo la pareja habitual de F;
+150 partidas nuevas por condición y enfrentamiento, distintas de las de la búsqueda):
 
-**Código:** `scripts/server/preview_plan_queue.sh` (marca `PREV_DONE` en `preview_plan`), `showdown/rl/preview_ceiling.py`,
-`preview_vary.py`, `preview_vary_report.py`, `showdown/human_bc/foe.py` (`counter_preview`), `tests/test_preview_plan.py`.
+| Enfrentamiento (clase del rival) | F gana contra la respuesta buscada | F gana contra la regla de siempre | Diferencia |
+|---|---|---|---|
+| 0 (clima) | 23,3 % | 33,3 % | −10,0 |
+| 1 (tailwind) | 19,3 % | 78,0 % | −58,7 |
+| 100 (sin plan) | 94,7 % | 96,0 % | −1,3 |
+| 101 (terreno) | 59,3 % | 94,0 % | −34,7 |
+| 200 (tailwind) | 82,7 % | 99,3 % | −16,7 |
+| 201 (clima) | 50,7 % | 62,7 % | −12,0 |
+| 300 (trick room) | 48,7 % | 89,3 % | −40,7 |
+| 301 (sin plan) | 68,7 % | 28,7 % | **+40,0** |
+| 400 (clima) | 72,7 % | 86,7 % | −14,0 |
+| 401 (tailwind) | 56,7 % | 61,3 % | −4,7 |
+| **Media** | **57,7 %** | **72,9 %** | **−15,3** |
+
+- F gana menos en 9 de 10, así que sirve para la prueba. Con solo 10 enfrentamientos la media es imprecisa (error estándar de unos 8 puntos); la prueba formal es
+  R-V0.
+- **Excepción, corregida antes de encolar.** En el 301 la búsqueda acabó en una respuesta mucho peor que la regla: las primeras rondas (2 partidas por
+  formación) descartan por azar opciones buenas. Ahora la regla compite en todas las rondas y se queda si ninguna respuesta la mejora. La
+  corrección está probada con pruebas unitarias; no se repitió la comprobación con ella. Cuesta cerca de un 10 % más de búsqueda.
+
+**Duración estimada:** unas 15 h el paso 1 (H tarda unos 23 s por partida; el BC, 1,4 s) y unas 21 h el paso 2 (13 de búsqueda y 8 de
+series), con el servidor cargado como hoy.
+
+**Código:** `scripts/server/preview_plan_queue.sh` (marca `PREV_DONE` en `preview_plan`), `preview_vary_queue.sh` (marca `VARY_DONE` en
+`preview_vary`), `showdown/rl/preview_ceiling.py`, `preview_vary.py`, `preview_punish.py`, `preview_vary_report.py`, `showdown/human_bc/foe.py` (`punish_order`), `tests/test_preview_plan.py`.
 
 ## 5. Plantilla de reporte
 
@@ -8035,6 +8064,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.61 lanzada** (usuario): F con el BC al 50 % frente al 25 %, sin cambios en las reglas. |
 | 2026-12-24 | **§4.63 encolada** (usuario: «deja en cola el ancla humana al terminar §4.61»), sin cambios en las reglas. |
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
+| 2026-12-27 | **§4.73, paso 2 reescrito antes de medir, sin encolar:** el rival adaptable se reemplaza por `castiga` (mejor respuesta buscada en partidas simuladas). Comprobación: F gana 57,7 % contra él y 72,9 % contra la regla de siempre (9 de 10 enfrentamientos). La regla compite ahora en la búsqueda. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |

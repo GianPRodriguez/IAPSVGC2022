@@ -351,9 +351,6 @@ def run(*, checkpoint: str, games: int, port: int, seed: int, agent_team: str,
                 pc = getattr(getattr(backend, '_foe', None), 'plan_counts', None)
                 if pc:  # human_bc híbrido (§4.29): decisiones con el plan forzado
                     foe_guard[foe]['plan'] = dict(pc)
-                vc = getattr(getattr(backend, '_foe', None), 'preview_counts', None)
-                if vc and vc['responde']:  # human_bc que se adapta (§4.73): vistas previas con respuesta y distintas de la regla
-                    foe_guard[foe]['vista_previa'] = dict(vc)
                 kc = getattr(getattr(backend, '_foe', None), 'pikl_counts', None)
                 if kc:  # human_bc piKL (§4.33): decisiones con puntajes del nivel 4 y cobertura del núcleo
                     foe_guard[foe]['pikl'] = dict(kc)
