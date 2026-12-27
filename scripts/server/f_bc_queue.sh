@@ -9,6 +9,8 @@
 #           ancla, la llevan los dos brazos.
 #     entradas (§4.69): ctl = F, mezcla y ancla vigentes;  tac = lo mismo con el bloque táctico en la entrada. Sale de
 #           $DESDE (f_liga, f_ancla o f_bc, la última que exista). Si §4.68 adoptó el autojuego, lo llevan los dos brazos.
+#     recompensa (§4.71): ctl = lo vigente;  g99 = descuento 0,99;  fin = premios intermedios que bajan a 0 a mitad del
+#           entrenamiento. Tres brazos (nueve entrenamientos). Exige el BC y el pool de §4.70.
 #   Los dos usan el BC de $BASE_ENV (§4.60, o base_v7.env si pasa §4.62) y rivales solo M-D. Evaluación pareada como §4.56.
 #   0. espera BCPRE_DONE ok  1. pruebas  1b. (ancla) imitador con la obs de F y piloto del peso  2. humo
 #   3. seis entrenamientos, en serie  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
@@ -16,13 +18,15 @@
 #   Ancla: EXP=ancla bash scripts/server/f_bc_queue.sh
 #   Autojuego: EXP=liga bash scripts/server/f_bc_queue.sh
 #   Entradas: EXP=entradas bash scripts/server/f_bc_queue.sh
+#   Recompensa: EXP=recompensa bash scripts/server/f_bc_queue.sh
 #   Ensayo: SMOKE_ONLY=1 OUT=~/iapsvgc_runs/f_bc_ensayo CALC_PORT=8789 BASE_PORT=8700 bash scripts/server/f_bc_queue.sh
 set -u
 EXP=${EXP:-bc50}
 case "$EXP" in bc50) ARM=bch; OUT=${OUT:-$HOME/iapsvgc_runs/f_bc} ;; ancla) ARM=anc; OUT=${OUT:-$HOME/iapsvgc_runs/f_ancla} ;;
   liga) ARM=liga; OUT=${OUT:-$HOME/iapsvgc_runs/f_liga} ;;
   entradas) ARM=tac; OUT=${OUT:-$HOME/iapsvgc_runs/f_entradas} ;;
-  *) echo "EXP debe ser bc50, ancla, liga o entradas"; exit 2 ;; esac
+  recompensa) ARM='g99 fin'; OUT=${OUT:-$HOME/iapsvgc_runs/f_recompensa} ;;
+  *) echo "EXP debe ser bc50, ancla, liga, entradas o recompensa"; exit 2 ;; esac
 BCPRE=${BCPRE:-$HOME/iapsvgc_runs/bc_pretrain}
 BASE_ENV=${BASE_ENV:-$BCPRE/base_v6.env}
 MOS_CTL=${MOS_CTL:-bcmd}
@@ -47,14 +51,20 @@ T_EXTRA=${T_EXTRA:-1000000}
 G_RULE=${G_RULE:-160}
 G_NB=${G_NB:-240}
 G_DESC=${G_DESC:-80}
-SEED_BASE=${SEED_BASE:-$(case "$EXP" in ancla) echo 91000;; liga) echo 96000;; entradas) echo 101000;; *) echo 81000;; esac)}   # partidas de evaluación nuevas en cada experimento
+SEED_BASE=${SEED_BASE:-$(case "$EXP" in ancla) echo 91000;; liga) echo 96000;; entradas) echo 101000;; recompensa) echo 107000;; *) echo 81000;; esac)}   # partidas de evaluación nuevas en cada experimento
 G_H2H=${G_H2H:-200}                                                # liga y entradas: partidas contra el F de partida, por semilla
 FBC=${FBC:-$HOME/iapsvgc_runs/f_bc}
 FANCLA=${FANCLA:-$HOME/iapsvgc_runs/f_ancla}
 LIGA_DESDE=${LIGA_DESDE:-$([ -d "$FANCLA" ] && echo "$FANCLA" || echo "$FBC")}   # última corrida de F terminada
 FLIGA=${FLIGA:-$HOME/iapsvgc_runs/f_liga}
 DESDE=${DESDE:-$([ -d "$FLIGA" ] && echo "$FLIGA" || echo "$LIGA_DESDE")}   # entradas: última corrida de F
-[ "$EXP" = entradas ] && LIGA_DESDE=$DESDE
+if [ "$EXP" = recompensa ]; then   # la última corrida de F que terminó
+  for d in "${FENT:=$HOME/iapsvgc_runs/f_entradas}" "$FLIGA" "$FANCLA" "$FBC"; do
+    [ -s "$d/f_next.env" ] && grep -q "FBC_DONE ok" "$d/queue.log" && { DESDE=$d; break; }
+  done
+fi
+{ [ "$EXP" = entradas ] || [ "$EXP" = recompensa ]; } && LIGA_DESDE=$DESDE
+BCREF=${BCREF:-$HOME/iapsvgc_runs/bc_ref}    # §4.70: base_v7.env, si terminó bien
 IJK=${IJK:-$HOME/iapsvgc_runs/ijk_mega}
 LIGA_CK_QD=${LIGA_CK_QD:-$IJK/i/best_elite.pt,$IJK/j/best_elite.pt,$IJK/k/best_elite.pt}
 NI=greedy_solo,greedy_joint,expectimax_bayesian,greedy_joint_arq3
@@ -99,20 +109,23 @@ case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la
 if [ "$WAIT" = 1 ]; then while [ ! -e "$BCPRE/BCPRE_DONE" ]; do sleep 600; done; fi
 grep -q "BCPRE_DONE ok" "$BCPRE/queue.log" || finish 1 "ERROR: §4.60 no terminó bien"
 ANC_CTL=()
-if [ "$EXP" = liga ] || [ "$EXP" = entradas ]; then   # F, mezcla vigente, vista previa y BC que dejó la última corrida de F
+if [[ " liga entradas recompensa " == *" $EXP "* ]]; then   # F, mezcla vigente, vista previa y BC que dejó la última corrida de F
   grep -q "FBC_DONE ok" "$LIGA_DESDE/queue.log" 2>/dev/null && [ -s "$LIGA_DESDE/f_next.env" ] \
     || finish 1 "ERROR: $LIGA_DESDE no terminó bien o no tiene f_next.env"
   # shellcheck disable=SC1091
+  F_RW=''
   source "$LIGA_DESDE/f_next.env"; MOS_CTL=$MOS
+  if grep -q "BCREF_DONE ok" "$BCREF/queue.log" 2>/dev/null; then BASE_ENV="$BCREF/base_v7.env"
+  elif [ "$EXP" = recompensa ]; then finish 1 "ERROR: §4.70 no terminó bien"; fi
   if [ -s "$FANCLA/f_bc.json" ] && [ "$(jget "$FANCLA/f_bc.json" adopta)" = True ]; then
     ANC_CTL=(--bc-anchor "$FANCLA/ancla.pt" --bc-anchor-coef "$(cat "$FANCLA/COEF")" --bc-anchor-end 0)
     [ -f "$FANCLA/ancla.pt" ] && [ -s "$FANCLA/COEF" ] || finish 1 "ERROR: falta el ancla adoptada en $FANCLA"
   fi
-  if [ "$EXP" = entradas ] && [ -s "$FLIGA/f_bc.json" ] && [ "$(jget "$FLIGA/f_bc.json" adopta)" = True ]; then
+  if [ "$EXP" != liga ] && [ -s "$FLIGA/f_bc.json" ] && [ "$(jget "$FLIGA/f_bc.json" adopta)" = True ]; then
     MOS_CTL=liga   # f_next.env no hereda 'liga' como mezcla: se mira aquí si se adoptó
   fi
   for f in ${LIGA_CK_QD//,/ }; do [ -f "$f" ] || finish 1 "ERROR: falta $f"; done
-  log "$EXP: parte de $LIGA_DESDE; mezcla vigente $MOS_CTL; ancla en los dos brazos: ${ANC_CTL[*]:-no}"
+  log "$EXP: parte de $LIGA_DESDE; mezcla vigente $MOS_CTL; base $BASE_ENV; ancla en los dos brazos: ${ANC_CTL[*]:-no}"
 fi
 # shellcheck disable=SC1091
 source "$BASE_ENV" || finish 1 "ERROR: falta $BASE_ENV"
@@ -141,12 +154,15 @@ htr_env() { echo HUMAN_BC_CHECKPOINT="$MDBASE_RIVAL" HUMAN_BC_TEMPERATURE=0 HUMA
 h2h_env() { echo LIGA_CHECKPOINTS="$F_CK" LIGA_PREVIEW="$F_PV"; }   # liga: contra el F de partida, congelado
 
 train_arm() {  # brazo semilla carpeta pasos [extra...]
-  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() tac=0 rc; shift 4
+  local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() tac=0 rc rw=(); shift 4
   [ -f "$dir/summary.json" ] && { log "$dir ya entrenado (reanudación)"; return 0; }
   apartar "$dir"
   [ "$arm" = bch ] && mos=humano
   [ "$arm" = anc ] && anc=(--bc-anchor "$ANCLA" --bc-anchor-coef "${COEF:-$(cat "$OUT/COEF")}" --bc-anchor-end 0)
-  { [ "$EXP" = liga ] || [ "$EXP" = entradas ]; } && anc=(${ANC_CTL[@]+"${ANC_CTL[@]}"})
+  read -ra rw <<< "${F_RW:-}"    # recompensa adoptada en §4.71: la llevan los dos brazos
+  [ "$arm" = g99 ] && rw=(--gamma 0.99)
+  [ "$arm" = fin ] && rw=(--dense-until 0.5)
+  [[ " liga entradas recompensa " == *" $EXP "* ]] && anc=(${ANC_CTL[@]+"${ANC_CTL[@]}"})
   [ "$arm" = liga ] && mos=liga
   [ "$arm" = tac ] && tac=1
   read -ra envs <<< "$(k_env) RL_TR_CURRICULUM=0.6 RL_TR_CURRICULUM_FOES=human_bc"
@@ -154,7 +170,7 @@ train_arm() {  # brazo semilla carpeta pasos [extra...]
   CUDA_VISIBLE_DEVICES="$(pick_gpu)" env PS_RL_STRICT=1 "${envs[@]}" python -m showdown.rl.qd_ppo.train2 --seed "$seed" --device cuda \
     --start-ps --num-envs "$NENV" --envs-per-server 4 --base-port "$BASE_PORT" --init-checkpoint "$F_CK" \
     --preview-checkpoint "$F_PV" --require-preview --agent-team "$POOL5" --t-extra "$steps" --control --reset-optim \
-    --obs-mega-live 1 --obs-tactic "$tac" --mosaic "$mos" ${anc[@]+"${anc[@]}"} --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
+    --obs-mega-live 1 --obs-tactic "$tac" --mosaic "$mos" ${anc[@]+"${anc[@]}"} ${rw[@]+"${rw[@]}"} --checkpoint-dir "$dir" "$@" > "$dir.txt" 2>&1
   rc=$?; log "$dir rc=$rc $(( (SECONDS - t0) / 60 )) min"
   clean_ps; cache_guard
   return $rc
@@ -194,7 +210,7 @@ arm_eval() {  # brazo semilla: los dos brazos de una semilla juegan las mismas p
     launch "$d/n2a_${arm}_$c" ppo "$ck" eval "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
   done
   launch "$d/n2b_$arm" ppo "$ck" eval "$sb" '' "$NI" --games "$G_NB"
-  if [ "$EXP" = liga ] || [ "$EXP" = entradas ]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
+  if [[ " liga entradas recompensa " == *" $EXP "* ]]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
   for c in sin_plan terreno; do
     [[ " $CL_MD " == *" $c="* ]] || continue
     launch "$d/descmd_${arm}_$c" ppo "$ck" eval_md "$sb" htr_env mcts_h,human_bc --foe-class "${c/_/ }" --paired --games "$G_DESC"
@@ -218,7 +234,7 @@ finish_eval() {
 # 1. Pruebas (en paralelo).
 if [ ! -f "$OUT/TESTS_OK" ]; then
   pids=(); rc=0
-  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool test_league test_obs_tactic; do
+  for t in test_bc_pretrain test_bc_anchor test_obs_mega_live test_qd_md_line test_qd_ppo2 test_own_team_pool test_league test_obs_tactic test_reward_mix; do
     env -u PS_TEAM_POOL -u PS_POOL_V3_DIR -u PS_TEAM_MD_PROB OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider "tests/$t.py" > "$OUT/$t.txt" 2>&1 &
     pids+=($!)
   done
@@ -274,15 +290,20 @@ assert {'liga_pasado', 'liga_fija', 'human_bc'} <= set(s['rivales']), s['rivales
 print('humo liga:', s['liga'], s['rivales'])
 PY
     fi
-    if [ "$EXP" = liga ] || [ "$EXP" = entradas ]; then
+    if [[ " liga entradas recompensa " == *" $EXP "* ]]; then
       diag_port "${PORTS[0]}" "$OUT/humo/diag/h2h_$a" ppo "$OUT/humo/$a/final.pt" eval 99000 h2h_env liga_fija --games 4
       [ -s "$OUT/humo/diag/h2h_$a.json" ] || finish 1 "ERROR: humo contra el F de partida"
     fi
     if [ "$a" = anc ]; then grep -q "'ancla_kl'\|ancla_kl" "$OUT/humo/$a/summary.json" || finish 1 "ERROR: humo sin KL del ancla"; fi
     [ "$(jget "$OUT/humo/$a/summary.json" mosaic)" = "$want" ] || finish 1 "ERROR: humo $a sin el mosaico $want"
     [ "$(jget "$OUT/humo/$a/summary.json" obs_mega_live)" = True ] || finish 1 "ERROR: humo $a sin obs_mega_live"
+    if [ "$EXP" = recompensa ]; then
+      [ "$(jget "$OUT/humo/$a/summary.json" gamma) $(jget "$OUT/humo/$a/summary.json" dense_until)" = \
+        "$([ "$a" = g99 ] && echo 0.99 || echo 0.95) $([ "$a" = fin ] && echo 0.5 || echo 0.0)" ] || finish 1 "ERROR: humo $a con otra recompensa"
+    else
     [ "$(jget "$OUT/humo/$a/summary.json" obs_tactic)" = "$([ "$a" = tac ] && echo True || echo False)" ] \
       || finish 1 "ERROR: humo $a con obs_tactic equivocado"
+    fi
     diag_port "${PORTS[0]}" "$OUT/humo/diag/$a" ppo "$OUT/humo/$a/final.pt" eval_md 99000 htr_env human_bc,mcts_h \
       --foe-class trick_room --paired --games 4
     [ -s "$OUT/humo/diag/$a.json" ] || finish 1 "ERROR: humo de la evaluación de $a"
@@ -315,9 +336,10 @@ done
 
 # 4. Evaluación pareada y 5. informe.
 finish_eval
-python -m showdown.rl.f_bc_report "$OUT" "$ARM" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
+python -m showdown.rl.f_bc_report "$OUT" "${ARM// /,}" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
 # F para lo que siga: si se adopta, la semilla del brazo con mejor puntaje de validación; si no, F' sin cambios.
-python -m showdown.rl.f_bc_report next "$OUT" "$ARM" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
+python -m showdown.rl.f_bc_report next "$OUT" "${ARM// /,}" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
 printf 'F_PV=%s\nBASE_ENV=%s\n' "$F_PV" "$BASE_ENV" >> "$OUT/f_next.env"
+grep -q '^F_RW=' "$OUT/f_next.env" || printf "F_RW='%s'\n" "${F_RW:-}" >> "$OUT/f_next.env"
 log "R-FB1 $(jget "$OUT/f_bc.json" R-FB1), R-FB2 $(jget "$OUT/f_bc.json" R-FB2), adopta $(jget "$OUT/f_bc.json" adopta)"
 finish 0 ok

@@ -158,6 +158,8 @@ def run_training(
     bc_anchor: str = '',
     bc_anchor_coef: float = 0.05,
     bc_anchor_end: float = 0.0,
+    gamma: Optional[float] = None,
+    dense_until: float = 0.0,
 ) -> Dict[str, Any]:
     from showdown.rl.parallel import describe_resources, raise_nofile_limit, resolve_device
 
@@ -194,6 +196,10 @@ def run_training(
         agent.cfg.obs_mega_live, agent.cfg.obs_tactic = bool(mega_live), bool(tactic)
         agent._rebuild_net()
     agent.cfg.seed, agent.cfg.device, agent.cfg.rollout_steps = int(seed), str(device), int(rollout)
+    if (gamma is not None or dense_until) and not control:   # §4.71: solo PPO; I/J/K comparan con la recompensa de siempre
+        raise ValueError('--gamma y --dense-until solo se usan con --control')
+    if gamma is not None:
+        agent.cfg.gamma = float(gamma)
     # La observación del checkpoint (P5) también en los workers, que heredan el entorno.
     base_meta = prepare_base(agent, tag='qd_ppo2')
     cfg = agent.cfg
@@ -230,11 +236,12 @@ def run_training(
                                'obs_mega_live': bool(cfg.obs_mega_live), 'obs_tactic': bool(cfg.obs_tactic),
                                'reset_optim': bool(reset_optim or mega_info),
                                'mega_warm_start': mega_info,
+                               'gamma': float(cfg.gamma), 'dense_until': float(dense_until),
                                'ancla': {'bc': str(bc_anchor), 'coef': float(bc_anchor_coef), 'coef_final': float(bc_anchor_end)}
                                if bc_anchor else None}
     try:
         if control:
-            summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir))
+            summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir, dense_until))
             summary['rivales'] = dict(drawn)
             summary['liga'] = {'fotos': store.count, 'cada': store.every} if store else None
             summary['reeval'], _raw = reevaluate(env, [agent], ['control_final'], rng, general, games=reeval_games,
@@ -257,10 +264,10 @@ def run_training(
     return summary
 
 
-def _run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir) -> Dict[str, Any]:
+def _run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir, dense_until=0.0) -> Dict[str, Any]:
     env, taken, metrics = ppo_improve(agent, env, steps=t_extra, rng=rng, global_steps=0,
                                       t_total=t_extra, use_mosaic=True, heartbeat=hb,
-                                      phase='control', foe_sampler=sampler)
+                                      phase='control', foe_sampler=sampler, dense_until=dense_until)
     return {'global_steps': int(taken), 'last_metrics': metrics}
 
 
@@ -368,6 +375,9 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument('--bc-anchor', default='', help='§4.63: checkpoint del BC (misma obs) que frena a la política; con --control')
     p.add_argument('--bc-anchor-coef', type=float, default=0.05, help='peso inicial de KL(política ‖ BC)')
     p.add_argument('--bc-anchor-end', type=float, default=0.0, help='peso al final del entrenamiento (baja en línea recta)')
+    p.add_argument('--gamma', type=float, default=None, help='§4.71: descuento por turno (defecto: el del checkpoint, 0,95)')
+    p.add_argument('--dense-until', type=float, default=0.0,
+                   help='§4.71: fracción del entrenamiento en que los premios intermedios bajan a 0 (0 = no bajan)')
     p.add_argument('--start-ps', action='store_true')
     p.add_argument('--agent-team', default=DEFAULT_TEAM, help='"pool" = sorteo por reinicio')
     p.add_argument('--num-envs', type=int, default=1)
@@ -403,6 +413,7 @@ def main(argv: Optional[list] = None) -> int:
             num_envs=args.num_envs, envs_per_server=args.envs_per_server, base_port=args.base_port,
             mega_live=bool(args.obs_mega_live), tactic=bool(args.obs_tactic), reset_optim=bool(args.reset_optim),
             bc_anchor=args.bc_anchor, bc_anchor_coef=args.bc_anchor_coef, bc_anchor_end=args.bc_anchor_end,
+            gamma=args.gamma, dense_until=args.dense_until,
         )
     return 0
 

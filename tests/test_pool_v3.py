@@ -163,3 +163,35 @@ def test_val_groups(monkeypatch):
     g = val_groups(d, va, 50)
     assert g['md'][0] == 0.25 and len(g['md'][1]) == 100 and g['mc'][0] == 0.75 and len(g['mc'][1]) == 900
     assert val_groups(d, va, 200) is None  # muy pocas filas M-D: validación conjunta
+
+
+def test_near_cap_and_diversity():
+    core = ['a', 'b', 'c', 'd', 'e']
+    rows = [((i,), _t(f'n{i}', core + [f'x{i}']), 'metavgc') for i in range(8)]   # 8 equipos con 5 de 6 iguales
+    rows += [((8,), _t('clon', core + ['x0'], item='z'), 'replay'), ((9,), _t('otro', _sp('tw', 1)), 'replay')]
+    keep, out = P3.near_filter(rows, [], 3)
+    assert [r[1].name for r in keep] == ['n0', 'n1', 'n2', 'clon', 'otro'] and len(out) == 5   # clon: igual a n0, casi igual a 2
+    assert len(P3.near_filter(rows, [_t('base', core + ['y'])], 3)[0]) == 4       # los de v2 también cuentan
+    same = [((i,), _t(f'c{i}', core + ['x0'], item=str(i)), 'replay') for i in range(3)]
+    assert len(P3.near_filter(same, [], 1)[0]) == 3                               # los clones exactos los limita CAP
+    d = P3.diversity([r[1] for r in rows[:8]])
+    assert d['casi_iguales'] == {'media': 7.0, 'p90': 7, 'max': 7} and d['especies'] == 13 and d['combinaciones'] == 8
+    cands = [(_t(f'{c}{i}', _sp(c, 100 + i)), 'replay', 1) for c in CLS for i in range(10)] + [(r[1], r[2], 1) for r in rows[:8]]
+    cls = lambda t: CLS.get(t.mons[0].species[:2], 'clima')  # noqa: E731
+    chosen, reserve, rep = P3.select(cands, [], cls, 3)
+    assert rep['sobre_tope_de_casi_iguales'] == 5 and len(chosen) + len(reserve) == len(cands) and rep['cumple_cuotas']
+    assert P3.select(cands, [], cls)[2]['elegidos'] >= rep['elegidos']
+
+
+def test_previous_pool_keeps_its_sides(tmp_path):
+    teams = [_t(f'{c}{i}', _sp(c, i)) for c in CLS for i in range(20)]
+    chosen = [(t, 'replay', cls_of(t)) for t in teams]
+    v2 = {'train': [], 'eval': [], 'val': []}
+    old = P3.make_split_v3(chosen, [], v2)
+    (tmp_path / 'team_split_v3.json').write_text(json.dumps(old))
+    (tmp_path / 'teams_md.json').write_text(json.dumps([P3._team_row(*c) for c in chosen]))
+    more = chosen + [(t, 'metavgc', cls_of(t)) for t in (_t(f'{c}{i}', _sp(c, i)) for c in CLS for i in range(20, 60))]
+    free, kept = P3.make_split_v3(more, [], v2), P3.make_split_v3(more, [], v2, P3.prev_sides(tmp_path))
+    assert set(old['eval_md']) <= set(kept['eval_md']) and set(old['val']) <= set(kept['val'])
+    assert not set(old['train']) & set(kept['eval_md'])
+    assert set(old['train']) & set(free['eval_md'])   # sin heredar, equipos de entrenamiento pasaban a evaluación

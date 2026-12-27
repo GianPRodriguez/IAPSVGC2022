@@ -136,3 +136,24 @@ def test_curve_reads_missing_data():
                 {'combate': pl, 'vista previa': pl})
     assert r['combate']['faltan_datos'] and not r['vista previa']['faltan_datos']
     assert 'faltan datos' in P.curve_md(r)
+
+
+def test_reward_report_two_arms_holm(tmp_path):
+    from showdown.rl import f_bc_report as F
+    _f_diag(tmp_path, 1)
+    for s in range(3):
+        d = tmp_path / f's{s}' / 'diag'
+        for f in list(d.glob('*_bch*.json')):
+            (d / f.name.replace('_bch', '_fin')).write_text(f.read_text())
+            (d / f.name.replace('_bch', '_g99')).write_text((d / f.name.replace('_bch', '_ctl')).read_text())
+        (tmp_path / f's{s}' / 'fin').mkdir()
+        (tmp_path / f's{s}' / 'fin' / 'summary.json').write_text(json.dumps({'reeval': [{'score': s == 2}]}))
+    F.main([str(tmp_path), 'g99,fin'])
+    d = json.loads((tmp_path / 'f_bc.json').read_text(encoding='utf-8'))
+    assert d['adopta'] and d['brazo'] == 'fin' and d['R-FB1'] == {'g99': False, 'fin': True}
+    assert d['brazos']['fin']['p_holm'] == pytest.approx(2 * d['brazos']['fin']['mejora']['p'])
+    assert 'R-RG1 ❌' in (tmp_path / 'f_bc.md').read_text(encoding='utf-8')
+    env = F.next_env(tmp_path, 'g99,fin', 'viejo.pt', 'bcmd')
+    assert 's2/fin/final.pt' in env and "F_RW='--dense-until 0.000001'" in env and 'MOS=bcmd' in env
+    (tmp_path / 'f_bc.json').write_text(json.dumps({'adopta': False, 'brazo': None}))
+    assert F.next_env(tmp_path, 'g99,fin', 'viejo.pt', 'bcmd') == 'F_CK=viejo.pt\nMOS=bcmd\n'

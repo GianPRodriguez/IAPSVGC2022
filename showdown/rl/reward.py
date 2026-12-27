@@ -129,6 +129,21 @@ def compute_reward(
     )
 
 
+def dense_share(progress: float, until: float) -> float:
+    """§4.71: parte de la recompensa densa que queda. Baja en línea recta de 1 a 0 cuando ``progress`` llega a ``until``."""
+    if until <= 0:
+        return 1.0
+    return max(0.0, 1.0 - max(0.0, float(progress)) / float(until))
+
+
+def blend_reward(dense: float, *, share: float, terminated: bool, outcome: Optional[float]) -> float:
+    """``share`` · Candidato 2 + (1 − ``share``) · Candidato 1 (+1 / −1 al terminar; 0 en empate y en los demás turnos)."""
+    if share >= 1.0:
+        return float(dense)
+    sparse = float(outcome or 0.0) if terminated else 0.0
+    return float(share) * float(dense) + (1.0 - float(share)) * sparse
+
+
 def flip_reward_for_opponent(r: float) -> float:
     """Self-play symmetry: R_P2 = -R_P1 for the same transition."""
     return -float(r)

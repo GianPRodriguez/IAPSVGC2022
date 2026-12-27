@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.59** (BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.60** (reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -646,10 +646,19 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 - **Imitador para el ancla:** `train_bc --like <F>` entrena una red con la forma y las entradas de F. `build_dataset` guarda
   `obs_flags.json` y el entrenamiento falla si las entradas del conjunto y de la red no coinciden.
 
+## 31. BC reajustado con las partidas nuevas y pool v6 (26-12-2026, protocolo §4.70)
+
+- **Partidas:** foto `md_snapshot_v6` = robot espectador + BO3 + BO1 descargadas hasta que termine §4.63. Misma receta que §29.
+- **Equipos de la web:** `scrape_metavgc.append_from_sitemap` lee el índice completo de MetaVGC. El recorrido por enlaces veía unos 50
+  equipos M-D de más de 2 600. Los repartos que la ficha no trae se completan con el estándar y quedan marcados (`sp_estimado`).
+- **Diversidad:** `pool_v3 --near-cap 3`. Los grupos del pool v5 conservan su lado (`--prev`).
+- **Salida:** `~/iapsvgc_runs/bc_ref/base_v7.env`; informe `bc_refresh_report.py`.
+
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.60** | 2026-12-26 | §31: BC reajustado con partidas nuevas y pool v6 (protocolo §4.70), encolado. |
 | **0.59** | 2026-12-24 | §4.67 terminada (§5.62): la memoria de turnos no aporta; el contexto de la serie imita mejor la vista previa, pero pierde más series que la regla `arq`. Sigue el BC de §4.60 |
 | **0.58** | 2026-12-24 | `--freeze-base` y cola de §4.67: solo se entrena la memoria de turnos o el contexto de la serie |
 | **0.57** | 2026-12-24 | §4.62 terminada (§5.60): memoria de turnos y contexto de la serie no mejoran; las ramas casi no se entrenan al ajustar toda la red. Sigue el BC de §4.60 |

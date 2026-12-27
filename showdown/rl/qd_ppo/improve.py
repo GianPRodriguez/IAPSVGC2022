@@ -9,7 +9,7 @@ from showdown.rl.env import VGCEnv
 from showdown.rl.observation import build_observation_ppo
 from showdown.rl.ppo.agent import PPOAgent
 from showdown.rl.qd_ppo.mosaic import sample_mosaic_foe
-from showdown.rl.reward import RewardCandidate
+from showdown.rl.reward import RewardCandidate, blend_reward, dense_share
 from showdown.rl.train_log import TrainHeartbeat
 
 
@@ -71,11 +71,13 @@ def ppo_improve(
     heartbeat: Optional[TrainHeartbeat] = None,
     phase: str = '',
     foe_sampler=None,
+    dense_until: float = 0.0,
 ) -> Tuple[VGCEnv, int, dict]:
     """
     Collect up to ``steps`` env transitions under Cand. 2; hard-stop at t_total.
 
     ``foe_sampler(rng) -> str``: mosaico de rivales (por defecto el 25/25/50 de v1).
+    ``dense_until`` > 0 (§4.71): los premios intermedios bajan a 0 en esa fracción de ``t_total``; después solo cuenta ganar.
     Returns (env, steps_taken, metrics).
     """
     sampler = foe_sampler or sample_mosaic_foe
@@ -86,6 +88,7 @@ def ppo_improve(
         return _ppo_improve_vec(
             agent, env, budget=budget, rng=rng, global_steps=global_steps,
             use_mosaic=use_mosaic, heartbeat=heartbeat, phase=phase, sampler=sampler,
+            t_total=t_total, dense_until=dense_until,
         )
     env.reward_candidate = RewardCandidate.DENSE
     if budget <= 0:
@@ -121,7 +124,9 @@ def ppo_improve(
             boot_v = _bootstrap_value(agent, next_obs)
 
         agent.observe(
-            obs=obs, a1=a1, a2=a2, logp=logp, reward=float(reward_t), value=value,
+            obs=obs, a1=a1, a2=a2, logp=logp, value=value,
+            reward=blend_reward(reward_t, share=dense_share((int(global_steps) + local) / max(1, int(t_total)), dense_until),
+                                terminated=bool(terminated), outcome=info.get('outcome')),
             terminated=bool(terminated), m1=m1, m2=m2,
             skip_buffer=skip, trunc_reason=trunc_reason,
             bootstrap_value=boot_v,
@@ -162,7 +167,7 @@ def ppo_improve(
 
 
 def _ppo_improve_vec(agent, venv, *, budget, rng, global_steps, use_mosaic, heartbeat, phase,
-                     sampler=sample_mosaic_foe):
+                     sampler=sample_mosaic_foe, t_total=1, dense_until=0.0):
     """Versión vectorizada: mismas reglas (Cand. 2, mosaico por episodio, update al llenar)."""
     from showdown.rl.vec_rollout import run_vec_rollout
 
@@ -174,6 +179,7 @@ def _ppo_improve_vec(agent, venv, *, budget, rng, global_steps, use_mosaic, hear
         agent.use_vec_buffer(n)
     venv.set_reward(RewardCandidate.DENSE.value)
     metrics: dict = {}
+    seen = 0
 
     def act_fn(obs, m1, idx):
         a1, a2, logp, value, m2 = agent.act_batch(
@@ -182,10 +188,14 @@ def _ppo_improve_vec(agent, venv, *, budget, rng, global_steps, use_mosaic, hear
         return {'a1': a1, 'a2': a2, 'logp': logp, 'value': value, 'm2': m2}
 
     def on_step(i, rec):
+        nonlocal seen
         r = rec['result']
+        share = dense_share((int(global_steps) + seen) / max(1, int(t_total)), dense_until)
+        seen += 1
         agent.observe(
             obs=rec['obs'], a1=rec['a1'], a2=rec['a2'], logp=rec['logp'],
-            reward=float(r['reward']), value=rec['value'],
+            reward=blend_reward(r['reward'], share=share, terminated=bool(r['terminated']), outcome=r['info'].get('outcome')),
+            value=rec['value'],
             terminated=bool(r['terminated']), m1=rec['m1'], m2=rec['m2'],
             skip_buffer=rec['skip'], trunc_reason=r['info']['trunc_reason'],
             bootstrap_value=rec['boot_v'], env_index=i,

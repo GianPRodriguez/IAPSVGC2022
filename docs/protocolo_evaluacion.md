@@ -4052,6 +4052,93 @@ poniendo cada una en cero (`RL_TACTIC_BLANK`); esa medida es exploratoria.
 **Código:** `EXP=entradas scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_entradas`), `showdown/rl/tactic_obs.py`,
 `train2 --obs-tactic 1`, `showdown/rl/f_bc_report.py`, `tests/test_obs_tactic.py`. Detalle del bloque: rl_env_spec v1.53.
 
+### 4.70 BC reajustado con las partidas nuevas y pool v6 (26-12-2026, prerregistrado antes de medir)
+
+**Pedido del usuario (26-12-2026).** Antes de comparar recompensas (§4.71), dar al BC un entrenamiento más con las partidas nuevas
+del robot espectador y del repositorio de Showdown, y agregar los equipos M-D nuevos de la web. El pool debe seguir siendo diverso.
+
+**Motivo.** §5.59 midió que al BC todavía le faltan datos M-D. Además, el recolector de MetaVGC estaba perdiendo casi todos los equipos:
+seguía enlaces en vez del índice del sitio (que falló por tiempo) y descartaba las fichas a las que les falta el reparto de algún Pokémon.
+Tenía 53 equipos M-D; el índice lista 2 659 cuyo enlace nombra Reg M-D.
+
+**Equipos: pool v6** (mismo armador que v3–v5, con dos reglas nuevas)
+
+| Regla | Valor |
+|---|---|
+| Cuota por arquetipo (sin cambio) | Cada una de las 5 clases, entre 10 y 35 % de los equipos M-D |
+| Clones (sin cambio) | Como mucho 3 equipos con los mismos 6 Pokémon |
+| **Casi iguales (nueva)** | Un equipo entra si comparte 5 de sus 6 Pokémon con menos de 3 de los que ya entraron |
+| **Lado heredado (nueva)** | Los grupos de clones del pool v5 conservan su lado: lo que era evaluación no pasa a entrenamiento, ni al revés |
+| Control | La cola se detiene si el v6 tiene menos especies, menos especies efectivas, menos combinaciones o más casi iguales por equipo que el v5 |
+| Repartos que la web no publica | El estándar (`convert.default_sp`), igual que en las hojas de repeticiones |
+
+El tope de 3 se eligió mirando solo medidas de diversidad (con 661 equipos de la web ya bajados y sin validador), nunca resultados de
+juego. Los rivales de entrenamiento siguen saliendo solo de M-D (`PS_TEAM_MD_PROB=1`).
+
+**BC.** Receta ganadora de §4.60, sin cambios: combate = etapa M-C ya entrenada y ajuste con todas las partidas M-D; vista previa = v2.1b y
+ajuste con M-D; 3 semillas cada una; m3 del combate elegido por validación. No se sigue desde el BC vigente: se repite el ajuste con todos
+los datos, para que las partidas viejas y nuevas pesen igual.
+
+| Regla | Condición |
+|---|---|
+| R-AC1 (combate) | No es peor: el límite superior del 95 % (un lado, por jugador) de la diferencia de NLL con el vigente es < +0,01, con ≥ 10 jugadores no vistos |
+| R-AC2 (vista previa) | Lo mismo |
+| R-AC3 (juego) | F' no le gana más al BC nuevo que al vigente (IC 95 % pareado que excluye 0; 200 partidas por clase, 1 000 pares) |
+
+- Cada pieza se adopta por separado si pasa su regla; si falla R-AC3, sigue el BC vigente entero. Se adopta con «no es peor» porque el nuevo
+  aprende de datos más recientes; una **mejora demostrada** se informa aparte (p con Holm, m = 2).
+- En las dos ramas, `base_v7.env` lleva el pool v6. El rival de evaluación `htr_md` sigue congelado.
+- §4.68, §4.69 y §4.71 usarán `base_v7.env` en sus dos brazos si esta cola termina bien. Por el cambio de pool y de BC, sus controles se
+  entrenan de nuevo: los de §4.61 ya no sirven.
+
+**Limitaciones.**
+- Desde la foto anterior (23-12) han pasado pocos días: se esperan pocas partidas nuevas y, por eso, una mejora pequeña del BC. El cambio
+  grande está en los equipos.
+- Los repartos de la web se parecen mucho entre equipos: pueden ser estimaciones del sitio, no los reales del jugador.
+- `eval_md` crece y cambia, así que sus porcentajes no se comparan con los de secciones anteriores.
+- Las partidas de nuestros agentes en el ladder no entran: son de 1000 a 1181 puntos, por debajo del umbral de 1200.
+
+**Código:** `scripts/server/bc_refresh_queue.sh` (marca `BCREF_DONE` en `bc_ref`, espera a §4.63), `scrape_metavgc.append_from_sitemap`,
+`pool_v3 --near-cap 3 --prev`, `showdown/human_bc/bc_refresh_report.py`, `tests/test_bc_refresh.py`, `tests/test_pool_v3.py`.
+
+### 4.71 F con otra recompensa: descuento 0,99 y premios intermedios que bajan (26-12-2026, prerregistrado antes de medir)
+
+**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Exige §4.70 terminada; se recomienda después de §4.68.
+
+**Pregunta.** ¿Mejora F si la recompensa mira más lejos, o si al final solo cuenta ganar?
+
+| Brazo | Descuento por turno | Premios intermedios (debilitar ±0,15; daño +0,05) |
+|---|---|---|
+| `ctl` | 0,95 | Siempre |
+| `g99` | **0,99** | Siempre |
+| `fin` | 0,95 | **Bajan en línea recta de 100 % a 0 en la primera mitad**; en la segunda solo cuentan +1 al ganar y −1 al perder |
+
+- **Motivo.** Con 0,95, una victoria a 7 turnos vale 0,70. Con los premios de hoy, ganar vale entre +1,35 y +1,8 según el margen, así que se
+  premia el margen además de la victoria.
+- **Lo ya probado.** Castigar los PS propios no ayudó (§5.24). El 0,99 solo tuvo un piloto de DDQN, corto y de una semilla (26 frente a 30 %
+  de victorias), que no concluye. No se premia cambiar de Pokémon: en el ladder no se demostró que cambiar más gane más.
+- **Arranque:** el F, la mezcla, el ancla y las entradas que deje la última corrida de F, y el BC y el pool de §4.70, en los tres brazos. +1M
+  pasos, optimizador nuevo y 3 semillas.
+- **Evaluación:** pareada como §4.61, con partidas nuevas (semillas desde 107000). La validación y la evaluación cuentan victorias, así que
+  no dependen de la recompensa.
+
+| Regla | Condición |
+|---|---|
+| R-RG1, R-RF1 (mejora) | Como R-FB1 (§4.61), `g99` > `ctl` y `fin` > `ctl`, con Holm (m = 2, α = 0,05) |
+| R-RG2, R-RF2 (sin retroceso) | Como R-FB2 (§4.61) |
+
+Se adopta el brazo que pase sus dos reglas; si pasan los dos, el que más gane en N2a `eval_md`. No se combinan sin medirlo aparte. Se
+informan sin decidir los cambios voluntarios por partida, el resultado contra el F de partida y el resultado solo contra H.
+
+**Limitaciones.**
+- El crítico de F aprendió con la recompensa vieja y tiene que reajustarse dentro del millón de pasos: puede perjudicar a `g99` y `fin`.
+- Sin premios intermedios la señal es más escasa y ruidosa. Por eso `fin` baja poco a poco.
+- Son nueve entrenamientos: a 7 u 8 h cada uno, unos 3 días, más la evaluación.
+- E (DDQN) no entra: primero hay que saber si sus valores Q aciertan (§4.65).
+
+**Código:** `EXP=recompensa scripts/server/f_bc_queue.sh` (marca `FBC_DONE` en `f_recompensa`), `train2 --gamma` y `--dense-until`,
+`showdown/rl/reward.py` (`blend_reward`), `showdown/rl/f_bc_report.py` (`g99,fin`), `tests/test_reward_mix.py`.
+
 ## 5. Plantilla de reporte
 
 | Hipótesis | Victorias / N | Tasa | IC 95 % (cluster) | p | p Holm | Semillas > 50 % | Veredicto |
@@ -7803,6 +7890,8 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
+| 2026-12-26 | **§4.70 prerregistrada y encolada** (usuario: «dale un entrenamiento adicional BC usando las nuevas partidas» y «agregar los nuevos equipos de la web»): BC reajustado y pool v6 tras §4.63. Diversidad (pedido del usuario): cuota por arquetipo, 3 clones y, nuevo, 3 casi iguales. |
+| 2026-12-26 | **§4.71 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa comparación»): F con descuento 0,99 o con premios intermedios que bajan a 0; va después de §4.70. |
 | 2026-12-24 | **§5.62 BC con base fija** (`BCRAMA_DONE ok` 06:25): R-RC1 ❌, R-RC2 ✅ (NLL −0,171), R-RC3 ❌; desplegada, la vista previa con contexto pierde más (F' +5,0 pts). Sigue `base_v6.env`. |
 | 2026-12-24 | **§5.61 ladder M-D** (`LADDER_DONE` 06:13): 45 de 188 series decididas (23,9 %), 53 rivales, rating final 1000–1089; sin diferencia clara entre F', I', J' y K'. |
 | 2026-12-24 | **§4.67 prerregistrada y encolada** (usuario): BC de §4.60 fijo y solo se entrena la rama nueva; exploratoria. |

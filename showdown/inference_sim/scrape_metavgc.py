@@ -175,12 +175,51 @@ def extract_title(html: str, slug: str) -> str:
     return slug
 
 
+_PAYLOAD_EVS = re.compile(r'"moves":(\[[^\]]*\]),"nature":"([^"]*)","evs":(\{[^}]*\}|null)')
+
+
+def payload_evs(html: str) -> Dict[tuple, Dict[str, int]]:
+    """(movimientos, naturaleza) -> reparto, de los datos que la página trae para sí misma. Sin los que faltan."""
+    out: Dict[tuple, Dict[str, int]] = {}
+    for mv, nat, ev in _PAYLOAD_EVS.findall(html.replace('\\"', '"')):
+        try:
+            sp, moves = json.loads(ev), json.loads(mv)
+        except json.JSONDecodeError:
+            continue
+        if sp and sum(int(v or 0) for v in sp.values()) > 0:
+            out.setdefault((_moves_key(moves), nat.strip().lower()),
+                           {k: int(sp.get(k) or 0) for k in ('hp', 'atk', 'def', 'spa', 'spd', 'spe')})
+    return out
+
+
+def _moves_key(moves) -> tuple:
+    return tuple(sorted(re.sub(r'[^a-z0-9]', '', unescape(str(m)).lower()) for m in moves))
+
+
+def _fill_missing_evs(mons: List[dict], html: str) -> Optional[List[Dict[str, int]]]:
+    """La web no publica el reparto de algunos Pokémon. A esos se les pone el estándar (``convert.default_sp``), como a las
+    hojas abiertas de las repeticiones. None si la página no trae ninguno."""
+    found = payload_evs(html)
+    rows = [found.get((_moves_key(m['moves']), m['nature'].strip().lower())) for m in mons]
+    if not any(rows):
+        return None
+    from showdown.human_bc.convert import default_sp
+    for m, r in zip(mons, rows):
+        if r is None:
+            m['sp_estimado'] = True
+    return [r or default_sp(m['species'], m['nature'], m['moves']) for m, r in zip(mons, rows)]
+
+
 def parse_team_page(url: str, html: str) -> Optional[dict]:
     slug = url.rstrip('/').split('/')[-1]
     mons = extract_mons_from_html(html)
     evs = extract_evs(html)
-    if len(mons) < 6 or len(evs) < 6:
+    if len(mons) < 6:
         return None
+    if len(evs) < 6:   # el orden de los títulos no sirve si falta alguno: se empareja por movimientos y naturaleza
+        evs = _fill_missing_evs(mons, html)
+        if not evs:
+            return None
     out_mons = []
     for mon, sp in zip(mons, evs):
         entry = {**mon, 'sp': sp}
@@ -436,6 +475,89 @@ def collect_and_parse(
     for u, e in errors[:12]:
         _safe_print(f' err {e} {u.split("/")[-1][:50]}')
     return teams
+
+
+def _fetch_retry(url: str, tries: int = 3, timeout: float = 180.0) -> str:
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode('utf-8', 'replace')
+        except Exception:  # noqa: BLE001
+            if i == tries - 1:
+                raise
+            time.sleep(3 * (i + 1))
+    raise RuntimeError(url)
+
+
+def append_from_sitemap(out: Path, *, workers: int = 3, cap: int = 0) -> dict:
+    """Todos los equipos cuyo enlace nombra la regulación activa, según el índice del sitio (robots.txt lo permite).
+
+    El recorrido por enlaces solo ve una parte: el 23-12-2026 dejó 53 equipos M-D de unos 2 600. Descarta los que ya están,
+    por enlace y por contenido. Reanudable: lo visitado sin éxito queda en ``<out>.vistos.json``. Falla si no lee el índice."""
+    from concurrent.futures import ThreadPoolExecutor
+    xml = _fetch_retry(BASE + '/sitemap.xml')
+    urls = [u for u in re.findall(r'<loc>([^<]+)</loc>', xml) if '/teams/' in u and '-by-' in u.rsplit('/', 1)[-1]
+            and '/pt/' not in u and '/es/' not in u]
+    slug = lambda u: u.rstrip('/').rsplit('/', 1)[-1]  # noqa: E731
+    named = [u for u in dict.fromkeys(urls) if (_MD_EVIDENCE.search(slug(u)) if REG == 'md' else is_reg_mc_slug(slug(u)))]
+    if not named:
+        raise RuntimeError('el índice del sitio no trae equipos de la regulación')
+    seen_path = Path(str(out) + '.vistos.json')
+    seen = json.loads(seen_path.read_text(encoding='utf-8')) if seen_path.is_file() else {}
+    teams = json.loads(out.read_text(encoding='utf-8')) if out.is_file() else []
+    base = list(teams)
+    if REG != 'mc':
+        base += json.loads((_HERE / REGS['mc']['out']).read_text(encoding='utf-8'))
+    have, sigs = {t.get('slug') for t in base}, {team_signature(t) for t in base}
+    todo = [u for u in named if slug(u) not in have and slug(u) not in seen]
+    todo = todo[:cap] if cap else todo
+    rep = {'indice': len(urls), 'de_la_regulacion': len(named), 'por_ver': len(todo), 'nuevos': 0, 'errores': 0}
+
+    def go(u):
+        try:
+            html = _fetch_retry(u, timeout=60)
+        except Exception as exc:  # noqa: BLE001 - se vuelve a intentar en la próxima corrida
+            return u, None, repr(exc)[:80]
+        time.sleep(0.12)
+        # El enlace ya nombra la regulación: basta con que la página la declare. Muchas citan además otra, por los
+        # equipos parecidos que enlazan.
+        ids = page_format_ids(html)
+        if ids and REGS[REG]['format'] not in ids:
+            return u, None, 'otro formato'
+        t = parse_team_page(u, html)
+        return u, t, '' if t else 'incompleto'
+
+    def save():
+        for p, x in ((out, teams), (seen_path, seen)):
+            tmp = Path(str(p) + '.tmp')
+            tmp.write_text(json.dumps(x, indent=1, ensure_ascii=False), encoding='utf-8')
+            tmp.replace(p)
+
+    with ThreadPoolExecutor(workers) as ex:
+        for i, (u, t, why) in enumerate(ex.map(go, todo), 1):
+            if t is None:
+                if why in ('otro formato', 'incompleto'):
+                    seen[slug(u)] = why
+                    rep[why] = rep.get(why, 0) + 1
+                else:
+                    rep['errores'] += 1
+            elif team_signature(t) in sigs:
+                seen[slug(u)] = 'repetido'
+                rep['repetido'] = rep.get('repetido', 0) + 1
+            else:
+                sigs.add(team_signature(t))
+                t['regulation'] = REG
+                teams.append(t)
+                rep['nuevos'] += 1
+                rep['con_reparto_estimado'] = rep.get('con_reparto_estimado', 0) + any(m.get('sp_estimado') for m in t['mons'])
+            if i % 200 == 0:
+                save()
+                _safe_print(f'[metavgc] {i}/{len(todo)} {rep}')
+    save()
+    rep['total'] = len(teams)
+    _safe_print(f'[metavgc] fin {rep}')
+    return rep
 
 
 def append_new_teams(want_new: int = 100, crawl_cap: int = 400) -> List[dict]:

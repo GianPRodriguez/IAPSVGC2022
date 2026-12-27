@@ -236,6 +236,8 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
 | 8 | F (luego I, J, K) | Solo entrena contra heurísticas y el BC | §4.68: 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes, 10 % I'/J'/K' | Cola preparada, sin encolar; va después de §4.61 y §4.63 |
 | 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | §4.69: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Comprobado en el ladder (`ladder_analisis_cambios.md`): hay un cambio claramente mejor 1,02 veces por partida y lo usa el 2,4 % (humanos, 24,4 %), pero entre humanos cambiar ahí no gana de forma demostrada (+1,8 puntos, IC de −1,5 a +4,7) | Cola preparada, sin encolar; prioridad baja: va después de §4.63 y §4.68, que atacan el hábito |
+| 10 | BC (y rivales de todos) | Faltan partidas M-D (§5.59) y el pool tenía 53 equipos de la web de más de 2 600 | §4.70: BC reajustado y pool v6, con tope de casi iguales para mantener la diversidad | Encolada; empieza al terminar §4.63 |
+| 11 | F | La recompensa descuenta mucho el futuro (0,95) y premia el margen, no solo ganar | §4.71: descuento 0,99, o premios intermedios que bajan a 0 | Cola preparada, sin encolar; exige §4.70 y conviene después de §4.68 |
 
 **Medida contra rivales reales (§5.61, 24-12):** F', I', J' y K' ganaron 45 de 188 series del ladder M-D (23,9 %). Ganarle al BC
 (≈ 71 %) no anticipa el resultado contra el ladder; esta es la cifra de partida para las mejoras de esta tabla.
@@ -297,3 +299,4 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 0.3 | 2026-12-23 | §5: orden acordado después del corte (primero BC, luego F, autojuego aplazado). Sin cambios en las hipótesis. |
 | 0.4 | 2026-12-24 | §5: autojuego preparado (§4.68) y propuesta de entradas nuevas a partir del ladder. Sin cambios en las hipótesis. |
 | 0.5 | 2026-12-26 | §5: entradas nuevas de F preparadas (§4.69), sin encolar. Sin cambios en las hipótesis. |
+| 0.6 | 2026-12-26 | §5: BC reajustado y pool v6 (§4.70, encolada) y recompensa de F (§4.71, sin encolar). Sin cambios en las hipótesis. |

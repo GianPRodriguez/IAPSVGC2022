@@ -24,6 +24,9 @@ Reglas (fijadas antes de ver el conjunto final):
 Los stat points no vienen en la hoja: se usa ``convert.default_sp`` y el reparto queda congelado al armar el pool. Por
 eso los equipos de repeticiones nunca alimentan el prior de SP.
 
+Desde el pool v6 (§4.70), dos opciones apagadas por defecto: ``--near-cap N`` limita los casi iguales (ver ``near_filter``) y
+``--prev DIR`` conserva el grupo de los equipos del pool anterior.
+
     python -m showdown.inference_sim.pool_v3 --make --meta metavgc_md.json --sheets hojas.json
     python -m showdown.inference_sim.pool_v3 --report
 
@@ -100,7 +103,47 @@ def class_quota(n: Dict[str, int], lo: float = MIN_CLASS, hi: float = MAX_CLASS)
     return {c: best.get(c, 0) for c in n}
 
 
-def select(cands: List[Tuple[object, str, int]], v2_teams: List, cls_of) -> Tuple[List, List, dict]:
+def _species(t) -> frozenset:
+    return frozenset(_id(m.species) for m in t.mons)
+
+
+def near_filter(rows: List[tuple], base: List, cap: int) -> Tuple[List[tuple], List[tuple]]:
+    """Diversidad: en orden de prioridad, un equipo entra si comparte 5 de sus 6 especies con menos de ``cap`` de los que ya
+    entraron. ``rows`` = [(clave, equipo, origen)]. Devuelve (entran, quedan en reserva)."""
+    from itertools import combinations
+    n = Counter(k for t in base for k in combinations(sorted(_species(t)), 5))
+    same = Counter(_species(t) for t in base)
+    keep, out = [], []
+    for r in sorted(rows, key=lambda x: x[0]):
+        s = _species(r[1])
+        fives = list(combinations(sorted(s), 5))
+        # Un clon exacto suma en sus 6 quintetos: no cuenta aquí, ya lo limita CAP. Un casi igual suma en uno solo.
+        if sum(n[k] - same[s] for k in fives) >= cap:
+            out.append(r)
+            continue
+        keep.append(r)
+        n.update(fives)
+        same[s] += 1
+    return keep, out
+
+
+def diversity(teams: List) -> dict:
+    """Medidas de diversidad para comparar pools: especies distintas y efectivas, combinaciones y casi iguales por equipo."""
+    from itertools import combinations
+    sets = [_species(t) for t in teams]
+    if not sets:
+        return {'equipos': 0}
+    c = Counter(x for s in sets for x in s)
+    tot = sum(c.values())
+    n, same = Counter(k for s in sets for k in combinations(sorted(s), 5)), Counter(sets)
+    near = sorted(sum(n[k] - same[s] for k in combinations(sorted(s), 5)) for s in sets)
+    return {'equipos': len(sets), 'combinaciones': len(same), 'especies': len(c),
+            'especies_efectivas': round(1 / sum((v / tot) ** 2 for v in c.values()), 1),
+            'casi_iguales': {'media': round(sum(near) / len(near), 2), 'p90': near[int(0.9 * (len(near) - 1))], 'max': near[-1]},
+            'mas_usadas_pct': {k: round(100 * v / len(sets), 1) for k, v in c.most_common(6)}}
+
+
+def select(cands: List[Tuple[object, str, int]], v2_teams: List, cls_of, near_cap: int = 0) -> Tuple[List, List, dict]:
     """(elegidos, reserva, informe). ``cands`` = [(equipo, origen 'metavgc'|'replay', jugadores distintos)]."""
     from showdown.inference_sim.team_split import clone_key, team_key
     known = {content_sig(t) for t in v2_teams}
@@ -125,8 +168,13 @@ def select(cands: List[Tuple[object, str, int]], v2_teams: List, cls_of) -> Tupl
         sup = max(n for _t, _s, n in v)
         for i, (t, src, n) in enumerate(v):  # i = número de copia: primero un equipo por grupo (diversidad)
             per.setdefault(cls[g], []).append(((in_v2[g] + i, src != 'metavgc', -sup, _h(team_key(t))), t, src))
-    quota = class_quota({c: len(v) for c, v in per.items()})
     chosen, reserve = [], []
+    if near_cap:   # antes de la cuota: así las clases se equilibran con los equipos que de verdad pueden entrar
+        keep, out_ = near_filter([(k, t, (src, c)) for c, v in per.items() for k, t, src in v], v2_teams, near_cap)
+        rep['sobre_tope_de_casi_iguales'] = len(out_)
+        reserve += [(t, src, c) for _k, t, (src, c) in out_]
+        per = {c: [(k, t, src) for k, t, (src, cc) in keep if cc == c] for c in per}
+    quota = class_quota({c: len(v) for c, v in per.items()})
     for c, v in per.items():
         v.sort(key=lambda x: x[0])
         chosen += [(t, src, c) for _k, t, src in v[:quota[c]]]
@@ -140,14 +188,18 @@ def select(cands: List[Tuple[object, str, int]], v2_teams: List, cls_of) -> Tupl
     return chosen, reserve, out
 
 
-def make_split_v3(chosen: List[Tuple[object, str, str]], v2_teams: List, v2_split: Dict[str, List[str]]) -> dict:
-    """Separación v3: la de v2 sin cambios + los nuevos por grupos completos, estratificada por clase."""
+def make_split_v3(chosen: List[Tuple[object, str, str]], v2_teams: List, v2_split: Dict[str, List[str]],
+                  prev: Optional[Dict[str, str]] = None) -> dict:
+    """``prev`` = {grupo de clones: lado} del pool anterior: esos grupos conservan su lado.
+
+    Separación v3: la de v2 sin cambios + los nuevos por grupos completos, estratificada por clase."""
     from showdown.inference_sim.team_split import clone_key, team_key
     v2_ev, v2_val = set(v2_split['eval']), set(v2_split['val'])
     side: Dict[str, str] = {}
     for t in v2_teams:
         k = team_key(t)
         side[clone_key(t)] = 'eval_md' if k in v2_ev else 'val' if k in v2_val else 'train'
+    side = {**(prev or {}), **side}
     new: Dict[str, List[str]] = {'train': [], 'val': [], 'eval_md': []}
     inherited = 0
     for c in sorted({c for _t, _s, c in chosen}):
@@ -232,7 +284,20 @@ def near_clones(split: dict, by_key: Dict[str, object]) -> dict:
     return {'eval_md_con_5_de_6_en_train': near, 'eval_md': len(split['eval_md'])}
 
 
-def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: bool = False) -> dict:
+def prev_sides(folder: Path) -> Dict[str, str]:
+    """Lado de cada grupo de clones en un pool ya armado (§4.70): lo que fue evaluación no pasa a entrenamiento ni al revés."""
+    from showdown.inference_sim.team_split import clone_key, team_key
+    split = json.loads((folder / 'team_split_v3.json').read_text(encoding='utf-8'))
+    ev, val = set(split['eval_md']), set(split['val'])
+    out: Dict[str, str] = {}
+    for r in json.loads((folder / 'teams_md.json').read_text(encoding='utf-8')):
+        k = team_key(r)
+        out[clone_key(r)] = 'eval_md' if k in ev else 'val' if k in val else 'train'
+    return out
+
+
+def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: bool = False, near_cap: int = 0,
+          prev: Optional[Path] = None) -> dict:
     from showdown.inference_sim import pool_v2 as P2
     from showdown.inference_sim.team_factory import load_scraped_teams, team_passes_item_clause
     from showdown.inference_sim.team_split import team_key
@@ -258,9 +323,9 @@ def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: b
     why = Counter(str((p or ['?'])[0])[:90] for _t, p in bad)
     n_before = len(cands)
     cands = [c for c in cands if id(c[0]) in legal]
-    chosen, reserve, rep = select(cands, base, _plan_class)
+    chosen, reserve, rep = select(cands, base, _plan_class, near_cap)
     v2_split = json.loads(P2.SPLIT_V2_PATH.read_text(encoding='utf-8'))
-    split = make_split_v3(chosen, base, v2_split)
+    split = make_split_v3(chosen, base, v2_split, prev_sides(Path(prev)) if prev else None)
     regs = dict(json.loads(P2.POOL_PATH.read_text(encoding='utf-8'))['regulacion'])
     regs.update({team_key(t): 'md' for t, _s, _c in chosen})
     by_key = {team_key(t): t for t in base} | {team_key(t): t for t, _s, _c in chosen}
@@ -272,6 +337,7 @@ def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: b
                 'heredan_lado_de_v2': split['heredan_lado_de_v2'],
                 'clase_train_nuevos': dict(Counter(cls[k] for k in new_train)),
                 'clase_eval_md': dict(Counter(cls[k] for k in split['eval_md'])),
+                'diversidad': diversity([t for t, _s, _c in chosen]), 'tope_casi_iguales': near_cap,
                 'vocabulario': coverage([t for t, _s, _c in chosen]), 'clones_cercanos': near_clones(split, by_key)})
     out.mkdir(parents=True, exist_ok=True)
     dump = lambda p, x: p.write_text(json.dumps(x, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')  # noqa: E731
@@ -289,11 +355,14 @@ def main(argv=None) -> int:
     ap.add_argument('--make', action='store_true')
     ap.add_argument('--meta', help='JSON de MetaVGC M-D (público)')
     ap.add_argument('--sheets', help='hojas.json de human_bc.md_snapshot')
+    ap.add_argument('--near-cap', type=int, default=0, help='tope de casi iguales (5 de 6 especies) por equipo; 0 = sin tope')
+    ap.add_argument('--prev', default='', help='carpeta build del pool anterior: sus grupos conservan el lado')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--report', action='store_true')
     a = ap.parse_args(argv)
     if a.make:
-        rep = build(Path(os.path.expanduser(a.meta)), Path(os.path.expanduser(a.sheets)), force=a.force)
+        rep = build(Path(os.path.expanduser(a.meta)), Path(os.path.expanduser(a.sheets)), force=a.force,
+                    near_cap=a.near_cap, prev=Path(os.path.expanduser(a.prev)) if a.prev else None)
     else:
         rep = json.loads(pool_path().read_text(encoding='utf-8'))['informe']
     print(json.dumps(rep, indent=1, ensure_ascii=False))

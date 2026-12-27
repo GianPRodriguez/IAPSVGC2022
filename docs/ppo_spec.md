@@ -278,6 +278,7 @@ Véase [`conclusion_eval_protocol.md`](conclusion_eval_protocol.md).
 
 | Versión | Fecha | Notas |
 |---|---|---|
+| **1.28** (pre-registrada) | 2026-12-26 | Protocolo §4.71: `train2 --gamma 0.99` y `--dense-until 0.5` (los premios intermedios bajan a 0 a mitad del entrenamiento). Apagados por defecto; γ sigue en 0,95 y la recompensa, en el Candidato 2. |
 | **1.27** (pre-registrada) | 2026-12-26 | Protocolo §4.69: `PPOConfig.obs_tactic` y `train2 --obs-tactic 1`, bloque táctico de 132 valores en la entrada (rl_env_spec v1.53). Apagado por defecto; sin él nada cambia. El ancla humana admite un imitador sin el bloque. |
 | **1.26** (pre-registrada) | 2026-12-23 | Protocolo §4.63: ancla humana, `train2 --bc-anchor` suma `coef · KL(π ‖ π_humana)` a la pérdida, con peso decreciente. Protocolo §4.62: `PPOConfig.turn_memory`, solo para el BC. Sin ellas el entrenamiento no cambia. |
 | **1.25** (autojuego, sin cambio de versión) | 2026-12-24 | Protocolo §4.68 (prerregistrado, sin correr): rivales `liga_pasado` (fotos de la política cada `LIGA_CADA` pasos) y `liga_fija` (checkpoints fijos), en `showdown/rl/league.py`. Red, observación y pérdida sin cambios. |

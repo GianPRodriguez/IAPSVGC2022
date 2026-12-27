@@ -40,7 +40,8 @@ from pathlib import Path
 from showdown.inference_sim import scrape_metavgc as S
 S.set_reg('md')
 S.OUT = Path(sys.argv[1])  # nunca el JSON del repositorio: el pool v2 queda congelado
-S.append_new_teams(1000, crawl_cap=8000)
+r = S.append_from_sitemap(S.OUT)  # el índice completo del sitio (§4.70); el recorrido por enlaces solo veía ~50
+sys.exit(1 if r['errores'] else 0)
 PY
 PM=$!
 wait $P3; rc=$?; [ $rc = 0 ] || bad=1; log "BO3 rc=$rc $(grep fin "$D/md_bo3.log" | tail -1)"
