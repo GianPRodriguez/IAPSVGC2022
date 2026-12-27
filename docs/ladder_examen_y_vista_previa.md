@@ -111,7 +111,7 @@ velocidad, campo y vida. Se aplica al ladder con los dos lados y se resta uno de
 
 ## 6. Propuesta para la vista previa de F
 
-Los pasos 1 y 2 están en el protocolo §4.73, sin encolar; el 2 está aplazado hasta tener un rival que castigue repetir. Los pasos 3 y 4 no tienen código ni reglas.
+Los pasos 1 y 2 están en el protocolo §4.73: el 1, encolado; el 2, aplazado hasta tener un rival que castigue repetir. Los pasos 3 y 4 no tienen código ni reglas.
 
 | Paso | Qué se hace | Qué debilidad ataca | Condición para seguir |
 |---|---|---|---|

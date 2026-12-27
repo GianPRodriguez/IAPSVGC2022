@@ -4198,7 +4198,7 @@ global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahor
 
 ### 4.73 Vista previa de F: medir el techo y variar entre partidas (27-12-2026, prerregistrado antes de medir)
 
-**Estado:** paso 1 listo, **sin encolar**, espera el OK del usuario. Paso 2 programado pero aplazado: falta un rival que castigue repetir
+**Estado:** paso 1 **encolado** el 27-12-2026 con el OK del usuario; empieza cuando §4.71 termine bien. Paso 2 programado pero aplazado: falta un rival que castigue repetir
 (comprobación al final). No entrena nada.
 
 **Motivo** (`ladder_examen_y_vista_previa.md`): en el ladder F repite la pareja inicial el 98 % de las veces tras perder, usa 2 o 3 de las 90
@@ -8039,6 +8039,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
 | 2026-12-26 | **§4.70 prerregistrada y encolada** (usuario: «dale un entrenamiento adicional BC usando las nuevas partidas» y «agregar los nuevos equipos de la web»): BC reajustado y pool v6 tras §4.63. Diversidad (pedido del usuario): cuota por arquetipo, 3 clones y, nuevo, 3 casi iguales. |
+| 2026-12-27 | **§4.73, paso 1 encolado** (usuario: «deja en cola medir el techo de la vista previa»), sin cambios en las reglas; corre tras §4.71. |
 | 2026-12-27 | **§4.73 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas sin lanzarlos todavía»): techo de la vista previa de F (90 formaciones por enfrentamiento) y variar la formación entre partidas (`sorteo`, `cambia`). El paso 2 queda aplazado: en la comprobación previa, el rival que se adapta no castigó repetir (−1,3 puntos, p = 0,27). |
 | 2026-12-26 | **§4.72 (parte A), §4.68, §4.69 y §4.71 encoladas en cadena** (usuario: «primero el autojuego, luego las entradas nuevas, encola 4,5,6»). Cada una parte de lo que adopte la anterior; los controles idénticos se comparten. |
 | 2026-12-26 | **§4.72 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de esa prueba BC por arquetipo sin lanzarla todavía»): copias del BC afinadas por clase; parte A imitación y juego, parte B entrenamiento de F. Corregido el nombre de la copia de Trick Room en el rival. |
