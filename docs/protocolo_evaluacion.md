@@ -4180,7 +4180,8 @@ Se adopta la copia que pasa las dos; en las demás clases sigue el global. Una *
 global sin avisar. No afecta a ningún resultado, porque nunca hubo copias. Ahora las dos colas se detienen si la copia no juega.
 
 **Limitaciones.**
-- Terreno y sin plan tienen pocas decisiones: pueden no pasar R-CA1 aunque la idea sea buena.
+- Clima y trick room tienen pocos datos: con el conjunto v5, 9 394 y 6 279 decisiones de entrenamiento y solo 12 y 11 jugadores de prueba
+  (tailwind: 32 192 y 43). Pueden no pasar R-CA1 aunque la idea sea buena. Contado en un ensayo que comparó el BC consigo mismo.
 - Los jugadores de prueba son los mismos que deciden §4.70.
 - Con 400 partidas, R-CA2 solo detecta diferencias grandes (IC de unos ±6 puntos): evita copias claramente peores, no prueba que sean más fuertes.
 - Durante el entrenamiento, la validación de `cls` también usa las copias; por eso ese puntaje no se compara entre brazos.
