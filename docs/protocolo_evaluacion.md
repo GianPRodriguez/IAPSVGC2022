@@ -4144,7 +4144,7 @@ informan sin decidir los cambios voluntarios por partida, el resultado contra el
 
 ### 4.72 Un BC por arquetipo frente al BC global (26-12-2026, prerregistrado antes de medir)
 
-**Estado:** preparada, sin encolar (el usuario pidió código y reglas). Exige §4.70 terminada.
+**Estado:** parte A encolada el 26-12-2026 con el OK del usuario; espera a que §4.70 termine bien. Parte B sin encolar.
 
 **Pregunta del usuario.** ¿Entrenaría mejor F si el rival humano tuviera un BC por arquetipo, en vez de uno global?
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Un BC por arquetipo frente al BC global (protocolo §4.72, parte A). Se lanza aparte, con el OK del usuario.
-#   0. exige BCREF_DONE ok (§4.70)  1. pruebas  2. 15 ajustes: 5 clases × 3 semillas, desde el BC de base_v7.env
+#   0. espera BCREF_DONE ok (§4.70)  1. pruebas  2. 15 ajustes: 5 clases × 3 semillas, desde el BC de base_v7.env
 #   3. NLL por clase en jugadores no vistos  4. juego contra F' solo con las clases que imitan mejor  5. decisión
 #   Salida: clases/<clase>/bc.pt con las copias adoptadas (puede quedar vacía). No cambia base_v7.env ni entrena a F: eso
 #   es la parte B, EXP=arquetipos bash scripts/server/f_bc_queue.sh.   Marca: BCCLS_DONE. Reanudable.
@@ -50,6 +50,7 @@ jget() { python -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.arg
 
 log "un BC por arquetipo (§4.72, parte A) en $(git rev-parse --short HEAD) ($REPO)"
 case "$REPO" in */iapsvgc_scratch/md/*) ;; *) finish 1 "ERROR: debe correr en la carpeta M-D (motor M-D)";; esac
+while [ ! -e "$BCREF/BCREF_DONE" ]; do sleep 300; done
 grep -q "BCREF_DONE ok" "$BCREF/queue.log" 2>/dev/null || finish 1 "ERROR: §4.70 no terminó bien"
 # shellcheck disable=SC1091
 source "$BCREF/base_v7.env" || finish 1 "ERROR: falta base_v7.env"
