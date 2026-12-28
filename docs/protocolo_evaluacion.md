@@ -4155,7 +4155,7 @@ informan sin decidir los cambios voluntarios por partida, el resultado contra el
 
 ### 4.72 Un BC por arquetipo frente al BC global (26-12-2026, prerregistrado antes de medir)
 
-**Estado:** parte A encolada el 26-12-2026 con el OK del usuario; espera a que §4.70 termine bien. Parte B sin encolar.
+**Estado:** parte A terminada el 28-12 (`_v23`, código `c39bdb5`): ninguna copia adoptada, §5.66. La parte B no corre.
 
 **Pregunta del usuario.** ¿Entrenaría mejor F si el rival humano tuviera un BC por arquetipo, en vez de uno global?
 
@@ -5379,6 +5379,33 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.66 Un BC por arquetipo (§4.72, parte A): ninguna copia se adopta; sigue el BC global (28-12-2026, código `c39bdb5`)
+
+Cola `bc_class_queue.sh` en `_v23`, el 28-12 hasta las 06:48 (`BCCLS_DONE ok`). Global = combate de `base_v7.env` (§5.65).
+
+**R-CA1: imitación en decisiones de su clase, jugadores no vistos** (NLL: menos es mejor)
+
+| Clase | Decisiones de entrenamiento | Jugadores de prueba | Global | Copia | Diferencia [IC 95 %] | p Holm | R-CA1 |
+|---|---|---|---|---|---|---|---|
+| Clima | 13 325 | 14 | 1,369 | 1,373 | +0,005 [−0,007, +0,013] | 1,00 | ❌ |
+| Sin plan | 13 611 | 28 | 1,299 | 1,304 | +0,005 [−0,006, +0,018] | 1,00 | ❌ |
+| Tailwind | 124 989 | 44 | 1,406 | 1,391 | −0,014 [−0,025, −0,011] | 0,001 | ✅ |
+| Terreno | 13 349 | 24 | 1,411 | 1,410 | −0,002 [−0,008, +0,005] | 1,00 | ❌ |
+| Trick Room | 7 428 | 15 | 1,374 | 1,382 | +0,008 [−0,003, +0,016] | 1,00 | ❌ |
+
+**R-CA2: juego, solo Tailwind** (400 partidas pareadas)
+
+| F' contra el global | F' contra la copia | Diferencia [IC 95 %] | R-CA2 (≤ 0) |
+|---|---|---|---|
+| 78,2 % | 82,8 % | +4,5 [−0,8, +9,8] | ❌ |
+
+**Decisión.** Sigue el BC global en las 5 clases. La parte B (entrenar a F con las copias) no se puede correr: exige al menos una copia adoptada.
+
+**Lectura.**
+- Solo mejora la imitación la clase con muchos datos: Tailwind tiene unas 9 a 17 veces más decisiones que las demás. En clima y Trick Room
+  hay pocos datos y 14 y 15 jugadores de prueba, así que no se descarta que la idea sirva con más partidas.
+- En Tailwind la copia imita mejor, pero no juega mejor: F' le ganó 4,5 puntos más. La diferencia no está demostrada (el IC incluye 0).
 
 ### 5.65 BC reajustado y pool v6 (§4.70): entra el combate nuevo (R-AC1 ✅, R-AC3 ✅), la vista previa no (R-AC2 ❌) (28-12-2026, código `9441975`)
 

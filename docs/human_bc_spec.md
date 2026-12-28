@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.62** (§4.70 medida: combate nuevo y pool v6, protocolo §5.65; copias por arquetipo preparadas, protocolo §4.72; reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.63** (§4.70 medida: combate nuevo y pool v6, protocolo §5.65; copias por arquetipo medidas y no adoptadas, protocolo §5.66; reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -660,6 +660,7 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.63** | 2026-12-28 | Resultado de §4.72, parte A (protocolo §5.66): ninguna copia por arquetipo adoptada; sigue el BC global. |
 | **0.62** | 2026-12-28 | §31: resultado de §4.70 (protocolo §5.65): combate nuevo adoptado, vista previa sin cambio, pool v6. |
 | **0.61** | 2026-12-26 | Copias por arquetipo (§4.26) con prueba propia (protocolo §4.72), sin encolar: `bc_class_queue.sh`, `bc_class_report.py`. Corregido: el rival no encontraba la copia de `trick_room`. Nunca hubo copias, así que no cambia ningún resultado. |
 | **0.60** | 2026-12-26 | §31: BC reajustado con partidas nuevas y pool v6 (protocolo §4.70), encolado. |
