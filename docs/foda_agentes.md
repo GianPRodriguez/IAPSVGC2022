@@ -228,7 +228,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | Orden | Agente | Punto débil | Acción | Estado |
 |---|---|---|---|---|
 | 1 | BC | Pocos datos M-D; vista previa débil; sin memoria de turnos | §4.60; después, §4.62 | §4.60 terminada: combate mejor con M-C + ajuste M-D, y faltan datos (§5.59); §4.62 terminada: memoria y contexto no mejoran con esa receta (§5.60); §4.67 con el BC fijo: el contexto predice mejor la vista previa, pero no juega mejor (§5.62). Sigue el BC de §4.60 |
-| 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %) y §4.63 (ancla humana), con rivales del pool v5 | §4.61 terminada el 26-12: subir el BC al 50 % no mejora (−0,9 pts [−3,0, +1,0], §5.63); sigue el 25 %. §4.63 encolada a continuación |
+| 2 | F | Entrena poco contra juego humano (BC 25 %); equipos nuevos −28 pts (§5.56) | §4.61 (BC 50 %) y §4.63 (ancla humana), con rivales del pool v5 | §4.61 terminada el 26-12: subir el BC al 50 % no mejora (−0,9 pts [−3,0, +1,0], §5.63); sigue el 25 %. §4.63 terminada el 28-12: el ancla humana tampoco mejora (−0,4 pts [−2,4, +1,4], §5.64) |
 | 3 | F | Primera partida de la serie, Trick Room y clima (escalera en curso) | Diagnóstico al cerrar la escalera (§4.58) | Espera datos |
 | 4 | E | No se separa de las heurísticas | §4.65: revisar valores Q; si fallan, retornos de 3 pasos | Cola preparada, sin encolar |
 | 5 | G | Valora las hojas con un rollout heurístico | §4.64: red de F como prior de la raíz (el valor en las hojas queda fuera por costo) | Cola preparada, sin encolar |
@@ -253,8 +253,8 @@ FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61
 
 | Debilidad o amenaza | Evidencia | ¿La cubre la cola? |
 |---|---|---|
-| Rinde mal contra personas | F' ganó 15 de 48 series (31 %) | En parte: §4.63 y §4.70, de forma indirecta |
-| Casi nunca cambia de Pokémon | F' 0,05 por partida; rivales de los cuatro agentes, 0,95 | En parte: §4.63 y §4.69; §4.68 puede ayudar o reforzar el hábito |
+| Rinde mal contra personas | F' ganó 15 de 48 series (31 %) | §4.63 no mejoró a F (§5.64); queda §4.70, de forma indirecta |
+| Casi nunca cambia de Pokémon | F' 0,05 por partida; rivales de los cuatro agentes, 0,95 | Con el ancla (§5.64), 0,43 por partida frente a 0,34, pero no se adoptó. En parte: §4.69; §4.68 puede ayudar o reforzar el hábito |
 | Ataca más a un Protect * | 16,4 % de sus movimientos frente a 10,1 % | En parte: §4.69 incluye los hábitos de Protect del rival |
 | Premia el margen y no solo ganar | Definición de la recompensa | Sí: §4.71 |
 | F-A1, perdió nivel al pasar a 5 equipos | −8,9 en N2b (§5.50) | En parte: más entrenamiento, sin medida directa contra aquel F |

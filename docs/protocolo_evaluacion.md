@@ -3845,8 +3845,7 @@ rival de la prueba de fuerza.
 **Incidencia (28-12):** la evaluación cerró a las 05:59 con 53 de 54 pruebas. `s2/n2amd_anc_trick_room` se cortó dos veces porque una
 partida no inició en 90 s. Se reanudó a las 06:16 solo para esa prueba, con las mismas semillas y sin mirar los resultados de los brazos.
 
-**Estado:** encolada el 24-12 con el OK del usuario (`_v21`, `f_ancla_queue.sh`). Arranca sola cuando §4.61 termine bien y usa el F, la
-mezcla y el BC que deje. Las reglas no cambian.
+**Estado:** terminada el 28-12 (`_v21`, código `65aec6b`); resultados en §5.64.
 
 **Pregunta.** ¿Mejora F si durante el PPO se castiga alejarse de lo que jugaría un humano?
 
@@ -5451,6 +5450,46 @@ Cuotas del v6: Tailwind 35,0 % (en el tope), Trick Room 17,6 %, terreno 16,8 %, 
 casi no cambia. La vista previa nueva empeora en las 3 semillas; la causa no se investigó.
 
 **Incidencia.** Desde las 06:16 corrió a la vez una prueba suelta de §4.63, con otros puertos y otra caché. No comparten datos.
+
+### 5.64 F con el imitador humano como ancla (§4.63): no mejora (R-FA1 ❌, R-FA2 ❌); sigue F' (28-12-2026, código `65aec6b`)
+
+Cola `f_ancla_queue.sh` en `_v21`, del 26-12 al 28-12 07:16 (`FBC_DONE ok`): 3 entrenamientos de unas 8 h con peso 0,02 y 54 pruebas. Los
+tres controles son los de §4.61 (desviación declarada en §4.63).
+
+| Medida (partidas pareadas) | Pares | Sin ancla | Con ancla | Diferencia [IC 95 %] |
+|---|---|---|---|---|
+| N2a `eval_md` (principal) | 2 880 | 70,7 % | 70,2 % | −0,4 [−2,4, +1,4] |
+| N2a `eval` | 2 880 | 73,8 % | 73,5 % | −0,2 [−2,2, +1,6] |
+| N2b (heurísticas) | 2 880 | 81,6 % | 82,4 % | +0,8 [−0,9, +2,4] |
+| Terreno y sin plan, `eval_md` (descriptivo) | 960 | 66,9 % | 69,2 % | +2,3 [−1,2, +5,5] |
+
+| Regla | Indicador | Resultado |
+|---|---|---|
+| R-FA1 (mejora) | p = 0,68; por semilla +2,3, −1,4 y −2,2 | ❌ |
+| R-FA2 (sin retroceso) | Cota inferior: N2b −0,6 (cumple), N2a `eval` −1,8 (no cumple > −1,5) | ❌ |
+
+| Por clase y rival (descriptivo) | Sin ancla | Con ancla | Diferencia [IC 95 %] |
+|---|---|---|---|
+| Clima, `eval_md` | 67,7 % | 65,8 % | −1,9 [−5,2, +1,7] |
+| Trick Room, `eval_md` | 72,3 % | 73,5 % | +1,2 [−2,0, +4,5] |
+| Tailwind, `eval_md` | 72,0 % | 71,4 % | −0,6 [−4,1, +2,8] |
+| Clima, `eval` | 68,6 % | 70,2 % | +1,6 [−1,7, +4,9] |
+| Trick Room, `eval` | 77,0 % | 78,4 % | +1,5 [−1,7, +4,7] |
+| Tailwind, `eval` | 75,7 % | 72,0 % | −3,8 [−7,2, −0,4] |
+| Solo H, `eval_md` | 66,9 % | 66,4 % | −0,5 [−3,4, +2,3] |
+| Solo H, `eval` | 70,0 % | 71,5 % | +1,5 [−1,2, +4,2] |
+
+**Decisión.** No se adopta. `f_next.env` deja el mismo F' (`mega_fix/mega/final.pt`) y la mezcla `bcmd`. §4.68 corre sin ancla en los dos
+brazos.
+
+**Lectura.**
+- **Sin mejora detectable:** una mejora de más de 1,4 puntos en la medida principal es poco compatible con los datos. Tampoco se demuestra
+  que el ancla empeore a F.
+- **Tailwind en `eval`** es el único intervalo por clase que excluye 0, pero son 8 comparaciones sin corregir y en `eval_md` no se repite.
+- **Cambios voluntarios por partida:** 0,34 sin ancla y 0,43 con ella (descriptivo, sin prueba). Sigue lejos del 0,95 de los rivales del ladder.
+- **Alcance:** se probó un peso (0,02) que baja hasta 0 durante +1M pasos. No dice nada de un ancla constante o más fuerte. Los pilotos de
+  0,05 y 0,1 tuvieron peor validación, con una sola semilla. Tampoco mide el juego contra personas.
+- §4.61 y §4.63 comparten controles: no son dos pruebas independientes.
 
 ### 5.63 F con el BC al 50 % (§4.61): no mejora frente al 25 % (R-FB1 ❌, R-FB2 ❌); sigue F' con el mosaico `bcmd` (26-12-2026, código `9c5b0c6`)
 
