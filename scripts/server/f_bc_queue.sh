@@ -15,7 +15,7 @@
 #           parte A (bc_class_queue.sh). Exige BCCLS_DONE ok y al menos una copia.
 #   Los dos usan el BC de $BASE_ENV (§4.60, o base_v7.env si pasa §4.62) y rivales solo M-D. Evaluación pareada como §4.56.
 #   0. espera BCPRE_DONE ok  1. pruebas  1b. (ancla) imitador con la obs de F y piloto del peso  2. humo
-#   3. seis entrenamientos, en serie  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
+#   3. seis entrenamientos, en serie (liga, entradas y recompensa: revisión tras 2 semillas, §4.74)  4. evaluación  5. informe y f_next.env (F y mosaico para lo que siga)
 #   Marca: FBC_DONE. Reanudable.
 #   Ancla: EXP=ancla bash scripts/server/f_bc_queue.sh
 #   Autojuego: EXP=liga bash scripts/server/f_bc_queue.sh
@@ -45,6 +45,7 @@ POOL5=${POOL5:-$HOME/iapsvgc_data/pool5}
 F_CK=${F_CK:-$HOME/iapsvgc_runs/mega_fix/mega/final.pt}
 SEEDS=(0 1 2)
 WAIT=${WAIT:-1}
+PARADA=${PARADA:-$(case "$EXP" in liga|entradas|recompensa) echo 1;; *) echo 0;; esac)}   # §4.74: revisión tras 2 semillas
 SMOKE_ONLY=${SMOKE_ONLY:-0}
 JOBS=${JOBS:-6}
 CACHE_GB=${CACHE_GB:-120}
@@ -221,8 +222,9 @@ arm_eval() {  # brazo semilla: los dos brazos de una semilla juegan las mismas p
   mkdir -p "$d"
   for c in clima trick_room tailwind; do
     launch "$d/n2amd_${arm}_$c" ppo "$ck" eval_md "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
-    launch "$d/n2a_${arm}_$c" ppo "$ck" eval "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
+    [ "${SOLO_MD:-0}" = 1 ] || launch "$d/n2a_${arm}_$c" ppo "$ck" eval "$sb" htr_env mcts_h,human_bc --foe-class "$c" --paired --games "$G_RULE"
   done
+  [ "${SOLO_MD:-0}" = 1 ] && return 0
   launch "$d/n2b_$arm" ppo "$ck" eval "$sb" '' "$NI" --games "$G_NB"
   if [[ " liga entradas recompensa arquetipos " == *" $EXP "* ]]; then launch "$d/h2h_$arm" ppo "$ck" eval "$sb" h2h_env liga_fija --games "$G_H2H"; fi
   for c in sin_plan terreno; do
@@ -232,9 +234,9 @@ arm_eval() {  # brazo semilla: los dos brazos de una semilla juegan las mismas p
 }
 finish_eval() {
   local o miss s a
-  for _ in 1 2; do
+  for _ in 1 2 3; do   # una partida que no inicia en 90 s corta la prueba: hasta 3 intentos (§4.63, incidencia)
     EXPECT=()
-    for s in "${SEEDS[@]}"; do for a in ctl $ARM; do arm_eval "$a" "$s"; done; done
+    for s in "${EV_SEEDS[@]}"; do for a in ctl $ARM; do arm_eval "$a" "$s"; done; done
     wait; miss=0
     for o in "${EXPECT[@]}"; do [ -s "$o.json" ] || miss=$((miss + 1)); done
     [ $miss = 0 ] && break
@@ -348,19 +350,15 @@ fi
 printf '%s\n' "F=$F_CK" "mezcla=$MOS_CTL" "ancla=${ANC_CTL[*]:-}" "recompensa=${F_RW:-}" "clases=${F_CLS:-}" "bc=$MDBASE_BC" "vista=$MDBASE_BC_PREVIEW" \
   "pool=$PS_POOL_V3_DIR" "f_pv=$F_PV" "pasos=$T_EXTRA" "entornos=$NENV" "liga=$LIGA_CK_QD" "codigo=$(git rev-parse HEAD)" > "$OUT/receta_ctl.txt"
 [ -n "${CTL_DE:-}" ] && reusar_controles "$CTL_DE"
-for s in "${SEEDS[@]}"; do
-  mkdir -p "$OUT/s$s"
-  for a in ctl $ARM; do
-    train_arm "$a" "$s" "$OUT/s$s/$a" "$T_EXTRA" || finish 1 "ERROR: entrenamiento $a s$s"
-    [ -f "$OUT/s$s/$a/final.pt" ] || finish 1 "ERROR: $a s$s sin final.pt"
-  done
-done
+clean_ps; cache_guard   # restos de un intento anterior de esta cola (sus puertos y su caché)
+# shellcheck disable=SC1091
+source "$REPO/scripts/server/f_parada.sh"
 
-# 4. Evaluación pareada y 5. informe.
-finish_eval
-python -m showdown.rl.f_bc_report "$OUT" "${ARM// /,}" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
+# 4. Evaluación pareada y 5. informe. Con PARADA=1, revisión tras 2 semillas (§4.74).
+entrena_y_evalua
+python -m showdown.rl.f_bc_report "$OUT" "${ARM_TODOS// /,}" "${ARM// /,}" > "$OUT/report.log" 2>&1 || finish 1 "ERROR: el informe falla (ver report.log)"
 # F para lo que siga: si se adopta, la semilla del brazo con mejor puntaje de validación; si no, F' sin cambios.
-python -m showdown.rl.f_bc_report next "$OUT" "${ARM// /,}" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
+python -m showdown.rl.f_bc_report next "$OUT" "${ARM_TODOS// /,}" "$F_CK" "$MOS_CTL" > "$OUT/f_next.env" 2>> "$LOG" || finish 1 "ERROR: f_next.env"
 printf 'F_PV=%s\nBASE_ENV=%s\n' "$F_PV" "$BASE_ENV" >> "$OUT/f_next.env"
 grep -q '^F_RW=' "$OUT/f_next.env" || printf "F_RW='%s'\n" "${F_RW:-}" >> "$OUT/f_next.env"
 [ "$EXP" = arquetipos ] && [ "$(jget "$OUT/f_bc.json" adopta)" = True ] && F_CLS="$BCCLS/clases"

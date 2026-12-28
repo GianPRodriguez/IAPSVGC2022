@@ -20,6 +20,8 @@ las dos pruebas de mejora. Si pasan los dos, sigue el que más gana en N2a ``eva
 
 ``python -m showdown.rl.f_bc_report <root> [bch|anc|liga|tac|cls]`` → ``f_bc.md`` / ``f_bc.json``
 ``python -m showdown.rl.f_bc_report <root> g99,fin`` → lo mismo con los dos brazos
+``python -m showdown.rl.f_bc_report <root> g99,fin g99`` → lo mismo si en la revisión solo siguió ``g99`` (vacío = ninguno)
+``python -m showdown.rl.f_bc_report vistazo <root> <brazos>`` → revisión tras 2 semillas (§4.74): brazos que siguen (stdout)
 ``python -m showdown.rl.f_bc_report next <root> <brazo> <F actual> <mosaico del control>`` → ``f_next.env`` (stdout)
 """
 from __future__ import annotations
@@ -33,6 +35,7 @@ from showdown.human_bc.level2_report import MARGIN, mcnemar_better, paired_lower
 from showdown.rl.qd_ppo import ijk_corte_report as R
 
 SEEDS = (0, 1, 2)
+LOOK_SEEDS = SEEDS[:2]   # §4.74: revisión tras las dos primeras semillas
 # §4.71: opciones de recompensa que heredan los dos brazos de lo que venga después (F ya terminó la bajada: sin premios desde el inicio)
 REWARD = {'g99': "F_RW='--gamma 0.99'\n", 'fin': "F_RW='--dense-until 0.000001'\n"}
 # brazo -> (título, columna control, columna brazo, texto de la adopción)
@@ -106,13 +109,46 @@ def build(root: Path, arm: str = 'bch') -> Tuple[str, dict]:
     return '\n'.join(L), data
 
 
-def build_many(root: Path, arms: Tuple[str, ...]) -> Tuple[str, dict]:
-    """Varios brazos contra el mismo control: Holm en la prueba de mejora; el resto de las reglas, como ``build``."""
-    from showdown.human_bc.bc_pretrain_report import holm
-    res = {a: build(root, a) for a in arms}
-    h = holm({a: res[a][1]['mejora']['p'] for a in arms})
-    L, out = [], {}
+def look(root: Path, arms: Tuple[str, ...]) -> Tuple[str, dict]:
+    """Revisión de §4.74: con 2 semillas, sigue el brazo que gana más que el control en N2a ``eval_md`` (diferencia > 0).
+
+    Solo puede parar, nunca adoptar: no aumenta la probabilidad de adoptar algo que no mejora.
+    """
+    out = {}
     for a in arms:
+        by = [R.pairs(root / f's{s}' / 'diag', 'n2amd', a, R.CLASSES, R.UNSEEN) for s in LOOK_SEEDS]
+        if not all(by) or len({len(x) for x in by}) != 1:
+            raise FileNotFoundError(f'{a}: evaluaciones pareadas incompletas en {root}')
+        c = R.cell([p for x in by for p in x])
+        out[a] = {**c, 'por_semilla': [R.cell(x)['diff'] for x in by], 'sigue': c['diff'] > 0}
+    L = ['# Revisión tras 2 semillas (protocolo §4.74)', '',
+         '| Brazo | Pares | Control | Brazo nuevo | Diferencia (IC 95 %) | Por semilla | ¿Sigue? |', '|---|---|---|---|---|---|---|']
+    L += [f"| {a} | {c['n']} | {c['control']:.1f} % | {c['qd']:.1f} % | {c['diff']:+.1f} [{c['lo']:+.1f}, {c['hi']:+.1f}] | "
+          f"{', '.join(f'{x:+.1f}' for x in c['por_semilla'])} | {'sí' if c['sigue'] else 'no'} |" for a, c in out.items()]
+    return '\n'.join(L + ['']), {'brazos': out, 'siguen': [a for a in arms if out[a]['sigue']]}
+
+
+def stopped(root: Path, arms: Tuple[str, ...]) -> Tuple[str, dict]:
+    """Informe cuando ningún brazo pasa la revisión: no se adopta nada y F sigue igual."""
+    d = json.loads((root / 'vistazo.json').read_text(encoding='utf-8'))
+    if d['siguen'] or set(d['brazos']) != set(arms):
+        raise ValueError(f'la revisión no paró todos los brazos: {d["siguen"]}')
+    md = (root / 'vistazo.md').read_text(encoding='utf-8')
+    return md + '\nDecisión: no se adopta (parada temprana).\n', {
+        'parada': True, 'vistazo': d['brazos'], 'brazo': None, 'adopta': False, 'R-FB1': False, 'R-FB2': None}
+
+
+def build_many(root: Path, arms: Tuple[str, ...], kept: Optional[Tuple[str, ...]] = None) -> Tuple[str, dict]:
+    """Varios brazos contra el mismo control: Holm en la prueba de mejora; el resto de las reglas, como ``build``.
+
+    ``kept``: los que pasaron la revisión de §4.74. Los parados cuentan en Holm con p = 1.
+    """
+    from showdown.human_bc.bc_pretrain_report import holm
+    kept = arms if kept is None else kept
+    res = {a: build(root, a) for a in kept}
+    h = holm({a: res[a][1]['mejora']['p'] if a in res else 1.0 for a in arms})
+    L, out = [], {}
+    for a in kept:
         md, d = res[a]
         d['p_holm'] = h[a]['p_holm']
         d['R-FB1'] = bool(h[a]['pasa'] and sum(x > 0 for x in d['n2amd_por_semilla']) >= 2)
@@ -123,10 +159,11 @@ def build_many(root: Path, arms: Tuple[str, ...]) -> Tuple[str, dict]:
     ok = lambda b: '✅' if b else '❌'  # noqa: E731
     L += [f"| {a} | {d['mejora']['p']:.4f} | {d['p_holm']:.4f} | {TAGS[a]}1 {ok(d['R-FB1'])} | {TAGS[a]}2 {ok(d['R-FB2'])} | {ok(d['adopta'])} |"
           for a, d in out.items()]
-    win = [a for a in arms if out[a]['adopta']]
+    L += [f'| {a} | — | — | parado en la revisión (§4.74) | — | ❌ |' for a in arms if a not in kept]
+    win = [a for a in kept if out[a]['adopta']]
     best = max(win, key=lambda a: out[a]['celdas']['n2amd']['diff']) if win else None
     L += ['', f'Sigue: {ARMS[best][3] if best else "la recompensa de siempre"}.', '']
-    return '\n'.join(L), {'brazos': out, 'brazo': best, 'adopta': bool(best),
+    return '\n'.join(L), {'brazos': out, 'brazo': best, 'adopta': bool(best), 'parados': [a for a in arms if a not in kept],
                           'R-FB1': {a: d['R-FB1'] for a, d in out.items()}, 'R-FB2': {a: d['R-FB2'] for a, d in out.items()}}
 
 
@@ -148,9 +185,20 @@ def main(argv=None) -> int:
     if a[0] == 'next':
         print(next_env(Path(a[1]), a[2], a[3], a[4]), end='')
         return 0
+    if a[0] == 'vistazo':
+        root = Path(a[1])
+        md, data = look(root, tuple(a[2].split(',')))
+        (root / 'vistazo.md').write_text(md, encoding='utf-8')
+        (root / 'vistazo.json').write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
+        print(' '.join(data['siguen']))
+        return 0
     root = Path(a[0])
     arm = a[1] if len(a) > 1 else 'bch'
-    md, data = build_many(root, tuple(arm.split(','))) if ',' in arm else build(root, arm)
+    arms = tuple(arm.split(','))
+    kept = arms if len(a) < 3 else tuple(x for x in a[2].split(',') if x)
+    if not set(kept) <= set(arms):
+        raise ValueError(f'brazos desconocidos: {kept}')
+    md, data = stopped(root, arms) if not kept else build_many(root, arms, kept) if len(arms) > 1 else build(root, arm)
     (root / 'f_bc.md').write_text(md, encoding='utf-8')
     (root / 'f_bc.json').write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding='utf-8')
     return 0

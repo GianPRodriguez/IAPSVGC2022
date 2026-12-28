@@ -3973,6 +3973,8 @@ que los que vería con jugadores nuevos.
 
 ### 4.68 F con autojuego y rivales mixtos (24-12-2026, prerregistrado antes de medir)
 
+**Diseño cambiado el 28-12, antes de ver resultados:** revisión tras 2 semillas y posible parada (§4.74).
+
 **Estado:** encolada el 26-12-2026 con el OK del usuario, en cadena: §4.63 → §4.70 → §4.72 (parte A) → **§4.68** → §4.69 → §4.71.
 - Cada una espera a que la anterior termine bien; si una falla, la cadena queda en pausa.
 - **Controles compartidos (fijado antes de medir):** si el control de una corrida tiene la misma receta que el de la anterior (F de partida,
@@ -4025,6 +4027,8 @@ partidas ganadas al F de partida (200 por semilla y brazo) y el resultado solo c
 `showdown/rl/f_bc_report.py`, `tests/test_league.py`.
 
 ### 4.69 F con entradas nuevas: bloque táctico (26-12-2026, prerregistrado antes de medir)
+
+**Diseño cambiado el 28-12, antes de ver resultados:** revisión tras 2 semillas y posible parada (§4.74).
 
 **Estado:** encolada el 26-12-2026 con el OK del usuario, después de §4.68 (cadena y controles compartidos, en §4.68).
 
@@ -4123,6 +4127,8 @@ los datos, para que las partidas viejas y nuevas pesen igual.
 `pool_v3 --near-cap 3 --prev`, `showdown/human_bc/bc_refresh_report.py`, `tests/test_bc_refresh.py`, `tests/test_pool_v3.py`.
 
 ### 4.71 F con otra recompensa: descuento 0,99 y premios intermedios que bajan (26-12-2026, prerregistrado antes de medir)
+
+**Diseño cambiado el 28-12, antes de ver resultados:** revisión tras 2 semillas y posible parada (§4.74).
 
 **Estado:** encolada el 26-12-2026 con el OK del usuario, después de §4.69 (cadena y controles compartidos, en §4.68).
 
@@ -4327,6 +4333,35 @@ series), con el servidor cargado como hoy.
 
 **Código:** `scripts/server/preview_plan_queue.sh` (marca `PREV_DONE` en `preview_plan`), `preview_vary_queue.sh` (marca `VARY_DONE` en
 `preview_vary`), `showdown/rl/preview_ceiling.py`, `preview_vary.py`, `preview_punish.py`, `preview_vary_report.py`, `showdown/human_bc/foe.py` (`punish_order`), `tests/test_preview_plan.py`.
+
+### 4.74 Parada temprana en las corridas de F (28-12-2026, fijada antes de ver resultados de §4.68, §4.69 y §4.71)
+
+**Pedido del usuario (28-12-2026).** Reducir el tiempo de entrenamiento. Cambia el diseño de §4.68, §4.69 y §4.71; sus reglas de adopción no
+cambian. Al fijarla solo estaba en curso el control de la semilla 0 de §4.68: no había ninguna comparación.
+
+| Paso | Qué se hace |
+|---|---|
+| 1 | Se entrenan las semillas 0 y 1 de todos los brazos |
+| 2 | **Revisión:** solo N2a `eval_md` con esas dos semillas (1 920 pares por brazo) |
+| 3 | Sigue el brazo cuya diferencia con el control, con las dos semillas juntas, es **> 0**. Si no sigue ninguno, no se adopta nada y F queda igual |
+| 4 | Con los que siguen se entrena la semilla 2, se hace la evaluación completa y se aplican las reglas de siempre con las 3 semillas |
+
+- **No facilita adoptar.** La revisión solo puede parar: para adoptar siguen haciendo falta las 3 semillas y las dos reglas. La
+  probabilidad de adoptar algo que no mejora no sube.
+- **Costo:** se puede descartar por azar una mejora pequeña y real. No se ha medido con qué frecuencia.
+- **§4.71 (dos brazos):** cada brazo se revisa por separado. Uno parado cuenta en Holm con p = 1, así que m sigue siendo 2.
+- **Si se para:** no hay N2b, N2a `eval`, terreno y sin plan ni partidas contra el F de partida. El resultado se informa como «parada
+  temprana», no como prueba de que el cambio no sirve.
+- **Ahorro estimado por corrida parada:** el entrenamiento de la semilla 2 (unas 9 h por brazo nuevo, y 9 h del control si no se copia) y
+  la mayor parte de la evaluación.
+- **Con los datos ya vistos (ilustración, no validación):** §4.61 se habría parado (−1,4 y −2,2) y §4.63 habría seguido (+2,3 y −1,4).
+- **Evaluaciones cortadas:** cada una tiene ahora 3 intentos en vez de 2, por la incidencia de §4.63.
+
+**Traslado.** Las tres colas pasan a `_v27`. El control de la semilla 0 de §4.68 termina con el código con que empezó (`90b519a`, `_v24`) y
+se conserva. Entre los dos códigos, el entrenamiento solo añade opciones de §4.73 que aquí están apagadas.
+
+**Código:** `scripts/server/f_parada.sh`, `f_bc_queue.sh` (`PARADA=1` en `liga`, `entradas` y `recompensa`), `f_bc_report vistazo`,
+`tests/test_early_stop.py`.
 
 ## 5. Plantilla de reporte
 
