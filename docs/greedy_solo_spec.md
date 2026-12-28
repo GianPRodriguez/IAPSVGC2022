@@ -166,7 +166,7 @@ iteración `itertools` (tras empate de \(S\) y BST). Expectimax añade
 `best_double_action(...)` en `greedy.py`:
 
 1. Un **solo** batch de requests al calc para ambos activos.
-2. Si `canMega` en un lado, el calc usa stats/ability de la forme mega pendiente (`apply_pending_mega`).
+2. Si `canMega` en un lado, el calc usa stats/ability de la forme mega pendiente (`apply_pending_mega`). La forma sale de la tabla de piedras del dex (28-12-2026): antes fallaba con Tatsugiri, Meganium y las piedras Z (protocolo §4.68).
 3. Por cada activo, puntuar cada (move, target) y tomar el argmax.
 4. Micro-ajuste de split de foco entre rivales (no es joint completo).
 

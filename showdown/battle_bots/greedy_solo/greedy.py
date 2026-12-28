@@ -258,15 +258,28 @@ def _invert_sp(base: int, final: int, nature: Optional[str], stat: str) -> int:
     return best_sp
 
 
+def _mega_from_stone(key: str, item_id: str) -> Optional[str]:
+    """Mega que da la piedra según el dex, solo si la especie es exactamente su base (Tatsugiri → Tatsugiri-Curly-Mega)."""
+    from showdown.rl.team_preview_obs import _dex
+    stones = (_dex()['items'].get(item_id) or {}).get('megaStone') or {}
+    base = _norm_abi(key)
+    return next((mega for b, mega in stones.items() if _norm_abi(b) == base), None) if isinstance(stones, dict) else None
+
+
 def _resolve_mega_forme(species: str, item: Optional[str]) -> Optional[str]:
     key = str(species or '').strip().lower().replace(' ', '-')
-    if not key or 'mega' in key:
-        return None
     item_id = _norm_abi(item)
+    if not key or not item_id:
+        return None
+    from API.PokemonData import champions_species_key
+    exact = _mega_from_stone(key, item_id)      # antes del filtro de 'mega': Meganium lo lleva en el nombre
+    if exact and champions_species_key(exact):
+        return champions_species_key(exact)
+    if 'mega' in key:
+        return None
     # Charizardite Y → charizarditey (no endsWith 'ite'); eviolite excluido.
     if not item_id or item_id == 'eviolite' or 'ite' not in item_id:
         return None
-    from API.PokemonData import champions_species_key
     # Preferir X/Y si el item lo indica.
     if item_id.endswith('x') or item_id.endswith('itex'):
         cands = (f'{key}-mega-x', f'{key}-mega', f'{key}-mega-y')

@@ -46,6 +46,8 @@ def set_reg(reg: str) -> None:
 BASE = 'https://metavgc.com'
 
 SPECIES_MAP = {
+    'tatsugiri curly': 'Tatsugiri',   # forma base: ni Showdown ni poke-env la nombran 'Curly'
+    'tatsugiri-curly': 'Tatsugiri',
     'floette': 'Floette-Eternal',
     'floette mega': 'Floette-Eternal',
     'floette eternal': 'Floette-Eternal',

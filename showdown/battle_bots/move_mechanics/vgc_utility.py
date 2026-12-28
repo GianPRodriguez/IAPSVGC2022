@@ -117,11 +117,8 @@ def project_foe_active_forme(foe: Any) -> Any:
     item = getattr(foe, 'item', None)
     if not is_mega_stone(item):
         return foe
-    species = str(getattr(foe, 'species', '') or '')
-    if 'mega' in species.lower():
-        return foe
     try:
-        from showdown.battle_bots.greedy_solo.greedy import apply_pending_mega
+        from showdown.battle_bots.greedy_solo.greedy import apply_pending_mega  # si ya es Mega, no cambia nada
         return apply_pending_mega(foe)
     except Exception:
         return foe

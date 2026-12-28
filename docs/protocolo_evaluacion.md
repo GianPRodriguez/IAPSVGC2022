@@ -3981,13 +3981,30 @@ que los que vería con jugadores nuevos.
   mezcla, ancla, recompensa, BC, pool, pasos, semillas y código), se copian sus 3 controles en vez de entrenarlos de nuevo. Las partidas de
   evaluación son nuevas. A cambio, las comparaciones que comparten control no son independientes entre sí.
 
-**Incidencia (28-12, durante el control de la semilla 0; no se cambia nada).** Al 75 % van 35 reinicios de entornos; en §4.61 y §4.63 hubo
+**Incidencia (28-12, durante el control de la semilla 0; causa y corrección).** Al 75 % van 35 reinicios de entornos; en §4.61 y §4.63 hubo
 de 3 a 21 por entrenamiento.
 - **Causa de 4 de los 35:** un equipo de entrenamiento del pool v6 (terreno) lleva la especie escrita `Tatsugiri Curly`, que poke-env no
   reconoce (`KeyError`; la forma base se llama `Tatsugiri`). Cada vez que sale, esa partida se descarta y el entorno se reinicia.
 - **Alcance:** es 1 de 1 598 equipos de entrenamiento y afecta por igual a los dos brazos. No hay ninguno en `val`, `eval` ni `eval_md`.
 - **Los otros 31** no tienen causa conocida, igual que los de §5.63. El entrenamiento solo se detiene si un mismo entorno pasa de 20.
-- **Pendiente:** corregir el nombre en el próximo pool y rechazar al armarlo las especies que poke-env no conoce.
+
+**Corrección de Tatsugiri y de otras Megas (28-12, pedido del usuario; antes de ver ningún resultado de §4.68).**
+
+| Fallo | Alcance en `train` (1 598 equipos) | Corrección |
+|---|---|---|
+| Nombre `Tatsugiri Curly` | 1 equipo | `Tatsugiri` en los datos del pool v6 y en el recolector. El armador descarta y cuenta las especies que poke-env no conoce |
+| La Mega de Tatsugiri (forma base) se llama `Tatsugiri-Curly-Mega` y la función que proyecta la Mega aún sin usar no la encontraba | 81 equipos (34 en `eval_md`) | La función usa la tabla de piedras del dex |
+| La misma función daba la Mega normal para las piedras Z de Garchomp, Lucario y Absol | 39, 17 y 5 equipos | Igual |
+| No encontraba la de Meganium, porque descartaba todo nombre que contenga «mega» | 32 equipos | Igual |
+
+- **Efecto:** B, C y D calculaban con datos equivocados el daño de esas Megas en el turno en que podían usarlas: el suyo y, donde proyectan
+  la Mega del rival, también el de este. Una vez usada la Mega, los datos ya eran correctos. El tamaño del efecto en las victorias no se ha medido.
+- **Nuestros equipos:** ninguno de los 5 de pool5 lleva estas piedras.
+- **Resultados anteriores:** no se repiten. En los que usan B, C o D como rivales, los dos brazos se midieron con el mismo fallo.
+- **Desviación:** el control de la semilla 0 de §4.68 ya iba por el 80 % y se conserva, aunque se entrenó casi entero con el fallo. Los otros entrenamientos y toda la
+  evaluación usan la corrección. En esa semilla, los rivales con reglas del brazo `liga` calculan mejor esas Megas que los del control.
+- **Código:** `greedy.py` (`_mega_from_stone`), `vgc_utility.py`, `stat_inference.py`, `API/PokemonData.py`, `scrape_metavgc.py`, `pool_v3.py`
+  (`known_species`), `tests/test_mega_names.py`.
 
 **Pregunta.** ¿Mejora F si entrena también contra copias anteriores de sí mismo y contra I', J' y K'?
 

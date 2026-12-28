@@ -276,6 +276,12 @@ def coverage(teams: List) -> dict:
     return {'equipos_fuera': bad, 'equipos': len(teams), 'tokens': dict(tok.most_common(15))}
 
 
+def known_species(name: str) -> bool:
+    """¿La reconoce poke-env? El validador de Showdown acepta alias (Tatsugiri Curly) con los que poke-env falla al jugar."""
+    from poke_env.data import GenData
+    return _id(name) in GenData.from_gen(9).pokedex
+
+
 def near_clones(split: dict, by_key: Dict[str, object]) -> dict:
     """Equipos de ``eval_md`` que comparten 5 de 6 especies con alguno de entrenamiento (informativo)."""
     sp = {k: {_id(m.species) for m in t.mons} for k, t in by_key.items()}
@@ -318,6 +324,8 @@ def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: b
         except Exception:  # noqa: BLE001 - especie o movimiento fuera del dex
             err += 1
     cands = [c for c in cands if len(c[0].mons) == 6 and all(len(m.moves) == 4 for m in c[0].mons)]
+    raros = Counter(m.species for c in cands for m in c[0].mons if not known_species(m.species))
+    cands = [c for c in cands if all(known_species(m.species) for m in c[0].mons)]
     ok, bad = validate_team_metas([c[0] for c in cands if team_passes_item_clause(c[0])], format_id=fmt)
     legal = {id(t) for t in ok}
     why = Counter(str((p or ['?'])[0])[:90] for _t, p in bad)
@@ -331,7 +339,7 @@ def build(meta: Path, sheets: Path, *, format_id: Optional[str] = None, force: b
     by_key = {team_key(t): t for t in base} | {team_key(t): t for t, _s, _c in chosen}
     cls = {team_key(t): c for t, _s, c in chosen}
     new_train = [k for k in split['train'] if k in cls]
-    rep.update({'hojas_con_error': err, 'ilegales': n_before - len(cands), 'motivos_ilegales': dict(why.most_common(8)),
+    rep.update({'especies_desconocidas': dict(raros), 'hojas_con_error': err, 'ilegales': n_before - len(cands), 'motivos_ilegales': dict(why.most_common(8)),
                 'por_origen': dict(Counter(s for _t, s, _c in chosen)), 'total_pool': len(regs),
                 'grupos': {g: len(split[g]) for g in ('train', 'val', 'eval', 'eval_md')},
                 'heredan_lado_de_v2': split['heredan_lado_de_v2'],

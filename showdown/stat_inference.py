@@ -1140,6 +1140,7 @@ _FORME_SUFFIXES = ('-mega-x', '-mega-y', '-mega', '-blade', '-shield', '-gmax')
 # Floette-Mega strip→floette, pero el sheet MetaVGC/OTS es floette-eternal.
 _SPECIES_BELIEF_ALIASES = {
     'floette': 'floette-eternal',
+    'tatsugiri-curly': 'tatsugiri',   # su Mega se llama Tatsugiri-Curly-Mega
 }
 
 

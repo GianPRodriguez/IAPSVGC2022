@@ -16,6 +16,7 @@ _SPECIES_ALIASES: Dict[str, str] = {
     'basculegion-male': 'basculegion',
     'basculegionm': 'basculegion',
     'basculegion-female': 'basculegion-f',
+    'tatsugiri-curly': 'tatsugiri',   # forma base; solo su Mega lleva 'Curly' en el nombre
 }
 
 
