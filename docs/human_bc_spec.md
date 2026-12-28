@@ -1,6 +1,6 @@
 # Baseline 5: BC (imitador humano)
 
-| **Versión** | **0.61** (copias por arquetipo preparadas, protocolo §4.72; reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
+| **Versión** | **0.62** (§4.70 medida: combate nuevo y pool v6, protocolo §5.65; copias por arquetipo preparadas, protocolo §4.72; reajuste con partidas nuevas y pool v6 encolado, §31 y protocolo §4.70; BC avanzado medido y no adoptado, §30 y protocolo §5.60 y §5.62; punto de partida: BC de §29, protocolo §5.59) |
 |---|---|
 | Rol | Baseline 5: rival de entrenamiento de PPO / DDQN y rival de evaluación (métrica secundaria fija) |
 | Rival interno | `human_bc` |
@@ -653,11 +653,14 @@ Los diseños que quedaban aquí ya tienen código: §30 (memoria de turnos y vis
   equipos M-D de más de 2 600. Los repartos que la ficha no trae se completan con el estándar y quedan marcados (`sp_estimado`).
 - **Diversidad:** `pool_v3 --near-cap 3`. Los grupos del pool v5 conservan su lado (`--prev`).
 - **Salida:** `~/iapsvgc_runs/bc_ref/base_v7.env`; informe `bc_refresh_report.py`.
+- **Resultado (28-12, §5.65):** entra el combate nuevo (NLL 1,395 → 1,382, p Holm = 0,0016); la vista previa nueva imita peor y sigue la
+  anterior. `base_v7.env` lleva el pool v6 (1 998 equipos M-D).
 
 ## Historial
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| **0.62** | 2026-12-28 | §31: resultado de §4.70 (protocolo §5.65): combate nuevo adoptado, vista previa sin cambio, pool v6. |
 | **0.61** | 2026-12-26 | Copias por arquetipo (§4.26) con prueba propia (protocolo §4.72), sin encolar: `bc_class_queue.sh`, `bc_class_report.py`. Corregido: el rival no encontraba la copia de `trick_room`. Nunca hubo copias, así que no cambia ningún resultado. |
 | **0.60** | 2026-12-26 | §31: BC reajustado con partidas nuevas y pool v6 (protocolo §4.70), encolado. |
 | **0.59** | 2026-12-24 | §4.67 terminada (§5.62): la memoria de turnos no aporta; el contexto de la serie imita mejor la vista previa, pero pierde más series que la regla `arq`. Sigue el BC de §4.60 |

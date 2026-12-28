@@ -3842,6 +3842,9 @@ rival de la prueba de fuerza.
 
 ### 4.63 F con el imitador humano como ancla (23-12-2026, prerregistrado antes de medir)
 
+**Incidencia (28-12):** la evaluación cerró a las 05:59 con 53 de 54 pruebas. `s2/n2amd_anc_trick_room` se cortó dos veces porque una
+partida no inició en 90 s. Se reanudó a las 06:16 solo para esa prueba, con las mismas semillas y sin mirar los resultados de los brazos.
+
 **Estado:** encolada el 24-12 con el OK del usuario (`_v21`, `f_ancla_queue.sh`). Arranca sola cuando §4.61 termine bien y usa el F, la
 mezcla y el BC que deje. Las reglas no cambian.
 
@@ -4057,6 +4060,8 @@ poniendo cada una en cero (`RL_TACTIC_BLANK`); esa medida es exploratoria.
 `train2 --obs-tactic 1`, `showdown/rl/f_bc_report.py`, `tests/test_obs_tactic.py`. Detalle del bloque: rl_env_spec v1.53.
 
 ### 4.70 BC reajustado con las partidas nuevas y pool v6 (26-12-2026, prerregistrado antes de medir)
+
+**Estado:** terminada el 28-12 (`_v22`, código `9441975`); resultados en §5.65.
 
 **Pedido del usuario (26-12-2026).** Antes de comparar recompensas (§4.71), dar al BC un entrenamiento más con las partidas nuevas
 del robot espectador y del repositorio de Showdown, y agregar los equipos M-D nuevos de la web. El pool debe seguir siendo diverso.
@@ -5374,6 +5379,51 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.65 BC reajustado y pool v6 (§4.70): entra el combate nuevo (R-AC1 ✅, R-AC3 ✅), la vista previa no (R-AC2 ❌) (28-12-2026, código `9441975`)
+
+Cola `bc_refresh_queue.sh` en `_v22`, del 28-12 06:00 al 06:35 (`BCREF_DONE ok`). La foto tiene 18 144 partidas M-D (la anterior, 7 599) y
+da 224 126 muestras. Se esperaban pocas partidas nuevas y llegaron más del doble.
+
+**Imitación en jugadores no vistos** (NLL: menos es mejor)
+
+| Pieza | Jugadores | Vigente | Nueva | Diferencia [IC 95 %] | Cota superior (regla: < +0,01) | Regla |
+|---|---|---|---|---|---|---|
+| Combate | 83 | 1,395 | 1,382 | −0,013 [−0,014, −0,005] | −0,006 | R-AC1 ✅; mejora demostrada, p Holm = 0,0016 |
+| Vista previa | 82 | 4,386 | 4,509 | +0,123 [−0,038, +0,192] | +0,176 | R-AC2 ❌ |
+
+**Juego: victorias de F' contra cada BC** (200 partidas pareadas por clase, `eval_md` del pool v6)
+
+| Clase | Contra el vigente | Contra el nuevo |
+|---|---|---|
+| Clima | 78,0 % | 79,0 % |
+| Sin plan | 83,0 % | 74,5 % |
+| Tailwind | 81,0 % | 80,5 % |
+| Terreno | 81,5 % | 77,0 % |
+| Trick Room | 77,0 % | 78,0 % |
+| **Total (1 000 pares)** | **80,1 %** | **77,8 %** |
+
+Diferencia: −2,3 puntos [−5,5, +0,9]. F' no le gana más al nuevo: R-AC3 ✅. No se demuestra que el BC nuevo juegue mejor.
+
+**Pool v6:** más diverso que el v5, así que pasó el control.
+
+| Medida (equipos M-D) | v5 | v6 |
+|---|---|---|
+| Equipos | 1 164 | 1 998 |
+| Combinaciones de 6 Pokémon | 971 | 1 860 |
+| Especies / especies efectivas | 157 / 32,0 | 229 / 41,1 |
+| Casi iguales por equipo: media / p90 / máximo | 4,49 / 12 / 41 | 0,9 / 2 / 10 |
+| Pokémon más usado (Rillaboom) | 51,7 % | 44,8 % |
+
+Cuotas del v6: Tailwind 35,0 % (en el tope), Trick Room 17,6 %, terreno 16,8 %, sin plan 16,1 % y clima 14,6 %.
+
+**Decisión.** `base_v7.env` = combate nuevo (`bc_ref/final_m3/bc.pt`), vista previa vigente (`bc_pretrain/pv_md_s1`) y pool v6. Lo usan
+§4.72, §4.68, §4.69 y §4.71.
+
+**Lectura.** Con más partidas mejora la imitación del combate, sobre todo en Trick Room (−0,023) y Tailwind (−0,014); en clima y terreno
+casi no cambia. La vista previa nueva empeora en las 3 semillas; la causa no se investigó.
+
+**Incidencia.** Desde las 06:16 corrió a la vez una prueba suelta de §4.63, con otros puertos y otra caché. No comparten datos.
 
 ### 5.63 F con el BC al 50 % (§4.61): no mejora frente al 25 % (R-FB1 ❌, R-FB2 ❌); sigue F' con el mosaico `bcmd` (26-12-2026, código `9c5b0c6`)
 
