@@ -3979,6 +3979,14 @@ que los que vería con jugadores nuevos.
   mezcla, ancla, recompensa, BC, pool, pasos, semillas y código), se copian sus 3 controles en vez de entrenarlos de nuevo. Las partidas de
   evaluación son nuevas. A cambio, las comparaciones que comparten control no son independientes entre sí.
 
+**Incidencia (28-12, durante el control de la semilla 0; no se cambia nada).** Al 75 % van 35 reinicios de entornos; en §4.61 y §4.63 hubo
+de 3 a 21 por entrenamiento.
+- **Causa de 4 de los 35:** un equipo de entrenamiento del pool v6 (terreno) lleva la especie escrita `Tatsugiri Curly`, que poke-env no
+  reconoce (`KeyError`; la forma base se llama `Tatsugiri`). Cada vez que sale, esa partida se descarta y el entorno se reinicia.
+- **Alcance:** es 1 de 1 598 equipos de entrenamiento y afecta por igual a los dos brazos. No hay ninguno en `val`, `eval` ni `eval_md`.
+- **Los otros 31** no tienen causa conocida, igual que los de §5.63. El entrenamiento solo se detiene si un mismo entorno pasa de 20.
+- **Pendiente:** corregir el nombre en el próximo pool y rechazar al armarlo las especies que poke-env no conoce.
+
 **Pregunta.** ¿Mejora F si entrena también contra copias anteriores de sí mismo y contra I', J' y K'?
 
 | Rival de entrenamiento | `ctl` | `liga` |
