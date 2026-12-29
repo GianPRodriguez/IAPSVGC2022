@@ -134,10 +134,15 @@ def _sp(hp=0, atk=0, df=0, spa=0, spd=0, spe=0) -> Dict[str, int]:
     return {'hp': hp, 'atk': atk, 'def': df, 'spa': spa, 'spd': spd, 'spe': spe}
 
 
+def has_item(item: str) -> bool:
+    """La web escribe «No Item» cuando el Pokémon no lleva objeto; Showdown rechaza «noitem»."""
+    return _item_id(item) not in ('', 'noitem', 'none')
+
+
 def _export_mon(mon: MonSet) -> str:
     # Sin línea Gender: (poke-env la malparsea). Basculegion base = macho.
     species = canonicalize_species(mon.species)
-    lines = [f"{species} @ {mon.item}"]
+    lines = [f"{species} @ {mon.item}" if has_item(mon.item) else species]
     lines.append(f"Ability: {mon.ability}")
     lines.append('Level: 50')
     if mon.tera:

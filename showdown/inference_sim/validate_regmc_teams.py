@@ -80,6 +80,16 @@ def validate_exports(
     return out
 
 
+def packed_as_played(export: str) -> str:
+    """El equipo tal como poke-env lo envía al servidor ('' si no sabe leerlo)."""
+    from poke_env.teambuilder import ConstantTeambuilder
+
+    try:
+        return ConstantTeambuilder(export).yield_team()
+    except Exception:
+        return ''
+
+
 def validate_team_metas(
     teams: Optional[List[TeamMeta]] = None,
     *,
@@ -94,7 +104,8 @@ def validate_team_metas(
     ]
     if pending:
         # Nombre interno único por fila: dos equipos pueden compartir nombre.
-        rows = [{'name': f'#{i}', 'text': exp} for i, _t, exp in pending]
+        rows = [{'name': f'#{i}', 'text': exp, 'packed': packed_as_played(exp)} for i, _t, exp in pending]
+        packed = {r['name']: r['packed'] for r in rows}
         results = validate_exports(rows, format_id=format_id)
         by_key = {r.get('name'): r for r in results}
         for i, _t, exp in pending:
@@ -103,6 +114,8 @@ def validate_team_metas(
                 problems = ['missing validation result']
             else:
                 problems = list(hit.get('problems') or [])
+                if not packed[f'#{i}']:
+                    problems.append('poke-env no sabe leer el export')
                 if not hit.get('ok') and not problems:
                     problems = ['invalid']
             _RESULT_CACHE[(format_id, exp)] = problems

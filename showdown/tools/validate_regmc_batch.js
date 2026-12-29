@@ -2,7 +2,8 @@
 /**
  * Valida equipos contra un formato de Pokémon Showdown (Reg M-C por defecto).
  *
- * stdin:  JSON [{name, text}, ...]   (text = export Showdown del equipo)
+ * stdin:  JSON [{name, text, packed?}, ...]   (text = export Showdown; packed = el equipo tal como
+ *         lo envía poke-env, que lee el export de otro modo: también tiene que ser válido)
  * argv:   [formatId]                 (default gen9championsvgc2026regmcbo3)
  * stdout: JSON [{name, ok, problems: [...]}, ...]
  *
@@ -57,7 +58,12 @@ process.stdin.on('end', () => {
       if (!team || !team.length) {
         return {name, ok: false, problems: ['equipo vacío o no se pudo leer el export']};
       }
-      const problems = validator.validateTeam(team) || [];
+      const problems = (validator.validateTeam(team) || []).slice();
+      if (row.packed) {
+        const sent = Teams.unpack(String(row.packed));
+        if (!sent || sent.length !== team.length) problems.push('poke-env envía otro número de Pokémon');
+        else for (const p of validator.validateTeam(sent) || []) if (!problems.includes(p)) problems.push(p);
+      }
       return {name, ok: problems.length === 0, problems};
     } catch (err) {
       return {name, ok: false, problems: [`error al validar: ${err && err.message}`]};

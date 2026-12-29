@@ -4007,8 +4007,16 @@ de 3 a 21 por entrenamiento.
   las 20:05 se detuvo a propósito, al 38 %, para que los seis entrenamientos y toda la evaluación usen la corrección. No se vio ninguna comparación.
 - **Para que no se pierda otro entrenamiento:** `train2 --control` guarda `entrenado.pt` antes de la medición final. Si esta falla, al reanudar solo
   se repite la medición, y el registro del intento anterior se conserva.
+- **Por qué falló la medición final (encontrado el 28-12 a las 20:13 con un ensayo que la reprodujo):** la web escribe `No Item` cuando un
+  Pokémon no lleva objeto, y Showdown rechaza el equipo (`"noitem" is an invalid item`). La partida no empieza, el entorno agota la espera y
+  la medición se corta. En el pool v6 hay 1 equipo así en `train` y 1 en `val`; como la medición recorre `val`, fallaba siempre. El objeto vacío sí se acepta.
+  - Corrección: el export omite el objeto si no hay ninguno. No cambian los datos ni el reparto de equipos.
+  - El armador no lo detectaba porque validaba el texto con el lector de Showdown, y al jugar lo lee poke-env. Ahora se valida también el equipo
+    tal como se envía.
+  - No está probado que los reinicios de corridas anteriores (pool v5) vengan de esto.
+  - El control de la semilla 0, relanzado a las 20:14, se detiene otra vez para que toda la corrida use el mismo código.
 - **Código:** `greedy.py` (`_mega_from_stone`), `vgc_utility.py`, `stat_inference.py`, `API/PokemonData.py`, `scrape_metavgc.py`, `pool_v3.py`
-  (`known_species`), `tests/test_mega_names.py`.
+  (`known_species`), `tests/test_mega_names.py`; `team_factory.py` (`has_item`), `validate_regmc_teams.py`, `validate_regmc_batch.js`, `tests/test_no_item.py`.
 
 **Pregunta.** ¿Mejora F si entrena también contra copias anteriores de sí mismo y contra I', J' y K'?
 
