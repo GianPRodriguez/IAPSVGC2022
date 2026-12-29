@@ -241,9 +241,19 @@ def run_training(
                                if bc_anchor else None}
     try:
         if control:
-            summary.update(_run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir, dense_until))
-            summary['rivales'] = dict(drawn)
-            summary['liga'] = {'fotos': store.count, 'cada': store.every} if store else None
+            # El modelo se guarda antes de la medición final: si esta falla, al repetir solo se repite la medición.
+            hecho, datos = ckpt_dir / 'entrenado.pt', ckpt_dir / 'entrenado.json'
+            if datos.is_file():
+                agent.load(str(hecho))
+                summary.update(json.loads(datos.read_text(encoding='utf-8')))
+                print(f'[qd_ppo2] entrenamiento ya hecho ({hecho}): solo falta la medición final', flush=True)
+            else:
+                part = _run_control(agent, env, rng, sampler, t_extra, hb, ckpt_dir, dense_until)
+                part['rivales'] = dict(drawn)
+                part['liga'] = {'fotos': store.count, 'cada': store.every} if store else None
+                agent.save(hecho)
+                datos.write_text(json.dumps(part, default=str), encoding='utf-8')
+                summary.update(part)
             summary['reeval'], _raw = reevaluate(env, [agent], ['control_final'], rng, general, games=reeval_games,
                                                  class_games=reeval_class_games, split=reeval_split, tag='qd_ppo2')
             agent.save(ckpt_dir / 'final.pt')

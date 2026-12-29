@@ -147,6 +147,26 @@ def test_train2_smoke_qd_and_control(tmp_path, monkeypatch):
     assert c['global_steps'] > 0 and (tmp_path / 'ctrl' / 'final.pt').is_file()
 
 
+def test_si_falla_la_medicion_final_no_se_repite_el_entrenamiento(tmp_path, monkeypatch):
+    from showdown.rl.qd_ppo import train2 as T
+    medir, d = T.reevaluate, tmp_path / 'ctrl'
+
+    def falla(*a, **k):
+        raise RuntimeError('medición')
+    monkeypatch.setattr(T, 'reevaluate', falla)
+    with pytest.raises(RuntimeError, match='medición'):
+        T.run_training(seed=0, smoke=True, control=True, checkpoint_dir=d)
+    assert (d / 'entrenado.pt').is_file() and (d / 'entrenado.json').is_file() and not (d / 'summary.json').exists()
+    monkeypatch.setattr(T, 'reevaluate', medir)
+    monkeypatch.setattr(T, '_run_control', falla)          # no se debe volver a entrenar
+    s = T.run_training(seed=0, smoke=True, control=True, checkpoint_dir=d)
+    assert s['global_steps'] > 0 and s['reeval'] and (d / 'final.pt').is_file()
+    import torch
+    x, y = (torch.load(d / f, map_location='cpu', weights_only=False) for f in ('entrenado.pt', 'final.pt'))
+    k = next(k for k, v in x.items() if isinstance(v, dict) and any(hasattr(t, 'shape') for t in v.values()))
+    assert all(torch.equal(x[k][n], y[k][n]) for n in x[k] if hasattr(x[k][n], 'shape'))
+
+
 def test_sync_vec_start_match_and_next_match_dict(monkeypatch):
     monkeypatch.setenv('RL_OBS_CALC', '0')
     from showdown.rl.vec_env import EnvSpec, SyncVecVGCEnv

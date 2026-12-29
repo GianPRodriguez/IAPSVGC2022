@@ -3998,11 +3998,15 @@ de 3 a 21 por entrenamiento.
 | No encontraba la de Meganium, porque descartaba todo nombre que contenga «mega» | 32 equipos | Igual |
 
 - **Efecto:** B, C y D calculaban con datos equivocados el daño de esas Megas en el turno en que podían usarlas: el suyo y, donde proyectan
-  la Mega del rival, también el de este. Una vez usada la Mega, los datos ya eran correctos. El tamaño del efecto en las victorias no se ha medido.
+  la Mega del rival, también el de este. Una vez usada la Mega, el daño ya salía
+  de los datos correctos; las creencias sobre los puntos de Tatsugiri podían quedar en una ficha aparte, y ahora comparten la de la forma base. El tamaño del efecto en las victorias no se ha medido.
 - **Nuestros equipos:** ninguno de los 5 de pool5 lleva estas piedras.
 - **Resultados anteriores:** no se repiten. En los que usan B, C o D como rivales, los dos brazos se midieron con el mismo fallo.
-- **Desviación:** el control de la semilla 0 de §4.68 ya iba por el 80 % y se conserva, aunque se entrenó casi entero con el fallo. Los otros entrenamientos y toda la
-  evaluación usan la corrección. En esa semilla, los rivales con reglas del brazo `liga` calculan mejor esas Megas que los del control.
+- **Sin desviación: el control de la semilla 0 se repite entero.** El primero murió hacia las 16:32 sin dejar modelo, al pasar del
+  entrenamiento a la medición final con `val`; su registro se perdió porque el reintento lo sobrescribió. La cola lo volvió a empezar y a
+  las 20:05 se detuvo a propósito, al 38 %, para que los seis entrenamientos y toda la evaluación usen la corrección. No se vio ninguna comparación.
+- **Para que no se pierda otro entrenamiento:** `train2 --control` guarda `entrenado.pt` antes de la medición final. Si esta falla, al reanudar solo
+  se repite la medición, y el registro del intento anterior se conserva.
 - **Código:** `greedy.py` (`_mega_from_stone`), `vgc_utility.py`, `stat_inference.py`, `API/PokemonData.py`, `scrape_metavgc.py`, `pool_v3.py`
   (`known_species`), `tests/test_mega_names.py`.
 
@@ -4374,8 +4378,8 @@ cambian. Al fijarla solo estaba en curso el control de la semilla 0 de §4.68: n
 - **Con los datos ya vistos (ilustración, no validación):** §4.61 se habría parado (−1,4 y −2,2) y §4.63 habría seguido (+2,3 y −1,4).
 - **Evaluaciones cortadas:** cada una tiene ahora 3 intentos en vez de 2, por la incidencia de §4.63.
 
-**Traslado.** Las tres colas pasan a `_v27`. El control de la semilla 0 de §4.68 termina con el código con que empezó (`90b519a`, `_v24`) y
-se conserva. Entre los dos códigos, el entrenamiento solo añade opciones de §4.73 que aquí están apagadas.
+**Traslado.** Las tres colas pasan a `_v27`. El control de la semilla 0 de §4.68, que iba a conservarse, se perdió y se repite (incidencia en
+§4.68). Las colas de §4.73 (`_v25` y `_v26`) también pasan al código corregido.
 
 **Código:** `scripts/server/f_parada.sh`, `f_bc_queue.sh` (`PARADA=1` en `liga`, `entradas` y `recompensa`), `f_bc_report vistazo`,
 `tests/test_early_stop.py`.

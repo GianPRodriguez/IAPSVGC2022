@@ -170,7 +170,8 @@ h2h_env() { echo LIGA_CHECKPOINTS="$F_CK" LIGA_PREVIEW="$F_PV"; }   # liga: cont
 train_arm() {  # brazo semilla carpeta pasos [extra...]
   local arm=$1 seed=$2 dir=$3 steps=$4 t0=$SECONDS envs=() mos=$MOS_CTL anc=() tac=0 rc rw=() cls=${F_CLS:-}; shift 4
   [ -f "$dir/summary.json" ] && { log "$dir ya entrenado (reanudación)"; return 0; }
-  apartar "$dir"
+  [ -s "$dir/entrenado.json" ] || apartar "$dir"   # entrenado sin medir: train2 solo repite la medición final
+  apartar "$dir.txt"                                # el registro del intento anterior se conserva
   [ "$arm" = bch ] && mos=humano
   [ "$arm" = anc ] && anc=(--bc-anchor "$ANCLA" --bc-anchor-coef "${COEF:-$(cat "$OUT/COEF")}" --bc-anchor-end 0)
   read -ra rw <<< "${F_RW:-}"    # recompensa adoptada en §4.71: la llevan los dos brazos
