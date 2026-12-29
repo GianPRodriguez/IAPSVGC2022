@@ -4015,6 +4015,8 @@ de 3 a 21 por entrenamiento.
     tal como se envía.
   - No está probado que los reinicios de corridas anteriores (pool v5) vengan de esto.
   - El control de la semilla 0, relanzado a las 20:14, se detiene otra vez para que toda la corrida use el mismo código.
+  - Comprobado: los 1 998 equipos del pool v6 son válidos tal como se envían, y el ensayo de la medición final termina sin errores (20:28). Las cinco
+    colas se relanzaron a las 20:28 con `cfa954d`.
 - **Código:** `greedy.py` (`_mega_from_stone`), `vgc_utility.py`, `stat_inference.py`, `API/PokemonData.py`, `scrape_metavgc.py`, `pool_v3.py`
   (`known_species`), `tests/test_mega_names.py`; `team_factory.py` (`has_item`), `validate_regmc_teams.py`, `validate_regmc_batch.js`, `tests/test_no_item.py`.
 
