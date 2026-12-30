@@ -3975,7 +3975,7 @@ que los que vería con jugadores nuevos.
 
 **Diseño cambiado el 28-12, antes de ver resultados:** revisión tras 2 semillas y posible parada (§4.74).
 
-**Estado:** encolada el 26-12-2026 con el OK del usuario, en cadena: §4.63 → §4.70 → §4.72 (parte A) → **§4.68** → §4.69 → §4.71.
+**Estado:** terminada el 30-12: parada tras 2 semillas, no se adopta (§5.67). Encolada el 26-12-2026 con el OK del usuario, en cadena: §4.63 → §4.70 → §4.72 (parte A) → **§4.68** → §4.69 → §4.71.
 - Cada una espera a que la anterior termine bien; si una falla, la cadena queda en pausa.
 - **Controles compartidos (fijado antes de medir):** si el control de una corrida tiene la misma receta que el de la anterior (F de partida,
   mezcla, ancla, recompensa, BC, pool, pasos, semillas y código), se copian sus 3 controles en vez de entrenarlos de nuevo. Las partidas de
@@ -5452,6 +5452,42 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.67 F con autojuego y rivales mixtos (§4.68): no mejora; parada tras 2 semillas (R-FL1 ❌); sigue F' (30-12-2026, código `cfa954d`)
+
+Cola `f_liga_queue.sh` en `_v27`, del 28-12 a las 20:28 al 30-12 a las 09:22 (`FBC_DONE ok`). Regla de parada: §4.74.
+
+**Revisión tras 2 semillas** (N2a `eval_md`, rivales BC y H 2.3, 1 920 partidas por brazo)
+
+| Brazo | Control | Autojuego | Diferencia [IC 95 %] | Semilla 0 | Semilla 1 | ¿Sigue? (diferencia > 0) |
+|---|---|---|---|---|---|---|
+| `liga` | 70,1 % | 69,8 % | −0,3 [−2,8, +2,3] | +2,1 | −2,6 | ❌ |
+
+**Decisión.** No se entrena la tercera semilla y el autojuego no se adopta. R-FL2 no se midió. Sigue F' con la mezcla `bcmd`, que hereda §4.69.
+
+**Desglose** (descriptivo)
+
+| Corte | Control | Autojuego |
+|---|---|---|
+| Contra el BC | 74,8 % | 75,7 % |
+| Contra H 2.3 | 65,3 % | 63,9 % |
+| Rival de clima | 67,0 % | 66,9 % |
+| Rival de Tailwind | 71,2 % | 71,1 % |
+| Rival de Trick Room | 71,9 % | 71,4 % |
+| Cambios voluntarios por partida | 0,39 | 0,23 |
+| Protect por partida | 1,41 | 1,18 |
+
+Al terminar cada entrenamiento, en `val`, el puntaje fue menor con autojuego en las dos semillas: 0,637 → 0,578 y 0,633 → 0,590.
+
+**Lectura.**
+- No hay indicio de mejora, pero tampoco prueba de que empeore: el IC admite de −2,8 a +2,3 puntos y las dos semillas van en sentido contrario.
+- F con autojuego cambia menos de Pokémon y usa menos Protect. Es el riesgo previsto en la FODA: jugar contra sí mismo puede reforzar el
+  hábito de no cambiar, que en el ladder es una de sus debilidades.
+- Solo se probó una dosis (40 % de copias anteriores) y 1M de pasos. No dice nada de un autojuego más largo ni de otras cuotas.
+- No se midió contra personas.
+
+**Validez.** 0 equipos rechazados por Showdown en los cuatro entrenamientos; reinicios de entornos: 6 y 10 en los controles, 6 y 3 con autojuego. Una de
+las 12 pruebas (`s0`, control, Trick Room) no dejó resultado la primera vez y se repitió entera.
 
 ### 5.66 Un BC por arquetipo (§4.72, parte A): ninguna copia se adopta; sigue el BC global (28-12-2026, código `c39bdb5`)
 
@@ -8256,6 +8292,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-27 | **§4.73, paso 2 encolado** (OK del usuario) tras el paso 1, con vigilante de caché y reanudación automática. |
 | 2026-12-27 | **§4.73, paso 2 reescrito antes de medir, sin encolar:** el rival adaptable se reemplaza por `castiga` (mejor respuesta buscada en partidas simuladas). Comprobación: F gana 57,7 % contra él y 72,9 % contra la regla de siempre (9 de 10 enfrentamientos). La regla compite ahora en la búsqueda. |
+| 2026-12-30 | **§5.67 F con autojuego** (`FBC_DONE ok` 09:22): −0,3 [−2,8, +2,3] tras 2 semillas → parada (§4.74), no se adopta. Sigue F' con `bcmd`; empieza §4.69 con los controles de las semillas 0 y 1 copiados. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
 | 2026-12-26 | **§4.63, desviación declarada antes de medir** (OK del usuario): reutiliza los tres controles de §4.61 en vez de entrenarlos otra vez (unas 25 h menos). |
