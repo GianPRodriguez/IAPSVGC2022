@@ -235,7 +235,7 @@ Meta del usuario: ganar a humanos reales. Primero el BC, luego F; el autojuego v
 | 6 | H | Debajo de G; H-A1 sin medir | §4.65: medir las celdas sin visitar en la raíz | Cola preparada, sin encolar |
 | 7 | I, J, K | El archivo no supera a F + 1M pasos | §4.66: heredan el F mejorado | Cola preparada; corre solo si F cambia |
 | 8 | F (luego I, J, K) | Solo entrena contra heurísticas y el BC | §4.68: 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes, 10 % I'/J'/K' | Medida el 30-12: −0,3 pts tras 2 semillas, parada y no adoptada (protocolo §5.67) |
-| 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | §4.69: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Comprobado en el ladder (`ladder_analisis_cambios.md`): hay un cambio claramente mejor 1,02 veces por partida y lo usa el 2,4 % (humanos, 24,4 %), pero entre humanos cambiar ahí no gana de forma demostrada (+1,8 puntos, IC de −1,5 a +4,7) | Encolada el 26-12, tras §4.68, que ataca el hábito |
+| 9 | F | Casi no cambia de Pokémon (0,11 frente a 0,95 por partida en el ladder) | §4.69: entradas nuevas con el valor de cambiar, la velocidad si se activa Trick Room o Tailwind, el daño sumado de los dos activos y los hábitos del rival en la partida. Comprobado en el ladder (`ladder_analisis_cambios.md`): hay un cambio claramente mejor 1,02 veces por partida y lo usa el 2,4 % (humanos, 24,4 %), pero entre humanos cambiar ahí no gana de forma demostrada (+1,8 puntos, IC de −1,5 a +4,7) | Medida el 31-12: −0,6 pts tras 2 semillas, parada y no adoptada (protocolo §5.68) |
 | 10 | BC (y rivales de todos) | Faltan partidas M-D (§5.59) y el pool tenía 53 equipos de la web de más de 2 600 | §4.70: BC reajustado y pool v6, con tope de casi iguales para mantener la diversidad | **Hecha el 28-12 (§5.65):** combate nuevo y pool v6 adoptados; vista previa sin cambio |
 | 11 | F | La recompensa descuenta mucho el futuro (0,95) y premia el margen, no solo ganar | §4.71: descuento 0,99, o premios intermedios que bajan a 0 | Encolada el 26-12, tras §4.69 |
 | 12 | BC y F | Un solo BC global juega todos los arquetipos; nunca se midió si copias especializadas entrenan mejor a F | §4.72: una copia afinada por arquetipo; se usa solo si imita mejor y no juega peor, y después se prueba en el entrenamiento de F | **Parte A hecha el 28-12 (§5.66):** ninguna copia adoptada, sigue el BC global; la parte B no corre |
@@ -254,8 +254,8 @@ FODA formal solo están validadas F-D2 y F-A1; lo demás sale del ladder (§5.61
 | Debilidad o amenaza | Evidencia | ¿La cubre la cola? |
 |---|---|---|
 | Rinde mal contra personas | F' ganó 15 de 48 series (31 %) | §4.63 no mejoró a F (§5.64); queda §4.70, de forma indirecta |
-| Casi nunca cambia de Pokémon | F' 0,05 por partida; rivales de los cuatro agentes, 0,95 | Con el ancla (§5.64), 0,43 por partida frente a 0,34, pero no se adoptó. En parte: §4.69. El autojuego (§5.67) lo reforzó: 0,23 frente a 0,39 por partida, y no se adoptó |
-| Ataca más a un Protect * | 16,4 % de sus movimientos frente a 10,1 % | En parte: §4.69 incluye los hábitos de Protect del rival |
+| Casi nunca cambia de Pokémon | F' 0,05 por partida; rivales de los cuatro agentes, 0,95 | Con el ancla (§5.64), 0,43 por partida frente a 0,34, pero no se adoptó. Las entradas nuevas tampoco lo cambiaron (§5.68: 0,36 frente a 0,41). El autojuego (§5.67) lo reforzó: 0,23 frente a 0,39 por partida, y no se adoptó |
+| Ataca más a un Protect * | 16,4 % de sus movimientos frente a 10,1 % | No: las entradas de §4.69 incluían los hábitos de Protect del rival, pero no se adoptaron (§5.68) |
 | Premia el margen y no solo ganar | Definición de la recompensa | Sí: §4.71 |
 | F-A1, perdió nivel al pasar a 5 equipos | −8,9 en N2b (§5.50) | En parte: más entrenamiento, sin medida directa contra aquel F |
 | Rivales poco variados | Mosaico `bcmd` | En parte: pool v6. El autojuego (§4.68) no mejoró a F (§5.67) |
@@ -342,3 +342,4 @@ medir el techo de la vista previa y variar entre partidas (protocolo §4.73, sin
 | 0.9 | 2026-12-27 | §5: examen del ladder y diagnóstico del inicio; plan para la vista previa de F, sin OK. Sin cambios en las hipótesis. |
 | 0.10 | 2026-12-27 | §5: §4.73 (vista previa de F) preparada, sin encolar. Sin cambios en las hipótesis. |
 | 0.11 | 2026-12-30 | §5: resultado del autojuego (protocolo §5.67): sin mejora, no adoptado; F cambia menos de Pokémon. Sin cambios en las hipótesis. |
+| 0.12 | 2026-12-31 | §5: resultado de las entradas nuevas (protocolo §5.68): sin mejora, no adoptadas. Sin cambios en las hipótesis. |

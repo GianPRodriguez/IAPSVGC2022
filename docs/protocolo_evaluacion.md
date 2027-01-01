@@ -4061,7 +4061,7 @@ partidas ganadas al F de partida (200 por semilla y brazo) y el resultado solo c
 
 **Diseño cambiado el 28-12, antes de ver resultados:** revisión tras 2 semillas y posible parada (§4.74).
 
-**Estado:** encolada el 26-12-2026 con el OK del usuario, después de §4.68 (cadena y controles compartidos, en §4.68).
+**Estado:** terminada el 31-12: parada tras 2 semillas, no se adopta (§5.68). Encolada el 26-12-2026 con el OK del usuario, después de §4.68 (cadena y controles compartidos, en §4.68).
 
 **Pregunta.** ¿Mejora F si recibe ya hechas cuatro cuentas que hoy tendría que deducir, o que no ve?
 
@@ -5452,6 +5452,46 @@ nivel 3. El nivel 4 es descriptivo.
 
 **PPO v4 = `mem/ppo_M_s1`; DDQN v3 = `l4/ddqn_L4_s2`.** La publicación (congelar la versión y llevarla a la web)
 queda a decisión del usuario.
+
+### 5.68 F con entradas nuevas (§4.69): no mejora; parada tras 2 semillas (R-OB1 ❌); sigue F' (31-12-2026, código `cfa954d`)
+
+Cola `f_entradas_queue.sh` en `_v27`, del 30-12 a las 09:23 al 31-12 a las 08:00 (`FBC_DONE ok`). Controles de las semillas 0 y 1 copiados de §4.68 (misma
+receta); las partidas de evaluación son nuevas. Regla de parada: §4.74.
+
+**Revisión tras 2 semillas** (N2a `eval_md`, rivales BC y H 2.3, 1 920 partidas por brazo)
+
+| Brazo | Control | Entradas nuevas | Diferencia [IC 95 %] | Semilla 0 | Semilla 1 | ¿Sigue? (diferencia > 0) |
+|---|---|---|---|---|---|---|
+| `tac` | 70,9 % | 70,3 % | −0,6 [−3,0, +1,8] | +1,2 | −2,4 | ❌ |
+
+**Decisión.** No se entrena la tercera semilla y las entradas nuevas no se adoptan. R-OB2 no se midió. Sigue F' con la mezcla `bcmd`, que hereda §4.71.
+Como no se adopta, no se mide qué parte del bloque usa la red.
+
+**Desglose** (descriptivo)
+
+| Corte | Control | Entradas nuevas |
+|---|---|---|
+| Contra el BC | 77,0 % | 76,2 % |
+| Contra H 2.3 | 64,8 % | 64,4 % |
+| Rival de clima | 71,4 % | 67,7 % |
+| Rival de Tailwind | 70,0 % | 71,6 % |
+| Rival de Trick Room | 71,2 % | 71,7 % |
+| Cambios voluntarios por partida | 0,41 | 0,36 |
+| Protect por partida | 1,33 | 1,44 |
+
+En `val`, al terminar: semilla 0, 0,637 → 0,640; semilla 1, 0,633 → 0,599 (clima 80,0 → 73,5 %).
+
+**Lectura.**
+- No hay indicio de mejora ni prueba de retroceso. Las dos semillas van en sentido contrario, como en §5.67.
+- Tener a la vista el valor de cambiar no hizo que F cambiara más. Encaja con lo previsto en §4.69: el problema parece de hábito, no de información.
+- El resultado en clima es el más bajo, pero es un corte de 640 partidas elegido después de mirar; no se toma como efecto.
+- **Van cuatro intentos seguidos sin mejorar a F'** partiendo de él con +1M de pasos: BC al 50 % (§5.63), ancla humana (§5.64), autojuego
+  (§5.67) y entradas nuevas (§5.68). Las cuatro diferencias en N2a `eval_md` están entre −0,9 y −0,3. Es compatible con que F' esté cerca de lo que rinde
+  esta receta, o con que 1M de pasos sea poco para aprovechar el cambio; estas pruebas no distinguen entre las dos.
+- No se midió contra personas.
+
+**Validez.** 0 equipos rechazados por Showdown; reinicios de entornos: 3 y 5. El control y las semillas son los de §5.67, así que los dos resultados no son independientes.
+El mismo control dio 70,1 % allí y 70,9 % aquí con otras partidas.
 
 ### 5.67 F con autojuego y rivales mixtos (§4.68): no mejora; parada tras 2 semillas (R-FL1 ❌); sigue F' (30-12-2026, código `cfa954d`)
 
@@ -8292,6 +8332,7 @@ cruzado: cada equipo lo pilota una vez el agente y una vez joint.
 | 2026-12-24 | **§4.68 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de la mezcla con autojuego»): 40 % copias anteriores de F, 30 % BC, 20 % baselines con planes y 10 % I'/J'/K'. |
 | 2026-12-27 | **§4.73, paso 2 encolado** (OK del usuario) tras el paso 1, con vigilante de caché y reanudación automática. |
 | 2026-12-27 | **§4.73, paso 2 reescrito antes de medir, sin encolar:** el rival adaptable se reemplaza por `castiga` (mejor respuesta buscada en partidas simuladas). Comprobación: F gana 57,7 % contra él y 72,9 % contra la regla de siempre (9 de 10 enfrentamientos). La regla compite ahora en la búsqueda. |
+| 2026-12-31 | **§5.68 F con entradas nuevas** (`FBC_DONE ok` 08:00): −0,6 [−3,0, +1,8] tras 2 semillas → parada (§4.74), no se adopta. Sigue F' con `bcmd`; empieza §4.71 con los mismos controles. |
 | 2026-12-30 | **§5.67 F con autojuego** (`FBC_DONE ok` 09:22): −0,3 [−2,8, +2,3] tras 2 semillas → parada (§4.74), no se adopta. Sigue F' con `bcmd`; empieza §4.69 con los controles de las semillas 0 y 1 copiados. |
 | 2026-12-26 | **§5.63 F con el BC al 50 %** (`FBC_DONE ok` 16:15): R-FB1 ❌ (−0,9 pts, p = 0,82) y R-FB2 ❌ (cota N2a `eval` −2,7); no se adopta. Sigue F' con `bcmd`, que hereda §4.63. |
 | 2026-12-26 | **§4.69 prerregistrada, sin encolar** (usuario: «prepara el código y las reglas de las entradas nuevas»): bloque táctico de 132 valores en la entrada de F (cambio, velocidad con el campo cambiado, daño sumado y hábitos del rival). |
